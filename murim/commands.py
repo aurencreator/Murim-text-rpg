@@ -1,0 +1,81 @@
+"""One command parser shared by the chatbot tool and the local harness."""
+from .data import STATS
+
+HELP_SHORT = """Commands (one per `do` call):
+look, status, map, inv, recap, rolls [on|off]
+move: explore <n|ne|e|se|s|sw|w|nw>, travel <place>, continue (resume a paused journey), search (wilds), leads (treasure rumours)
+grow: meditate [days] [hard|extreme], train <might|fortitude|poise|haste|spirit|will> [days] [hard|extreme], practice <Fists|Sword|Blade|Dagger|Mace|Fire|Water|Ice|Lightning|Void> [days], labor [days], rest [days], wait [days], breakthrough
+social: talk <npc>, ask <npc> <rumor|work|lodging|training|audience> [bribe_copper], assess <npc>, rumor, board, accept <qid>, quests, turnin <qid>, join, leave
+trade: shop, buy <item_id> [n], sell <item_id> [n], equip <id>, unequip <weapon|armor>, use <id>, heal|pulse|calm, bounty, pray, study, arena
+craft: show <id> (smith/alchemist quote what a beast part, herb or worn gear can become: stats, price), craft <id> [n], repair <id>, inspect <id>, store <pill> [vial], take <pill>. Gear breaks at 0 durability; herbs rot; pills disperse unless in a vial. Stats only grow while the realm's stat pool has room: a 'limit' reply means meditate to the next layer or break through.
+arts: techniques [id], slot|unslot <id>, learn <manual_id>, teach <npc> [n] (teacher's price list / learn #n), fuse <a> <b>, practice <art id>; in a fight 't [art id]' (default: first slotted active art). Arts match your affinity: x1.25 and cheaper if affine, x0.8 if not. Weapon arts need that weapon; movement/body arts are passive when slotted.
+fight: attack|ambush|duel <npc>, raid [npc] (sweep a hostile band in one step if you are strong enough; bands have synergy, kill the leader first); in a fight: a=attack t=technique d=defend f=flee, use <id>; add 'infuse' (qi-coat weapon, 3 rounds) and/or 'dodge' (duck: success=counter-crit, fail=enemy crit+you're stunned) e.g. 'a infuse dodge'"""
+
+
+HELP = """[bold]Movement[/] explore <n|ne|e|se|s|sw|w|nw> · travel <place> · continue · map · look · search (wilds) · leads
+[bold]Cultivation[/] meditate [days] [hard|extreme] · train <stat> [days] [hard|extreme] · practice <Sword|Fire|...> [days]
+              labor [days] · rest [days] · wait [days] · breakthrough
+[bold]People[/] talk <name> · ask <name> <rumor|work|lodging|training|audience> [bribe_copper] · assess <name>
+         rumor · board · accept <qid> · quests · turnin <qid> · join · leave
+[bold]Trade[/] shop · buy <item_id> [n] · sell <item_id> [n] · inv · equip <id> · unequip <weapon|armor> · use <id>
+[bold]Crafting[/] show <item> · craft <item> [n] · repair <item> · inspect <item> · store <pill> [vial] · take <pill>
+[bold]Services[/] heal | pulse | calm (healer) · bounty (pay fine) · pray · study · arena [name]
+[bold]Arts[/] techniques [id] · slot|unslot <id> · learn <manual> · teach <npc> [n] · fuse <a> <b> · practice <art id>
+[bold]Violence[/] attack <name> · ambush <name> · duel <name> · raid [name] (hostile bands)
+[bold]In a fight[/] a=attack  t=technique  d=defend  f=flee  use <id>
+[bold]Other[/] status · recap · rolls [on|off] (dice details, hidden by default) · help · quit   (autosaves after every action)"""
+
+
+def dispatch(g, line):
+    parts = line.strip().split()
+    if not parts:
+        return None
+    c, a = parts[0].lower(), parts[1:]
+    arg = lambda i, d=None: a[i] if len(a) > i else d
+    num = lambda i, d: int(a[i]) if len(a) > i and a[i].lstrip("-").isdigit() else d
+    inten = lambda: next((x for x in a if x in ("hard", "extreme", "normal")), "normal")
+    name = lambda start=0: " ".join(x for x in a[start:] if not x.isdigit())
+    if g.s["combat"]:
+        fm = {"a": "attack", "attack": "attack", "t": "technique", "technique": "technique", "d": "defend", "defend": "defend", "f": "flee", "flee": "flee"}
+        words = [x.lower() for x in parts]
+        if words[0] == "use" and len(words) > 1:
+            return g.fight("item", words[1])
+        inf = any(w in ("infuse", "coat") for w in words)
+        dod = any(w in ("dodge", "duck") for w in words)
+        base = next((fm[w] for w in words if w in fm), "attack" if (inf or dod) else None)
+        if base:
+            art = next((w for w in words[1:] if w.startswith("tec")), None)
+            return g.fight(base, infuse=inf, dodge=dod, tech=art)
+        if c in ("status", "st"):
+            return g.status()
+        return {"ok": False, "text": "You are in a fight! a=attack t=technique d=defend f=flee (add: infuse, dodge), use <id>", "brief": {}, "died": False}
+    table = {
+        "status": lambda: g.status(), "st": lambda: g.status(), "look": lambda: g.look(), "l": lambda: g.look(),
+        "map": lambda: g.map(), "m": lambda: g.map(), "inv": lambda: g.inventory(), "i": lambda: g.inventory(),
+        "explore": lambda: g.explore(arg(0, "")), "go": lambda: g.explore(arg(0, "")), "travel": lambda: g.travel(name()),
+        "rest": lambda: g.rest(num(0, 1)), "wait": lambda: g.wait(num(0, 1)), "search": lambda: g.search(),
+        "train": lambda: g.train(arg(0, ""), num(1, 10), inten()), "meditate": lambda: g.meditate(num(0, 10), inten()),
+        "practice": lambda: g.practice(arg(0, ""), num(1, 10)), "labor": lambda: g.labor(num(0, 5)),
+        "breakthrough": lambda: g.breakthrough(), "talk": lambda: g.talk(name()),
+        "ask": lambda: g.request(a[0], arg(1, ""), num(2, 0)) if a else g.request("", ""),
+        "assess": lambda: g.assess(name()), "rumor": lambda: g.rumor(), "board": lambda: g.board(),
+        "accept": lambda: g.quest_accept(arg(0, "")), "quests": lambda: g.quest_log(), "turnin": lambda: g.quest_turn_in(arg(0, "")),
+        "join": lambda: g.join_sect(), "leave": lambda: g.leave_sect(), "shop": lambda: g.shop(),
+        "buy": lambda: g.buy(arg(0, ""), num(1, 1)), "sell": lambda: g.sell(arg(0, ""), num(1, 1)),
+        "equip": lambda: g.equip(arg(0, "")), "unequip": lambda: g.unequip(arg(0, "")), "use": lambda: g.use(arg(0, "")),
+        "heal": lambda: g.healer("heal"), "pulse": lambda: g.healer("pulse"), "calm": lambda: g.healer("calm"),
+        "bounty": lambda: g.pay_bounty(), "pray": lambda: g.pray(), "study": lambda: g.study(),
+        "arena": lambda: g.arena(name() or None), "attack": lambda: g.attack(name()), "ambush": lambda: g.ambush(name()),
+        "duel": lambda: g.duel(name()), "raid": lambda: g.raid(name()),
+        "continue": lambda: g.resume(), "resume": lambda: g.resume(), "leads": lambda: g.leads(),
+        "techniques": lambda: g.techniques(arg(0)), "arts": lambda: g.techniques(arg(0)), "slot": lambda: g.slot(arg(0, "")),
+        "unslot": lambda: g.unslot(arg(0, "")), "learn": lambda: g.learn(arg(0, "")),
+        "teach": lambda: g.teach(name(), num(len(a) - 1, None) if a and a[-1].isdigit() else None), "fuse": lambda: g.fuse(arg(0, ""), arg(1, "")),
+        "recap": lambda: g.recap(),
+        "show": lambda: g.show_quote(arg(0, "")), "craft": lambda: g.craft(arg(0, ""), num(1, 1)), "repair": lambda: g.repair(arg(0, "")),
+        "inspect": lambda: g.inspect(arg(0, "")), "store": lambda: g.store(arg(0, ""), arg(1)), "take": lambda: g.take(arg(0, "")),
+        "rolls": lambda: g.set_show_rolls(a[0] == "on") if a and a[0] in ("on", "off") else g.last_rolls(),
+    }
+    if c in table:
+        return table[c]()
+    return {"ok": False, "text": f"Unknown command '{c}'. Type help.", "brief": {}, "died": False}

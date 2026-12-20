@@ -1,0 +1,106 @@
+# Murim — a text cultivation sandbox
+
+A text-based murim game where **Python owns every number** and the chatbot you play with only writes the words.
+
+```
+pip install -r requirements.txt
+python -m murim.mcp_server   # THE way to play: the chatbot becomes the narrator (saves to ~/.murim/save.json, override with MURIM_HOME)
+python -m murim              # optional local test harness
+python -m pytest -q          # tests
+```
+
+## Design in one paragraph
+Stats start flat at 5 and are only earned (training, labor, meditation). Each realm has a **stat pool** (total of the six stats: 54 / 78 / 108 / 144 / 186 / 234 / 290 / 350 at the Peak of realms 0-7, starting from 30). Each of the four layers (Early/Middle/Late/Peak) unlocks a quarter of that realm's extra room, and a single stat can hold at most a third of the pool. When the pool is full, training does nothing until you advance a layer (meditate) or break through. Every major breakthrough also multiplies all six stats by **x1.1** (compounding), fully heals you and gives 14 days of x1.5 training gains. Gear, Qi pools, Qi costs and potion potency follow a gentle tier curve (1, 2, 3.5, 5.5, 8, 12, 18, 27), so a realm gap means a fight-strength ratio of about 2x per realm early on, not hundreds. Older saves are upgraded automatically on load.
+and minor layers. A hidden lifespan is rolled at birth; realms extend it, Qi Deviation and injuries shorten it. Hitting 100% Qi Deviation
+or running out of life is **permadeath**: the save is wiped, the dead are written to `hall_of_the_fallen.json`, and the CLI exits.
+The world is a seeded *skeleton* (Imperial court, 8 great sects with HQ cities, 5 provincial capitals, relations) created at the start of every
+playthrough; everything else (towns, wilds, shopkeepers, residents) is generated the first time you arrive and then stored. Returning after
+years triggers a one-step **catch-up** (people age and die, shops restock, grudges slowly fade). Every 10 days a minor, every 50 days a major
+karma event is rolled by Python (-10 tribulation … +10 miracle); the narrator may only choose among *whitelisted* effects.
+
+## Dice
+The engine rolls every die but **hides the details by default**; ask for the `rolls` tool (or switch them on with `show_rolls`) to see them (🎲 lines): damage as a min–max range set by weapon, Might/Spirit and mastery (mastery raises the minimum; at 100% min = max), crit chance from Will, flee odds from Will, stealth (Haste+Will vs awareness), initiative (Haste), Destiny's fate save, breakthrough odds, karma severity and road encounters. The chatbot narrates them but never rolls.
+
+## Long chats
+Every turn re-reads the whole chat, so cost grows fast. After 30 `do` calls in a server session (then every 5), the result carries a one-line note telling the chatbot to suggest a fresh chat; `recap` restores everything from the save. Change with env `MURIM_HANDOFF=N` (0 = off).
+
+## Beasts, crafting, durability
+- **Beasts** (wolf, boar, wildcat, serpent, bear, tiger, spirit fox, thunder hawk) live in the wilds by terrain and also ambush you on roads. They never talk, never flee, and killing one is no crime. Each yields parts (hide, fang, bone, gall, and a rare core from spirit beasts) harvested automatically.
+- **Craftsmen:** `show <id>` makes a blacksmith or alchemist quote what a part, herb or worn weapon/armor can become, with the stat range, price and days. `craft <id> [n]` does it. Quality is a range set by the craftsman's tier (town size + realm) versus the material's tier, and your Destiny (luck) shifts the roll. Smiths turn hide into armor and bone/fang into weapons; alchemists turn gall, cores and herbs into pills.
+- **Durability:** weapons and armor wear with use (crits wear more, a qi coat spares the blade, defending spares armor) and are **destroyed at 0**. `repair <id>` at a smith restores durability but permanently cuts the item's power or poise by 5-8% (common) up to 16-20% (legendary) each time.
+- **Rot:** herbs rot in about 20 days (rarer = longer) and gall in about 90; pills lose potency over about 180 days unless sealed with `store <pill>` in a jade vial (sold by herbalists and alchemists); `take <pill>` removes it again.
+- **Worn gear underperforms:** below 25% durability a weapon or armor works at 100% down to 60% at 0%.
+- **Enemy gear is real:** every person carries an actual weapon (and sometimes armor) that sets how hard they hit and how tough they are; `assess` shows it. Killing them drops what they carried, battle-worn (about 40-90% durability): 60% weapon / 40% armor for ordinary foes, always both for elders and leaders, who also carry better rarities.
+
+## Combat moves
+`a` attack, `t` technique, `d` defend (halves damage), `f` flee. Add words: **`infuse`** coats your weapon in qi (+Spirit to base damage, 3 rounds, qi paid once) and **`dodge`** ducks the enemy's attack (evasion = Haste×0.6 + Will×0.4, plus Destiny as luck, for both sides). Duck succeeds: their blow misses and your slash is a guaranteed crit (x1.6). Duck fails: they land a guaranteed crit and you are stunned (no slash). Example: `a infuse dodge` = "coat my sword, duck, slash upward". `assess <npc>` shows your duck odds.
+
+## Layout
+| file | role |
+|---|---|
+| `data.py` | realms, stats, constitutions, fighting styles, NPC types, tiered buildings, name pools |
+| `rules.py` | pure formulas (damage floor, mastery curve, encumbrance, lifespan…) |
+| `sheets.py` | sheet schemas + validation; the *only* fields an AI may write are free text (name/description) |
+| `gen.py` | offline generators for npcs, items, locations, sects, shops |
+| `core.py` / `combat.py` / `actions.py` / `social.py` | engine (time, events, death) · fights & crimes · cultivation & travel · talk, shops, quests |
+| `narrator.py` | plain template text; in chatbot play the chatbot re-voices the facts |
+| `mcp_server.py` | **the game's front end**: just 3 MCP tools (`new_game`, `do`, `recap`) so the chatbot's token cost stays tiny |
+| `commands.py` | the one command parser (`do "train might 20"`) shared by the chatbot tool and the local harness |
+| `cli.py` | tiny local harness for testing without a chatbot (not the intended way to play) |
+
+## Use with a chatbot (MCP)
+Add to your MCP client config (e.g. Claude Desktop):
+```json
+{ "mcpServers": { "murim": { "command": "python", "args": ["-m", "murim.mcp_server"], "cwd": "/path/to/murim_game" } } }
+```
+Then tell the chatbot: "Start a new murim game." Token cost: ~500 tokens of tool definitions per message (3 tools + a one-screen command list), and every result is a few lines (status ≈65 tokens, look ≈60, a 400-day wait ≈130). The server's instructions forbid the chatbot from inventing state; every outcome comes back from `do`. After a pause or lost context it calls `recap`.
+
+## Honest status (v0.1)
+Works and is tested: everything above incl. 12+ random-bot playthroughs, permadeath, crime/blacklist, lazy generation, MCP tools via the real server object.
+**Not built yet / known gaps**
+- Techniques & manuals (Insight is rolled but only speeds meditation/practice), skills beyond one basic element palm per element.
+- `bank`, `vault` buildings are flavor only; sect missions are the generic job board; sect ranks/politics beyond join/leave and affinity.
+- NPCs outside the town you are in are not individually simulated (by design); only sect leaders get a yearly tick.
+- Built for chatbot play only (no API narrator, no browser). It has been tested through the MCP server object, **not yet inside a real chatbot app**.
+- Storage is a JSON file, not SQLite.
+- Balance is a first pass: a fresh character dies ~10% of the time vs a weak bandit if they flee sensibly, far more if they flail. Tune in `gen.py`/`rules.py`.
+
+
+## v0.5: people, bands, arts, legacy
+
+**Population.** Residents draw their realm from per-tier odds (hamlet 97/3 up to sect seat 40/32/20/6.5/1.4 for realm 0..4); guards sit one notch higher. Hidden masters live under an ordinary cover role (1-4% per settlement, 6% in caves and ruined temples); an Insight/Spirit notice roll hints at them, `assess` cannot read them until you are within one realm, and they teach only once noticed. Beast realm follows wild danger; rare beast kings never respawn and always drop a manual. Visitors (caravans with a shop, swordsmen, sect envoys, wandering masters, bounty hunters) stay 3-10 days, at most 2 at once.
+
+**Bands and raids.** Gangs and bandit camps are groups with synergy (same sect, same style, formation art, leader aura, support, home ground; capped x3). Synergy multiplies enemy damage and, halved, their effective HP. `raid [npc]` estimates your HP loss cutting the band down leader-first: <=8% crush, <=25% rout, <=60% grind (leaders and near-realm fighters duel you for real, the rest are swept aside), above that it refuses. A stealth ambush breaks the formation. "Clear the camp" quests exist.
+
+**Affinity and constitutions.** 1 element 70%, 2 25%, 3 4%, 4 1%. Affine arts: damage x1.25, qi x0.85, learned faster; other elements x0.8, x1.15, slower. Ordinary constitutions grant their element as an affinity. Seven special constitutions (righteous and demonic) keep their own bonuses on top (cap x2.5).
+
+**Legacy.** Two hidden counters (virtue, sin) are written to `legacy.json` when a character dies (new = 0.6 old + 0.4 life) and shift the next life's special-constitution odds: about 2% neutral, up to 5%. They never appear in any output. `new_game` ignores seeds unless `MURIM_DEBUG` and `MURIM_SEED` are set.
+
+**Arts.** Techniques are sheets (strike, weapon, movement, body, support). Slots = 3 + realm. Sources: manuals (bosses, elders, beast kings, ruins, rare shops), teachers (`teach <npc> [n]`, gated by attitude and sect), fusion (`fuse a b`). Forbidden arts hit x1.35 and cost deviation per use. Effects: stun, bleed, poison, heal, qi.
+
+**Exposure.** A special constitution has a hidden exposure meter (pulse readings, public fights, breakthroughs in town, joining a sect, spreading rumours). Demonic and unorthodox sects always hunt it; orthodox ones only if their leader is greedy, or for a demonic body; righteous orthodox sects shelter their members. Hunters arrive as groups scaled to exposure. Breath-sealing pills (alchemist, black market) hide you; from realm 5 the body hides itself.
+
+
+## Story layer (v0.6)
+
+The engine now hands the chatbot story beats, not just facts. Narration is the chatbot's job; every name, number and fact stays the engine's.
+
+- **Opening scene:** `new_game` returns an `[OPENING SCENE]` block (body stats, constitution, pack, village, inn gossip) for the chatbot to dramatise.
+- **Roads have length:** `travel` takes days by distance. Each day has a 50% chance of an event, at most 4 per trip, so a long road can be empty or busy. Quiet stretches report as "Days a-b: quiet road". Events: ambush (bandits or a beast), gossip, find, caravan, traveller, shrine, storm.
+- **Journeys pause on fights:** after an ambush the trip waits; win or flee, then `continue`.
+- **Inn talk:** arriving at a place with an inn or tavern may add an `[overheard]` line (12-day cooldown per place): news, colour, a nearby bandit camp, or a treasure lead.
+- **Leads:** a lead names a real site (bamboo forest, cave, gorge...) with a guardian beast and a hoard. `leads` lists them; `rumor` and village talk can also give one. Killing the guardian pays the hoard.
+- **Narration rules:** the MCP instructions tell the chatbot to render tagged lines and `Day N:` events in order, in 2-5 vivid sentences, keeping all facts exact.
+
+
+## Playing without MCP (chatbots that can run shell commands)
+
+If the chatbot has a code sandbox with GitHub access, it can clone the repo and play through one-shot commands:
+
+    pip install rich
+    python -m murim.play rules              # narrator instructions + commands (read once)
+    python -m murim.play new "Han Seol"
+    python -m murim.play do "look"          # one command per player action
+    python -m murim.play recap
+
+State persists in `~/.murim/save.json` (override with `MURIM_HOME`), so each call continues the same life as long as the sandbox keeps its files. No `mcp` package needed for this mode.

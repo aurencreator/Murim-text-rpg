@@ -1,0 +1,612 @@
+"""Combat, ambush, crimes and their consequences."""
+from .data import *
+from . import rules, gen
+
+
+class CombatMixin:
+    # ------------------------------------------------------------ lookup
+    def _find_npc(self, query, here=True):
+        q = str(query).strip().lower()
+        if q in self.w["npcs"]:
+            return self.w["npcs"][q]
+        pool = [self.npc(i) for i in self.loc()["residents"]] + [n for n in self.w["npcs"].values() if n.get("temp") and n["location"] == self.p["loc"]]
+        pool = [n for n in pool if n and n["is_alive"]]
+        hits = [n for n in pool if q in n["name"].lower() or q == self._role_shown(n) or q in self._role_shown(n)]
+        return hits[0] if hits else None
+
+    # ------------------------------------------------------------ combatants
+    def _cb_player(self):
+        p = self.p
+        d = dict(self.pd())
+        mv, body = self._passives()
+        if mv or body:
+            d["haste"] *= 1 + mv
+            d["will"] *= 1 + mv * 0.5
+            d["poise_total"] = d["poise_total"] + body
+        wid = p["equipped"].get("weapon")
+        cat, power = ("Fists", 0.0) if not wid else (self.item(wid)["category"], self.item(wid)["power"] * self._condition(self.item(wid)))
+        con = CONSTITUTIONS[p["con"]]
+        return dict(name=p["name"], d=d, weapon_power=power, cat=cat, mw=rules.mastery_frac(p["mastery"].get(cat, 0)),
+                    elem=p["element"], me=rules.mastery_frac(p["mastery"].get(p["element"], 0)), realm=p["realm"],
+                    elem_bonus=self._tech_bonus(), aff=p["affinity"], tech=None, tm=0.0)
+
+    def _tech_bonus(self, elem=...):
+        """Technique damage multiplier: affinity, plus a special constitution's own bonuses on top (capped)."""
+        p = self.p
+        con = CONSTITUTIONS[p["con"]]
+        if elem is ...:
+            elem = p["element"]
+        m = rules.affinity_mult(p["affinity"], elem)
+        if con.get("special"):
+            if con["elem"] and con["elem"] == elem:
+                m *= ELEM_MULT_CON
+            m *= con.get("tech", 1.0)
+            lo, hi = CON_CAP_SPECIAL
+        else:
+            lo, hi = CON_CAP_ORDINARY
+        return max(lo, min(hi, m))
+
+    def _tech_cost(self, elem=None):
+        return max(1, int(rules.qi_cost(self.p["realm"]) * rules.affinity_cost(self.p["affinity"], elem or self.p["element"])))
+
+    def _equip_npc(self, n):
+        """People carry real gear: it sets how hard they hit and how tough they are, and it is what they drop."""
+        if n["type"] == "beast" or "gear_items" in n:
+            return
+        rng = self.rng
+        boss = n.get("notable") or n["role"] in ("elder", "hidden master", "guard captain", "magistrate")
+        weights = [20, 35, 30, 15] if boss else [70, 25, 5, 0]
+        tier = min(8, n["realm"] + 1)
+        items = {}
+        w = gen.gen_item(self.w, rng, tier, kind="weapon", rarity=rng.choices(RARITIES, weights)[0], category=n["weapon"])
+        items["weapon"] = w
+        n["gear"]["weapon_power"] = self.item(w)["power"]
+        n["gear"]["armor"] = 0.0
+        if boss or rng.random() < (0.7 if n["style"] in ("iron_body", "guard_drill", "orthodox_sword", "berserker") else 0.25):
+            a = gen.gen_item(self.w, rng, tier, kind="armor", rarity=rng.choices(RARITIES, weights)[0])
+            items["armor"] = a
+            n["gear"]["armor"] = self.item(a)["poise_bonus"]
+        n["gear_items"] = items
+
+    def _gear_text(self, n):
+        if n["type"] == "beast":
+            return "fight with tooth and claw"
+        self._equip_npc(n)
+        gi = n["gear_items"]
+        wp = self.item(gi["weapon"])
+        return f"wield {wp['name']} (pow {wp['power']})" + (f", wear {self.item(gi['armor'])['name']} (poise+{self.item(gi['armor'])['poise_bonus']})" if "armor" in gi else ", unarmoured")
+
+    def _cb_npc(self, n):
+        self._equip_npc(n)
+        d = rules.derived(n, armor=n["gear"]["armor"])
+        m = min(0.95, 0.3 + 0.1 * n["layer"] + 0.02 * n["realm"])
+        return dict(name=n["name"], d=d, weapon_power=n["gear"]["weapon_power"], cat=n["weapon"], mw=m,
+                    elem=n["element"], me=m, realm=n["realm"], elem_bonus=1.0)
+
+    def _hit(self, a, b, kind, defending=False, coat=0.0, force_crit=False):
+        rng = self.rng
+        T = a.get("tech") if kind == "technique" else None
+        if T and T["ttype"] == "weapon":                                  # a weapon art is a physical blow, amplified
+            base = (a["d"]["might"] * 2 + a["weapon_power"] + coat) * T["power_mult"] * (FORBIDDEN_MULT if T["forbidden"] else 1.0)
+            m = a["tm"]
+            mit = b["d"]["poise_total"]
+        elif kind == "technique":
+            el = T["element"] if T else a["elem"]
+            em = rules.elem_matchup(el, b["elem"]) * (a["tbonus"] if T else a["elem_bonus"])
+            pw = rules.tech_power(a["realm"]) * (T["power_mult"] if T else 1.0)
+            base = (a["d"]["spirit"] * 2.5 + pw) * em * (FORBIDDEN_MULT if T and T["forbidden"] else 1.0)
+            m = a["tm"] if T else a["me"]
+            mit = b["d"]["spirit"] * 0.6 + b["d"]["poise_total"] * 0.15
+        else:
+            base = a["d"]["might"] * 2 + a["weapon_power"] + coat
+            m = a["mw"]
+            mit = b["d"]["poise_total"]
+        lo, hi = rules.damage_range(base, m)
+        raw = rng.uniform(lo, hi)
+        cc = rules.crit_chance(a["d"]["will"], b["d"]["will"])
+        cr = rng.random()
+        crit = force_crit or cr < cc
+        shown = raw
+        if crit:
+            raw *= 1.6
+        dmg = rules.mitigate(raw, mit)
+        if defending:
+            dmg = max(1, dmg // 2)
+        info = dict(lo=lo, hi=hi, roll=shown, m=m, cc=cc, cr=cr, mit=mit, defending=defending, kind=kind, coat=coat, forced=force_crit)
+        return dmg, crit, info
+
+    def _fmt_hit(self, name, info, dmg, crit):
+        crit_txt = "crit GUARANTEED (counter/stun) x1.6" if info["forced"] else (
+            f"crit chance {info['cc'] * 100:.0f}%, rolled {info['cr'] * 100:.0f}{' = CRIT x1.6' if crit else ''}")
+        return (f"{name} {info['kind']}{' (+' + format(info['coat'], '.0f') + ' qi coat)' if info['coat'] else ''}: damage range {info['lo']:.0f}–{info['hi']:.0f} "
+                f"(mastery {info['m'] * 100:.0f}%) → rolled {info['roll']:.0f}; {crit_txt}; "
+                f"− {info['mit']:.0f} {'spirit/poise' if info['kind'] == 'technique' else 'poise'} (min 1){', halved by guard' if info['defending'] else ''} = {dmg}")
+
+    def _threat(self, n):
+        P, E = self._cb_player(), self._cb_npc(n)
+        p_atk = P["d"]["might"] * 2 + P["weapon_power"]
+        e_atk = E["d"]["might"] * 2 + E["weapon_power"]
+        ttk_p = n["hp"] / max(1.0, p_atk * 0.8 - E["d"]["poise_total"])
+        ttk_e = max(1, self.p["hp"]) / max(1.0, e_atk * 0.8 - P["d"]["poise_total"])
+        r = ttk_e / max(0.01, ttk_p)
+        return ("easy prey" if r > 2.5 else "favoured" if r > 1.2 else "an even match" if r > 0.8 else
+                "dangerous" if r > 0.35 else "hopeless — they would crush you")
+
+    def _band_text(self, n):
+        g = self._group_of(n)
+        if not g:
+            return ""
+        alive = self._group_alive(g)
+        if len(alive) < 2:
+            return ""
+        S, parts = self._synergy(g, alive)
+        lead = self.npc(g["leader"])
+        return (f" Part of the {g['name']} ({len(alive)} fighters, leader {lead['name'] if lead['is_alive'] else 'dead'}, "
+                f"synergy x{S:.2f}: {', '.join(parts) or 'none'}). Sweeping them aside: {self._raid_tag(g)}.")
+
+    def _duck_odds(self, n):
+        P, E = self._cb_player(), self._cb_npc(n)
+        return rules.evasion_chance(P["d"]["haste"], P["d"]["will"], self.p["destiny"], E["d"]["haste"], E["d"]["will"], n.get("destiny", 10))
+
+    def assess(self, target):
+        n = self._find_npc(target)
+        if not n:
+            return self._fail("No such person here.")
+        if n.get("hidden") and not n.get("revealed"):
+            if self.p["realm"] >= n["realm"] - 1:
+                n["revealed"] = True
+            else:
+                return self._finish(True, f"{n['name']} ({n['cover']}): you cannot read them at all. Perhaps nothing, perhaps far more than you can measure.", kind="assess", npc=n["id"])
+        return self._finish(True, f"{n['name']} ({n['role']}, {REALMS[n['realm']]} {LAYERS[n['layer']]}, {STYLES[n['style']]['name']}): "
+                                  f"they {self._gear_text(n)}. You judge a fight to be {self._threat(n)}. Your duck odds against them: about "
+                                  f"{self._duck_odds(n) * 100:.0f}%." + self._band_text(n), kind="assess", npc=n["id"])
+
+    # ------------------------------------------------------------ starting a fight
+    def _start_combat(self, npc_id, lethal=True, ambush_text="", disrupted=False):
+        n = self.npc(npc_id)
+        E = self._cb_npc(n)
+        self.s["combat"] = {"enemy": npc_id, "round": 0, "lethal": lethal, "e_qi": E["d"]["max_qi"]}
+        if self.loc()["tier"] >= 1 and not n.get("temp"):
+            self._expose(3, witnesses=2)
+        g = self._group_of(n) if lethal else None
+        if g:
+            rest = [m for m in self._group_alive(g) if m["id"] != npc_id]
+            if rest:
+                self.s["combat"]["group"], self.s["combat"]["disrupted"] = g["id"], disrupted
+                ambush_text += f"{len(rest)} more of the {g['name']} stand behind them. "
+        return f"{ambush_text}Combat begins with {n['name']} ({REALMS[n['realm']]}, {STYLES[n['style']]['name']}). They look {self._threat(n)}."
+
+    def _spawn_fight(self, role, realm, label, lethal=True):
+        if self.s["combat"]:
+            return
+        p = self.p
+        realm = max(0, min(len(REALMS) - 1, realm))
+        al, sid = gen.region_of(self.w, self.loc()["x"], self.loc()["y"])
+        if role in BEASTS:
+            nid = gen.gen_beast(self.w, self.rng, role, p["loc"], al, realm=realm, layer=self.rng.randint(0, 2), now_day=self.day)
+        else:
+            nid = gen.gen_npc(self.w, self.rng, role, p["loc"], al, realm=realm, layer=self.rng.randint(0, 2), hostile=True, now_day=self.day)
+        self.w["npcs"][nid]["temp"] = True
+        self._note(self._start_combat(nid, lethal, f"{label.capitalize()} attack! "))
+
+    def _spawn_ambusher(self, realm, label_bandit="bandits"):
+        """A wilderness attacker: half the time bandits, half the time a beast that fits the terrain."""
+        if self.rng.random() < 0.5:
+            self._spawn_gang(realm, label_bandit)
+        else:
+            role = gen.pick_beast(self.rng, realm, self.loc()["kind"] if self.loc()["tier"] == 0 else None)
+            self._spawn_fight(role, realm, f"a wild {role}")
+
+    def _spawn_gang(self, realm, label):
+        if self.s["combat"]:
+            return
+        p = self.p
+        weights = [6, 3, 1, 0, 0] if p["realm"] == 0 else [3, 4, 2, 1, 0] if p["realm"] == 1 else [2, 3, 3, 2, 1]
+        size = self.rng.choices([1, 2, 3, 4, 5], weights)[0]
+        realm = max(0, min(len(REALMS) - 1, realm))
+        if size == 1:
+            return self._spawn_fight("bandit", realm, label)
+        al, _ = gen.region_of(self.w, self.loc()["x"], self.loc()["y"])
+        gid = gen.gen_group(self.w, self.rng, p["loc"], al, size, realm, kind="gang", temp=True, now_day=self.day)
+        g = self.w["groups"][gid]
+        alive = self._group_alive(g)
+        est = self._raid_estimate(g, alive)
+        cat = self._raid_category(est["frac"])
+        if cat in ("crush", "rout"):
+            self._note(f"{label.capitalize()}: a gang of {size} attacks! " + self._raid_resolve(g, alive, est, cat, ambush=True))
+        else:
+            self._note(self._start_combat(g["leader"], True, f"{label.capitalize()}: a gang of {size} attacks! "))
+
+    def _crime(self, n):
+        p, loc = self.p, self.loc()
+        T = max(1, loc["tier"])
+        self._deed("sin", 2)
+        n["is_hostile"], n["has_blacklisted_player"], n["affinity"] = True, True, -100
+        n["memory"].append(f"Day {self.day}: the traveller {p['name']} attacked me.")
+        if n.get("sect"):
+            p["sect_aff"][n["sect"]] = p["sect_aff"].get(n["sect"], 0) - 30
+            for oid, rel in self.w["sects"][n["sect"]]["relations"].items():
+                if rel == "ally":
+                    p["sect_aff"][oid] = p["sect_aff"].get(oid, 0) - 8
+        p["fac_aff"][n["allegiance"]] = p["fac_aff"].get(n["allegiance"], 0) - 8
+        for rid in loc["residents"]:
+            r = self.npc(rid)
+            if r and r["is_alive"] and r["id"] != n["id"]:
+                r["affinity"] -= 10
+        if loc["tier"] >= 2:
+            mult = 2 if n["role"] in ("guard", "guard captain", "magistrate") else 1
+            p["bounty"] += int(120 * TIERS[T]["mult"] * 2.0 ** n["realm"] * mult)
+            self._note("The town watch has noted your crime (bounty raised).")
+
+    # ------------------------------------------------------------ player commands
+    def attack(self, target):
+        if self.dead or self.s["combat"]:
+            return self._fail("You are already fighting." if self.s["combat"] else "You are dead.")
+        n = self._find_npc(target)
+        if not n:
+            return self._fail("No such person here.")
+        if not n["is_hostile"] and n["type"] != "beast":
+            self._crime(n)
+        return self._finish(True, self._start_combat(n["id"]), kind="combat_start", npc=n["id"])
+
+    def ambush(self, target):
+        if self.dead or self.s["combat"]:
+            return self._fail("You are already fighting." if self.s["combat"] else "You are dead.")
+        n = self._find_npc(target)
+        if not n:
+            return self._fail("No such person here.")
+        P, E = self._cb_player(), self._cb_npc(n)
+        rm, ra = self.rng.uniform(0.8, 1.2), self.rng.uniform(0.8, 1.2)
+        mine0 = P["d"]["haste"] + P["d"]["will"]
+        aware0 = E["d"]["will"] * 1.5 + E["d"]["haste"] * 0.5
+        mine, aware = mine0 * rm, aware0 * ra
+        if not n["is_hostile"] and n["type"] != "beast":
+            self._crime(n)
+        ok = mine > aware
+        self.rolls.append(f"Stealth: your Haste {P['d']['haste']:.0f} + Will {P['d']['will']:.0f} = {mine0:.1f} × roll {rm:.2f} = {mine:.1f} "
+                          f"vs their awareness (Will×1.5 + Haste×0.5) {aware0:.1f} × roll {ra:.2f} = {aware:.1f} → {'unseen' if ok else 'noticed'}")
+        text = ""
+        if ok:
+            chunk = int(E["d"]["max_hp"] * 0.4 * min(1.0, 1.5 * P["d"]["total"] / E["d"]["total"]))
+            n["hp"] = max(1, n["hp"] - max(1, chunk))
+            self.rolls.append(f"Opening strike: 40% of their max HP {E['d']['max_hp']} × strength factor {min(1.0, 1.5 * P['d']['total'] / E['d']['total']):.2f} = {chunk}")
+            text = f"You slip out of sight and strike from behind for {chunk} damage before {n['name']} can react! "
+        else:
+            text = f"{n['name']} senses you at the last moment. The ambush fails! "
+        return self._finish(True, self._start_combat(n["id"], True, text + ("The band's formation is thrown into disorder. " if ok and n.get("group") else ""), disrupted=ok), kind="ambush", success=ok, npc=n["id"])
+
+    def duel(self, target):
+        """Non-lethal sparring (used by the arena)."""
+        n = self._find_npc(target)
+        if not n:
+            return self._fail("No such person here.")
+        return self._finish(True, self._start_combat(n["id"], lethal=False, ambush_text="A friendly bout. "), kind="duel", npc=n["id"])
+
+    # ------------------------------------------------------------ rounds
+    def _enemy_action(self, n, E):
+        st = STYLES[n["style"]]
+        c = self.s["combat"]
+        frac = n["hp"] / max(1, E["d"]["max_hp"])
+        if st["flee"] > 0 and frac < st["flee"]:
+            r = self.rng.random()
+            if r < 0.6:
+                self.rolls.append(f"{n['name']} morale: HP {frac * 100:.0f}% is under their {st['flee'] * 100:.0f}% breaking point; rolled {r * 100:.0f} (<60 = flees)")
+                return "flee"
+        cost = rules.qi_cost(n["realm"])
+        if st["tech"] > 0 and c["e_qi"] >= cost and self.rng.random() < st["tech"]:
+            return "technique"
+        if self.rng.random() < st["defend"]:
+            return "defend"
+        return "attack"
+
+    def fight(self, action="attack", item=None, infuse=False, dodge=False, tech=None):
+        c = self.s["combat"]
+        if self.dead:
+            return self._fail("You are dead.")
+        if not c:
+            return self._fail("You are not in a fight.")
+        p, rng = self.p, self.rng
+        n = self.npc(c["enemy"])
+        st = STYLES[n["style"]]
+        P, E = self._cb_player(), self._cb_npc(n)
+        S, hp_mult, s_parts = self._group_scale(n, c)
+        if S > 1:
+            E["d"] = dict(E["d"])
+            E["d"]["might"] *= S
+            E["d"]["spirit"] *= S
+            E["weapon_power"] *= S
+        lines = []
+        if S > 1 and not c.get("syn_shown") == S:
+            c["syn_shown"] = S
+            lines.append(f"[Band synergy x{S:.2f}: {', '.join(s_parts)}]")
+        cost = rules.qi_cost(p["realm"])
+        ecost = rules.qi_cost(n["realm"])
+        T = None
+        if action == "technique":
+            if tech:
+                T = self._known_tech(tech)
+                if not T or T["ttype"] not in ACTIVE_TYPES:
+                    return self._fail("You don't know that art, or it is a passive one (slot it instead).")
+            else:
+                T = self._default_tech()
+            if T and T["ttype"] == "weapon" and P["cat"] != T["weapon"]:
+                return self._fail(f"The {T['name']} needs a {T['weapon'].lower()} in hand.")
+        tcost = self._tech_qi(T)
+        is_support = bool(T and T["ttype"] == "support")
+        P["tech"] = T
+        if T:
+            P["tbonus"] = self._tech_bonus(T["element"])
+            P["tm"] = self._tech_mastery(T)
+        if action == "technique" and p["qi"] < tcost:
+            return self._fail(f"Not enough qi for that art (need {tcost}, have {p['qi']}).")
+        if action == "item" and (item not in p["inventory"] or self.item(item)["kind"] != "medicine"):
+            return self._fail("You can't use that now.")
+        if dodge and action not in ("attack", "technique"):
+            return self._fail("Duck together with an attack or technique (e.g. 'a dodge').")
+        if infuse and action == "attack" and c.get("coat", 0) <= 0:
+            if p["qi"] < cost:
+                return self._fail(f"Not enough qi to coat your weapon (need {cost}, have {p['qi']}).")
+        c["round"] += 1
+        # --- qi coat (lasts 3 rounds, paid once)
+        if infuse and action == "attack" and c.get("coat", 0) <= 0:
+            p["qi"] -= cost
+            c["coat"], c["coat_bonus"] = 3, P["d"]["spirit"] * 1.0
+            lines.append(f"You coat your weapon in qi (+{c['coat_bonus']:.0f} base damage for 3 rounds).")
+        elif infuse and action != "attack":
+            lines.append("(Qi coating only works with a physical attack.)")
+        e_act = self._enemy_action(n, E)
+        if c.get("e_stun", 0) > 0:
+            c["e_stun"] -= 1
+            e_act = "stunned"
+            lines.append(f"{n['name']} is reeling and cannot act.")
+        if c.get("e_coat", 0) <= 0 and st.get("coat") and c["e_qi"] >= ecost and e_act == "attack" and rng.random() < st["coat"]:
+            c["e_qi"] -= ecost
+            c["e_coat"], c["e_coat_bonus"] = 3, E["d"]["spirit"] * 1.0
+            lines.append(f"{n['name']}'s weapon glimmers with qi.")
+        p_att, e_att = action in ("attack", "technique") and not is_support, e_act in ("attack", "technique")
+        p_dodge = bool(dodge and p_att and e_att)
+        if dodge and p_att and not e_att:
+            lines.append(f"({n['name']} isn't attacking, so there is nothing to duck.)")
+        e_dodge = (not p_dodge) and p_att and e_att and rng.random() < st.get("dodge", 0)
+        outcome = None
+
+        def p_strike(force=False):
+            nonlocal outcome
+            kind = "technique" if action == "technique" else "attack"
+            if kind == "technique":
+                p["qi"] -= tcost
+            cv = c.get("coat_bonus", 0.0) if (kind == "attack" and c.get("coat", 0) > 0) else 0.0
+            dmg, crit, info = self._hit(P, E, kind, defending=(e_act == "defend"), coat=cv, force_crit=force)
+            dealt = max(1, int(dmg / hp_mult)) if hp_mult > 1 else dmg
+            n["hp"] -= dealt
+            self.rolls.append(self._fmt_hit("You", info, dmg, crit) + (f" (band synergy: ÷{hp_mult:.2f} → {dealt})" if hp_mult > 1 else ""))
+            key = (T["id"] if T else p["element"]) if kind == "technique" else P["cat"]
+            p["mastery"][key] = p["mastery"].get(key, 0) + 1.0
+            if kind == "technique" and T:
+                if T["forbidden"]:
+                    self.add_deviation(1.0 + 0.5 * T["tier"])
+                    if T["align"] == "demonic":
+                        self._deed("sin", 0.5)
+                eff = T.get("effect")
+                if eff in ("stun", "bleed", "poison") and rng.random() < 0.35 and n["hp"] - dealt > 0:
+                    if eff == "stun":
+                        c["e_stun"] = 1
+                        lines.append(f"{n['name']} is stunned!")
+                    else:
+                        c[eff] = {"dmg": max(1, int(dealt * (0.25 if eff == "bleed" else 0.2))), "rounds": 3 if eff == "bleed" else 4}
+                        lines.append(f"{n['name']} is afflicted ({eff}).")
+            if kind == "attack" and p["equipped"].get("weapon"):
+                self._wear(p["equipped"]["weapon"], (2 if crit else 1) * (0.5 if cv else 1))     # a qi coat spares the blade
+            art = (T["name"] if T else f"{p['element']} palm") if kind == "technique" else None
+            lines.append(f"You {'unleash the ' + art if kind == 'technique' else 'slash'} for {dealt} damage{' (CRIT)' if crit else ''}.")
+            if n["hp"] <= 0:
+                outcome = "win"
+
+        def e_strike(force=False):
+            nonlocal outcome
+            kind = e_act
+            if kind == "technique":
+                c["e_qi"] -= ecost
+            cv = c.get("e_coat_bonus", 0.0) if (kind == "attack" and c.get("e_coat", 0) > 0) else 0.0
+            dmg, crit, info = self._hit(E, P, kind, defending=(action == "defend"), coat=cv, force_crit=force)
+            self.rolls.append(self._fmt_hit(n["name"], info, dmg, crit))
+            if st.get("dirty") and c["round"] == 1:
+                dmg = int(dmg * 1.5)
+                lines.append(f"{n['name']} fights dirty!")
+            p["hp"] -= dmg
+            if kind == "attack" and p["equipped"].get("armor"):
+                self._wear(p["equipped"]["armor"], (2 if crit else 1) * (0.5 if action == "defend" else 1))
+            lines.append(f"{n['name']} {'hurls a technique' if kind == 'technique' else 'hits you'} for {dmg} damage{' (CRIT)' if crit else ''}.")
+            if p["hp"] <= 0:
+                outcome = "lose"
+
+        def duck(a, b, ad, bd, ha, hb):
+            ch, r = rules.evasion_chance(a["d"]["haste"], a["d"]["will"], ad, b["d"]["haste"], b["d"]["will"], bd), rng.random()
+            self.rolls.append(f"Duck: evasion (Haste×0.6+Will×0.4) {ha} {a['d']['haste'] * 0.6 + a['d']['will'] * 0.4:.1f} vs {hb} {b['d']['haste'] * 0.6 + b['d']['will'] * 0.4:.1f}, "
+                              f"luck (Destiny {ad} vs {bd}) → {ch * 100:.0f}% chance; rolled {r * 100:.0f} → {'dodged' if r < ch else 'failed'}")
+            return r < ch
+
+        pd_, ed_ = p["destiny"], n.get("destiny", 10)
+        if p_dodge:
+            if duck(P, E, pd_, ed_, "you", n["name"]):
+                lines.append(f"You duck under {n['name']}'s attack and slash upward in the same motion!")
+                p_strike(force=True)
+            else:
+                lines.append("You duck too late and lose your footing!")
+                e_strike(force=True)
+                if not outcome:
+                    lines.append("Off-balance and stunned, you cannot strike back.")
+        elif e_dodge:
+            if duck(E, P, ed_, pd_, n["name"], "you"):
+                lines.append(f"{n['name']} slips your attack and counters!")
+                if action == "technique":
+                    p["qi"] -= tcost
+                e_strike(force=True)
+            else:
+                lines.append(f"{n['name']} dodges clumsily and is caught off-balance!")
+                p_strike(force=True)
+                if not outcome:
+                    lines.append(f"{n['name']} is stunned and cannot answer.")
+        else:
+            ip, ie = P["d"]["haste"] * rng.uniform(0.9, 1.1), E["d"]["haste"] * rng.uniform(0.9, 1.1)
+            p_first = ip >= ie
+            self.rolls.append(f"Initiative (Haste ±10%): you {ip:.1f} vs {n['name']} {ie:.1f} → {'you act first' if p_first else 'they act first'}")
+            for who in (["p", "e"] if p_first else ["e", "p"]):
+                if outcome or self.dead:
+                    break
+                if who == "p":
+                    if is_support:
+                        p["qi"] -= tcost
+                        if T["effect"] == "qi":
+                            gain = int(P["d"]["max_qi"] * 0.22 * T["power_mult"])
+                            p["qi"] = min(P["d"]["max_qi"], p["qi"] + gain)
+                            lines.append(f"{T['name']} steadies your breath (+{gain} qi).")
+                        else:
+                            heal = int(P["d"]["max_hp"] * 0.12 * T["power_mult"] * (1 + 0.08 * T["tier"]))
+                            p["hp"] = min(P["d"]["max_hp"], p["hp"] + heal)
+                            lines.append(f"{T['name']} mends you (+{heal} HP).")
+                        p["mastery"][T["id"]] = p["mastery"].get(T["id"], 0) + 1.0
+                    elif p_att:
+                        p_strike()
+                    elif action == "defend":
+                        lines.append("You brace yourself.")
+                        p["qi"] = min(P["d"]["max_qi"], p["qi"] + max(1, P["d"]["max_qi"] // 20))
+                    elif action == "flee":
+                        ch, r = rules.flee_chance(P["d"]["will"], E["d"]["will"]), rng.random()
+                        self.rolls.append(f"Flee: your Will {P['d']['will']:.0f} vs {E['d']['will']:.0f} → {ch * 100:.0f}% chance; rolled {r * 100:.0f} → {'escaped' if r < ch else 'failed'}")
+                        if r < ch:
+                            outcome = "fled"
+                        else:
+                            lines.append("You try to flee but can't break away!")
+                    elif action == "item":
+                        lines.append(self._use_item_text(item))
+                else:
+                    if e_act == "stunned":
+                        pass
+                    elif e_act == "flee":
+                        outcome = "enemy_fled"
+                    elif e_act == "defend":
+                        lines.append(f"{n['name']} guards.")
+                    else:
+                        e_strike()
+        for dk in ("bleed", "poison"):
+            d_ = c.get(dk)
+            if d_ and not outcome and n["hp"] > 0:
+                n["hp"] -= d_["dmg"]
+                d_["rounds"] -= 1
+                lines.append(f"{n['name']} suffers {dk} ({d_['dmg']}).")
+                if d_["rounds"] <= 0:
+                    c.pop(dk)
+                if n["hp"] <= 0:
+                    outcome = "win"
+        for k in ("coat", "e_coat"):
+            if c.get(k, 0) > 0:
+                c[k] -= 1
+        text = " ".join(lines)
+        if outcome == "win":
+            text += " " + self._victory(n, c)
+        elif outcome == "lose":
+            text += " " + self._defeat(n, c)
+        elif outcome == "fled":
+            self.s["combat"] = None
+            text += f" You escape {n['name']}'s reach."
+            n["memory"].append(f"Day {self.day}: the player fled from me.")
+        elif outcome == "enemy_fled":
+            self.s["combat"] = None
+            text += f" {n['name']} breaks off and flees!"
+            if n.get("group"):
+                self._mark_fled(n)
+                text += self._next_in_queue(c)
+        if not self.dead:
+            self.clamp_vitals()
+        status = f" [You {max(0, p['hp'])} HP · {n['name']} {max(0, n['hp'])} HP]" if self.s["combat"] else ""
+        return self._finish(True, text + status, kind="combat_round", round=c["round"], player_hp=max(0, p["hp"]),
+                            enemy_hp=max(0, n["hp"]), outcome=outcome)
+
+    # ------------------------------------------------------------ ends
+    def _victory(self, n, c):
+        return self._victory_single(n, c) + self._next_in_queue(c)
+
+    def _victory_single(self, n, c):
+        p, rng = self.p, self.rng
+        self.s["combat"] = None
+        if not c["lethal"]:
+            n["hp"] = rules.derived(n)["max_hp"]
+            prize = int(80 * 2.4 ** n["realm"])
+            p["money"] += prize
+            return f"You win the bout and earn {rules.money_str(prize)}."
+        n["is_alive"] = False
+        n["hp"] = 0
+        p["kills"] += 1
+        if n["type"] == "beast":
+            got = gen.beast_drops(self.w, rng, n)
+            for i in got:
+                self._give(i, 1)
+            self._check_quests()
+            man = self._manual_drop(n)
+            return (f"The {n['name']} falls. You harvest: " + ", ".join(self.item(i)["name"] for i in got) + "."
+                    + (f" It guarded a manual: {man}." if man else "") + (self._claim_cache(n) if n.get("guards_cache") else ""))
+        loot = int(rng.uniform(0.5, 1.5) * 40 * 2.4 ** n["realm"])
+        p["money"] += loot
+        msg = f"{n['name']} falls. You find {rules.money_str(loot)} on the body."
+        boss = n.get("notable") or n["role"] in ("elder", "hidden master", "guard captain", "magistrate")
+        for slot, chance in (("weapon", 1.0 if boss else 0.6), ("armor", 1.0 if boss else 0.4)):
+            gi = n.get("gear_items", {}).get(slot)
+            if gi and rng.random() < chance:
+                it = self.item(gi)
+                it["dur"] = max(1, round(it["max_dur"] * rng.uniform(0.4, 0.9)))      # battle-worn
+                self._give(gi, 1)
+                msg += f" You take their {it['name']} ({it['dur'] * 100 // it['max_dur']}% durability)."
+        if boss or rng.random() < 0.25 + 0.15 * min(1, n["realm"]):
+            kinds, wts = zip(*[(k, wt) for k, wt in STYLE_LOOT.get(n["style"], [("medicine", 1)]) if k not in ("weapon", "armor")] or [("medicine", 1)])
+            kind = rng.choices(kinds, wts)[0]
+            i = gen.gen_item(self.w, rng, min(8, n["realm"] + 1), kind=kind, rarity=rng.choices(RARITIES, [20, 35, 30, 15] if boss else RARITY_W)[0],
+                             category=n["weapon"] if kind == "weapon" else None)
+            self._give(i, 1)
+            msg += f" You also take {self.item(i)['name']}."
+        man = self._manual_drop(n)
+        if man:
+            msg += f" Tucked in their robes: {man}."
+        if n.get("knows_con") and self._special():
+            p["exposure"] = max(0.0, p.get("exposure", 0.0) - 10)
+            self._deed("sin", 3)
+        was_crime = not (n.get("temp") or n["role"] in ("bandit", "assassin"))
+        if was_crime:
+            self._deed("sin", 6)
+        elif n["role"] in ("bandit", "assassin") and n["type"] != "beast":
+            self._deed("virtue", 0.6)
+        if was_crime:
+            p["bounty"] += int(300 * 2.0 ** n["realm"])
+            if n.get("sect"):
+                p["sect_aff"][n["sect"]] = p["sect_aff"].get(n["sect"], 0) - 30
+            msg += " Murder does not stay quiet."
+        sid = next((s["id"] for s in self.w["sects"].values() if s["leader"] == n["id"]), None)
+        if sid:
+            sect = self.w["sects"][sid]
+            p["sect_aff"][sid] = -100
+            p["fac_aff"][sect["allegiance"]] = p["fac_aff"].get(sect["allegiance"], 0) - 30
+            self._succession(sect, cause="killed")
+            self.w.setdefault("news", []).append(f"Day {self.day}: {n['name']}, leader of the {sect['name']}, was slain.")
+            msg += f" The {sect['name']} will never forgive this."
+        self._check_quests()
+        return msg
+
+    def _defeat(self, n, c):
+        p = self.p
+        if not c["lethal"]:
+            p["hp"] = 1
+            self.s["combat"] = None
+            return "You are beaten, but the bout ends. You limp away with your pride bruised."
+        chance = min(0.16, p["destiny"] * 0.008)
+        eligible = self.day - p["fate_used_day"] > 365
+        fr = self.rng.random()
+        self.rolls.append(f"Fate (Destiny): {chance * 100:.0f}% chance to survive a killing blow{'' if eligible else ' — already used within a year'}; rolled {fr * 100:.0f}")
+        if eligible and fr < chance:
+            p["hp"] = 1
+            p["fate_used_day"] = self.day
+            self.s["combat"] = None
+            n["memory"].append(f"Day {self.day}: the player barely escaped me.")
+            return "Darkness takes you... but fate is not finished with you. You wake alive, barely, and alone."
+        self.s["combat"] = None
+        self._die(f"slain by {n['name']}")
+        return "Your vision goes dark."

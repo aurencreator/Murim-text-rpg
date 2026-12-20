@@ -1,0 +1,220 @@
+"""Pure formulas. No state, no I/O, no printing."""
+import math
+from .data import *
+
+
+def realm_mult(realm: int, layer: int) -> float:
+    return REALM_MULT[realm] * LAYER_MULT[layer]
+
+
+def pool_cap(realm: int, layer: int) -> float:
+    """Total the six stats may reach: each of the 4 layers unlocks a quarter of the realm's extra room."""
+    lo = START_POOL if realm == 0 else STAT_POOL[realm - 1]
+    return lo + (STAT_POOL[realm] - lo) * (layer + 1) / 4
+
+
+def stat_cap(realm: int, layer: int) -> int:
+    return int(pool_cap(realm, layer) * STAT_SINGLE_SHARE)
+
+
+def stat_room(stats: dict, realm: int, layer: int, stat: str) -> float:
+    """How many more points this stat can take right now (0 = at a limit)."""
+    return max(0.0, min(pool_cap(realm, layer) - sum(stats[k] for k in STATS), stat_cap(realm, layer) - stats[stat]))
+
+
+def xp_scale(realm: int) -> float:
+    """Higher realms need more raw effort per point, so each realm's pool takes a few years to fill."""
+    return 1.5 ** realm
+
+
+def qi_cost(realm: int) -> int:
+    return int(3 * TIER_SCALE[realm])
+
+
+def tech_power(realm: int) -> float:
+    return 3.0 * TIER_SCALE[realm]
+
+
+def stat_need(base: int) -> float:
+    """Training xp needed to raise a base stat from `base` to `base+1`."""
+    return 10 + 4 * max(0, base - 5) ** 1.25
+
+
+def mastery_frac(points: float) -> float:
+    """Logarithmic mastery 0..1; ~14 years of daily practice to reach ~0.8."""
+    return min(1.0, math.log1p(max(0.0, points) / 60) / math.log1p(20000 / 60))
+
+
+def vary(base: float, mastery: float, rng) -> float:
+    """Damage roll: spread shrinks with mastery; at mastery 1.0 you always hit the maximum."""
+    spread = 0.6 * (1 - mastery)
+    return rng.uniform(base * (1 - spread), base)
+
+
+def damage_range(base: float, mastery: float):
+    """(min, max) of a damage roll: the floor rises with mastery; at 100% mastery min == max."""
+    return base * (1 - 0.6 * (1 - mastery)), base
+
+
+def aging_factor(age_days: float, lifespan_days: float, realm: int) -> float:
+    """Gentle physical decline in the last 12% of life; high realms are immune."""
+    if realm >= 3 or lifespan_days <= 0:
+        return 1.0
+    left = max(0.0, (lifespan_days - age_days) / lifespan_days)
+    return 1.0 if left >= 0.12 else 0.75 + 0.25 * (left / 0.12)
+
+
+def derived(sb: dict, *, haste_penalty=0.0, aging=1.0, armor=0.0, injured=False) -> dict:
+    """Effective combat numbers from a stat block {stats, realm, layer, inner_qi}."""
+    m = realm_mult(sb["realm"], sb["layer"])
+    d = {k: sb["stats"][k] * m for k in STATS}
+    d["might"] *= aging
+    d["fortitude"] *= aging
+    d["haste"] *= aging * (1 - haste_penalty)
+    d["max_hp"] = max(1, int(d["fortitude"] * 12 * (0.7 if injured else 1.0)))
+    d["max_qi"] = int(sb["inner_qi"] * 8 * TIER_SCALE[sb["realm"]])
+    d["total"] = sum(d[k] for k in STATS)
+    d["poise_total"] = d["poise"] + int(d["fortitude"] // 5) + armor
+    d["carry"] = d["fortitude"] * 5.0
+    d["mult"] = m
+    return d
+
+
+def weapon_power(tier: int, rarity: str) -> float:
+    return 3.0 * TIER_SCALE[tier - 1] * RARITY_MULT[rarity]
+
+
+def armor_power(tier: int, rarity: str) -> float:
+    return 1.5 * TIER_SCALE[tier - 1] * RARITY_MULT[rarity]
+
+
+def item_value(kind: str, tier: int, rarity: str) -> int:
+    base = {"weapon": 60, "armor": 50, "medicine": 25, "breakthrough": 150, "herb": 8, "package": 0, "material": 20, "container": 40, "manual": 110}[kind]
+    return int(base * 2.4 ** (tier - 1) * RARITY_MULT[rarity] ** 1.5)
+
+
+def physical_hit(att: dict, att_power: float, att_mastery: float, rng) -> float:
+    return vary(att["might"] * 2 + att_power, att_mastery, rng)
+
+
+def technique_hit(att: dict, realm_idx: int, mastery: float, elem_mult: float, rng) -> float:
+    power = tech_power(realm_idx)
+    return vary((att["spirit"] * 2.5 + power) * elem_mult, mastery, rng)
+
+
+def elem_matchup(att_elem, def_elem) -> float:
+    if not att_elem or not def_elem:
+        return 1.0
+    if ELEM_BEATS.get(att_elem) == def_elem:
+        return 1.3
+    if ELEM_BEATS.get(def_elem) == att_elem:
+        return 0.75
+    return 1.1 if att_elem == "Void" and def_elem != "Void" else 1.0
+
+
+def affinity_mult(aff, elem) -> float:
+    """Technique damage: boosted for an affine element, reduced for any other element. Non-elemental arts are unaffected."""
+    if not elem or elem not in ELEMENTS:
+        return 1.0
+    return AFF_DMG if elem in aff else NONAFF_DMG
+
+
+def affinity_cost(aff, elem) -> float:
+    if not elem or elem not in ELEMENTS:
+        return 1.0
+    return AFF_COST if elem in aff else NONAFF_COST
+
+
+def roll_affinity(rng, con_elem=None):
+    n = rng.choices([c for c, _ in AFFINITY_COUNT], [w for _, w in AFFINITY_COUNT])[0]
+    out = [con_elem] if con_elem in ELEMENTS else []
+    pool = {e: w for e, w in AFFINITY_W.items() if e not in out}
+    while len(out) < n and pool:
+        e = rng.choices(list(pool), list(pool.values()))[0]
+        out.append(e)
+        pool.pop(e)
+    return out
+
+
+def special_odds(virtue, sin):
+    """Chance of a special constitution, and the weight each alignment gets. 2% neutral, up to 5% at an extreme."""
+    p = 0.02 + 0.03 * max(virtue, sin) / 100
+    wr = max(0.05, 1 + 3 * virtue / 100 - 0.95 * sin / 100)
+    wd = max(0.05, 1 + 3 * sin / 100 - 0.95 * virtue / 100)
+    return p, wr, wd
+
+
+def roll_constitution(rng, virtue=0.0, sin=0.0):
+    p, wr, wd = special_odds(virtue, sin)
+    if rng.random() < p:
+        keys = SPECIAL_CONS
+        return rng.choices(keys, [wr if CONSTITUTIONS[k]["align"] == "righteous" else wd for k in keys])[0]
+    ords = [k for k, c in CONSTITUTIONS.items() if not c.get("special")]
+    return rng.choices(ords, [CONSTITUTIONS[k]["w"] for k in ords])[0]
+
+
+def mitigate(amount: float, mitigation: float) -> int:
+    return int(max(1, amount - mitigation))          # hard floor: a hit always scratches
+
+
+def crit_chance(will_a: float, will_d: float) -> float:
+    return 0.05 + 0.25 * will_a / max(1e-9, will_a + will_d)
+
+
+def evasion_chance(h_a, w_a, d_a, h_b, w_b, d_b) -> float:
+    """Chance that A ducks B's attack. Evasion score = Haste*0.6 + Will*0.4 (effective); Destiny is luck."""
+    ea, eb = h_a * 0.6 + w_a * 0.4, h_b * 0.6 + w_b * 0.4
+    return max(0.05, min(0.85, 0.15 + 0.65 * ea / max(1e-9, ea + eb) + (d_a - d_b) * 0.004))
+
+
+def flee_chance(will_p: float, will_e: float) -> float:
+    return min(0.9, max(0.1, 0.5 + 0.4 * (will_p - will_e) / max(1e-9, will_p + will_e)))
+
+
+def carry_penalty(weight: float, cap: float) -> float:
+    """Temporary haste penalty (never touches the base stat)."""
+    half = cap * 0.5
+    if weight <= half:
+        return 0.0
+    return min(0.6, 0.5 * (weight - half) / max(1e-9, half))
+
+
+def travel_days(dist_km: float, haste_eff_ratio: float) -> int:
+    speed = KM_PER_DAY * min(3.0, max(0.5, haste_eff_ratio) ** 0.3)
+    return max(1, math.ceil(dist_km / speed))
+
+
+def roll_lifespan_years(rng, fortitude: int, destiny: int, con_bonus: int) -> int:
+    years = rng.randint(58, 85) + con_bonus + round((destiny - 10) * 0.3) + (fortitude - 5)
+    return max(55, years)
+
+
+def attitude_state(score: float) -> str:
+    for cap, name in ATTITUDE_STATES:
+        if score < cap:
+            return name
+    return "Sworn"
+
+
+def money_str(copper: int) -> str:
+    g, rem = divmod(int(copper), 10000)
+    s, c = divmod(rem, 100)
+    parts = [f"{g}g" if g else "", f"{s}s" if s else "", f"{c}c" if c or not (g or s) else ""]
+    return " ".join(p for p in parts if p)
+
+
+def max_durability(tier: int, rarity: str) -> int:
+    return int(round(DUR_BASE * (1 + 0.2 * (tier - 1)) * RARITY_MULT[rarity]))
+
+
+def shelf_days(kind: str, rarity: str, part=None):
+    """Days until an item rots (herb, gall) or disperses (pills). None = never."""
+    if kind == "herb":
+        return int(HERB_SHELF * RARITY_MULT[rarity])
+    if kind == "material":
+        return int(GALL_SHELF * RARITY_MULT[rarity]) if part == "gall" else None
+    if kind == "medicine":
+        return int(PILL_SHELF * RARITY_MULT[rarity])
+    if kind == "breakthrough":
+        return int(PILL_SHELF * 2 * RARITY_MULT[rarity])
+    return None

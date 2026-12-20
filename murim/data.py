@@ -1,0 +1,276 @@
+"""Static game data: realms, stats, constitutions, styles, tiers, buildings, name pools."""
+
+# ---------------------------------------------------------------- realms
+REALMS = ["Qi Condensation", "Foundation Building", "Core Formation", "Spirit Awakening",
+          "Transcendent", "Profound", "Heavenly Sovereign", "Grand Sovereign"]
+REALM_BOOST = 1.1                                            # every major breakthrough: all six stats x1.1 (compounds)
+REALM_MULT = [REALM_BOOST ** i for i in range(len(REALMS))]
+LAYERS = ["Early", "Middle", "Late", "Peak"]
+LAYER_MULT = [1.0, 1.0, 1.0, 1.0]                            # layers no longer multiply; each unlocks a quarter of the realm's stat pool
+START_POOL = 30                                              # total of the six trainable stats at creation (6 x 5)
+STAT_POOL = [54, 78, 108, 144, 186, 234, 290, 350]           # total at the Peak of each realm
+STAT_SINGLE_SHARE = 1 / 3                                    # one stat may hold at most a third of the pool (2x the average)
+# one gentle curve for everything that is "tier N": weapon/armor power, potion potency, qi pool and costs, technique power
+TIER_SCALE = [1.0, 2.0, 3.5, 5.5, 8.0, 12.0, 18.0, 27.0]
+SURGE_DAYS = 14                                              # after a breakthrough, training gains x1.5 for this long
+# inner-qi years needed to break out of realm i into i+1
+QI_THRESHOLD = [10, 40, 120, 400, 1200, 4000, 12000]
+# total lifespan bonus (years) granted on reaching realm i
+LIFESPAN_BONUS = [0, 30, 60, 100, 160, 250, 400, 800]
+PILL_REQUIRED_BELOW = 3          # realms 0..2 need a breakthrough pill; later ones need a tribulation
+
+# ---------------------------------------------------------------- stats
+STATS = ["might", "fortitude", "poise", "haste", "spirit", "will"]
+STAT_BLURB = {
+    "might": "raw physical power, weapon scaling",
+    "fortitude": "health (x12) and carrying capacity (x5 kg)",
+    "poise": "flat physical damage reduction (+1 per 5 fortitude)",
+    "haste": "initiative, speed, travel velocity",
+    "spirit": "technique damage and spiritual defence",
+    "will": "perception, crits, stealth, fleeing",
+}
+
+ELEMENTS = ["Fire", "Water", "Ice", "Lightning", "Void"]
+ELEM_BEATS = {"Fire": "Ice", "Ice": "Lightning", "Lightning": "Water", "Water": "Fire"}
+WEAPONS = ["Fists", "Sword", "Blade", "Dagger", "Mace"]
+WEAPON_REQ = {"Fists": {}, "Sword": {"might": 5}, "Blade": {"might": 6},
+              "Dagger": {"haste": 6}, "Mace": {"might": 8}}
+WEAPON_WEIGHT = {"Fists": 1.0, "Sword": 2.0, "Blade": 3.0, "Dagger": 1.0, "Mace": 5.0}
+WEAPON_BASE = {"Fists": ["Iron Knuckles", "Wrapped Gauntlets", "Bone Claws"],
+               "Sword": ["Longsword", "Jian", "Straight Sword"],
+               "Blade": ["Saber", "Broadblade", "Crescent Blade"],
+               "Dagger": ["Dagger", "Stiletto", "Fang Knife"],
+               "Mace": ["Iron Mace", "Spiked Club", "War Flail"]}
+ITEM_TIER_PREFIX = ["", "Plain", "Refined", "Spirit-Forged", "Heavenly", "Sovereign",
+                    "Celestial", "Primordial", "Origin"]
+RARITIES = ["common", "uncommon", "rare", "legendary"]
+RARITY_MULT = {"common": 1.0, "uncommon": 1.3, "rare": 1.7, "legendary": 2.3}
+RARITY_W = [60, 25, 12, 3]
+
+ITEM_KINDS = ["weapon", "armor", "medicine", "breakthrough", "herb", "package", "material", "container", "manual"]
+DUR_BASE = 60                                   # durability of a tier-1 common weapon/armor; scales with tier and rarity
+REPAIR_LOSS = {"common": (0.05, 0.08), "uncommon": (0.08, 0.12), "rare": (0.12, 0.16), "legendary": (0.16, 0.20)}
+HERB_SHELF = 20                                 # days a common herb stays usable (x rarity multiplier)
+PILL_SHELF = 180                                # days before a pill's potency fully disperses outside a container
+PART_NAME = {"hide": "Hide", "bone": "Bone", "fang": "Fang", "gall": "Gall", "core": "Core"}
+PART_VALUE = {"hide": 1.0, "bone": 0.8, "fang": 1.2, "gall": 1.5, "core": 6.0}
+PART_WEIGHT = {"hide": 2.0, "bone": 2.5, "fang": 0.3, "gall": 0.2, "core": 0.3}
+GALL_SHELF = 90
+ARMOR_NOUN = ["Jerkin", "Vest", "Coat", "Mail", "Robe"]
+# wild creatures: realm range they appear in, fighting style, harvestable parts, habitats (wild site kinds)
+BEASTS = {
+    "wolf": dict(style="pounce", realm=(0, 2), parts=["hide", "fang", "bone"], wild=["dense forest", "mountain pass", "old battlefield"],
+                 adj=["Grey", "Hungry", "Scarred", "Timber"]),
+    "boar": dict(style="brute", realm=(0, 2), parts=["hide", "bone", "fang"], wild=["bamboo forest", "dense forest", "misty valley", "river gorge"],
+                 adj=["Tusked", "Ironback", "Rampaging", "Mud-caked"]),
+    "wildcat": dict(style="pounce", realm=(0, 1), parts=["hide", "fang"], wild=["bamboo forest", "dense forest", "mountain pass", "ruined temple"],
+                    adj=["Spotted", "Lean", "Night", "Cliff"]),
+    "serpent": dict(style="venom_fang", realm=(0, 3), parts=["hide", "gall", "fang"], wild=["bamboo forest", "hidden cave", "river gorge", "ruined temple"],
+                    adj=["Green", "Coiling", "Pale", "Marsh"]),
+    "bear": dict(style="brute", realm=(1, 3), parts=["hide", "bone", "gall"], wild=["bamboo forest", "mountain pass", "dense forest", "hidden cave"],
+                 adj=["Black", "Great", "Cave", "Ridge"]),
+    "tiger": dict(style="pounce", realm=(1, 4), parts=["hide", "fang", "bone", "gall"], wild=["bamboo forest", "dense forest", "mountain pass", "misty valley"],
+                  adj=["Striped", "Old", "Man-eating", "Mountain"]),
+    "spirit fox": dict(style="spirit_beast", realm=(2, 6), parts=["hide", "core"], wild=["misty valley", "ruined temple", "hidden cave"],
+                       adj=["Silver", "Moonlit", "Nine-tailed", "Veiled"], elem="Fire"),
+    "thunder hawk": dict(style="spirit_beast", realm=(2, 6), parts=["bone", "core"], wild=["mountain pass", "river gorge", "old battlefield"],
+                         adj=["Storm", "Crackling", "Sky-rending", "Grey"], elem="Lightning"),
+}
+STYLE_LOOT = {   # human drops by fighting style: (item kind, weight)
+    "orthodox_sword": [("weapon", 50), ("medicine", 30), ("armor", 20)], "iron_body": [("armor", 45), ("weapon", 35), ("medicine", 20)],
+    "wind_walker": [("weapon", 40), ("medicine", 45), ("herb", 15)], "venom_hand": [("medicine", 60), ("weapon", 30), ("herb", 10)],
+    "elemental_adept": [("medicine", 70), ("herb", 30)], "berserker": [("weapon", 60), ("armor", 30), ("medicine", 10)],
+    "guard_drill": [("weapon", 50), ("armor", 40), ("medicine", 10)], "brawler": [("medicine", 50), ("herb", 30), ("armor", 20)],
+}
+MED_EFFECTS = ["heal_hp", "restore_qi", "boost_meter", "cure_deviation", "extend_lifespan", "stat_xp"]
+MED_NAMES = {"conceal": "Breath-Sealing Pill", "heal_hp": "Mending Pill", "restore_qi": "Qi Replenishing Pill",
+             "boost_meter": "Meridian Opening Pill", "cure_deviation": "Calming Heart Pill",
+             "extend_lifespan": "Longevity Pill", "stat_xp": "Marrow Tempering Pill"}
+HERBS = ["Frostlotus", "Wild Ginseng", "Snow Orchid", "Dragon Bone Moss", "Red Sage",
+         "Thunder Root", "Jade Mushroom", "Night Bamboo"]
+ARMOR_NAMES = ["Padded Vest", "Leather Jerkin", "Scale Coat", "Iron Mail", "Silk Guard Robe"]
+
+# ---------------------------------------------------------------- constitutions
+# mods: base stat deltas at creation; elem: damage multiplier; prof: mastery gain multipliers
+CONSTITUTIONS = {
+    "mortal": dict(name="Mortal Body", w=30, desc="An ordinary body. Nothing blessed, nothing cursed.",
+                   mods={}, elem=None, prof={}, life=0, cult=1.0),
+    "sword": dict(name="Heavenly Sword Body", w=8, desc="Your bones sing around a blade.",
+                  mods={"might": 1}, elem=None, prof={"Sword": 2.0}, life=0, cult=1.0),
+    "fire": dict(name="Born Fire Spirit", w=8, desc="Warmth burns behind your sternum.",
+                 mods={"spirit": 1}, elem="Fire", prof={"Fire": 2.0}, life=-5, cult=1.0),
+    "frost": dict(name="Frost Jade Meridians", w=8, desc="Your breath mists even in summer.",
+                  mods={"will": 1}, elem="Ice", prof={"Ice": 2.0}, life=0, cult=1.2),
+    "thunder": dict(name="Thunder Marrow", w=8, desc="Your pulse crackles before a storm.",
+                    mods={"haste": 1}, elem="Lightning", prof={"Lightning": 2.0}, life=-3, cult=1.0),
+    "water": dict(name="Ten Thousand Streams Heart", w=8, desc="Qi pools in you like a deep lake.",
+                  mods={"spirit": 1}, elem="Water", prof={"Water": 2.0}, life=3, cult=1.3),
+    "vajra": dict(name="Vajra Bone", w=8, desc="Dense, unbreakable bones. Slow to awaken qi.",
+                  mods={"fortitude": 2, "poise": 1}, elem=None, prof={"Fists": 1.5, "Mace": 1.5}, life=10, cult=0.8),
+    "void": dict(name="Void-Touched", w=3, desc="Shadows lean toward you. The heavens watch uneasily.",
+                 mods={"will": 1}, elem="Void", prof={"Void": 2.5}, life=-10, cult=1.1),
+}
+# Special constitutions: extremely rare, chosen by legacy karma, keep their own bonuses ON TOP of affinity.
+#   tech = technique damage multiplier, dev = Qi Deviation gain multiplier, align = righteous | demonic
+CONSTITUTIONS.update({
+    "heaven_dao": dict(name="Heavenly Dao Physique", w=0, special=True, align="righteous", desc="The heavens lean in to watch you breathe.",
+                       mods={"might": 1, "spirit": 1, "will": 1}, elem=None, prof={}, life=10, cult=1.3, tech=1.10, dev=0.7),
+    "sword_saint": dict(name="Sword Saint Bone", w=0, special=True, align="righteous", desc="Every blade you touch remembers a master.",
+                        mods={"might": 2, "will": 1}, elem=None, prof={"Sword": 3.0}, life=5, cult=1.0, tech=1.05, dev=0.9),
+    "nine_suns": dict(name="Nine Suns Yang Body", w=0, special=True, align="righteous", desc="A small sun sits behind your heart.",
+                      mods={"spirit": 2, "fortitude": 1}, elem="Fire", prof={"Fire": 2.5}, life=-3, cult=1.2, tech=1.05, dev=0.8),
+    "jade_buddha": dict(name="Jade Buddha Marrow", w=0, special=True, align="righteous", desc="Calm runs through your bones like water through stone.",
+                        mods={"fortitude": 2, "will": 1, "poise": 1}, elem=None, prof={"Fists": 2.0}, life=15, cult=0.9, tech=1.0, dev=0.5),
+    "blood_lotus": dict(name="Blood Lotus Body", w=0, special=True, align="demonic", desc="Your blood sings when others bleed.",
+                        mods={"might": 2, "haste": 1}, elem=None, prof={"Blade": 2.5}, life=-15, cult=1.5, tech=1.20, dev=1.5),
+    "soul_eater": dict(name="Soul-Eater Marrow", w=0, special=True, align="demonic", desc="Something inside you is always hungry.",
+                       mods={"spirit": 2, "will": 1}, elem="Void", prof={"Void": 3.0}, life=-10, cult=1.6, tech=1.25, dev=1.6),
+    "netherworld": dict(name="Nine Netherworld Yin Body", w=0, special=True, align="demonic", desc="Frost gathers around you in the dark.",
+                        mods={"spirit": 2, "haste": 1}, elem="Ice", prof={"Ice": 2.5}, life=-8, cult=1.4, tech=1.15, dev=1.3),
+})
+SPECIAL_CONS = [k for k, c in CONSTITUTIONS.items() if c.get("special")]
+ELEM_MULT_CON = 1.5            # only special constitutions keep this on their own element
+AFFINITY_W = {"Fire": 20, "Water": 20, "Ice": 20, "Lightning": 20, "Void": 6}
+AFFINITY_COUNT = [(1, 70), (2, 25), (3, 4), (4, 1)]
+AFF_DMG, NONAFF_DMG, AFF_COST, NONAFF_COST = 1.25, 0.8, 0.85, 1.15
+CON_CAP_ORDINARY, CON_CAP_SPECIAL = (0.5, 2.0), (0.5, 2.5)
+
+# ---------------------------------------------------------------- fighting styles
+# bias: stat bonus; flee: hp fraction at which it runs; tech: chance to use technique when it has qi
+STYLES = {
+    "brawler": dict(name="Back-Alley Brawler", weapon="Fists", elem=None, bias={"might": 1, "fortitude": 1}, flee=0.5, tech=0.0, defend=0.05),
+    "orthodox_sword": dict(dodge=0.1, coat=0.25, name="Orthodox Swordsman", weapon="Sword", elem=None, bias={"might": 1, "will": 1}, flee=0.2, tech=0.25, defend=0.1),
+    "iron_body": dict(name="Iron Body", weapon="Mace", elem=None, bias={"fortitude": 3, "poise": 3, "haste": -2}, flee=0.1, tech=0.1, defend=0.2),
+    "wind_walker": dict(dodge=0.35, name="Wind Walker", weapon="Dagger", elem="Lightning", bias={"haste": 4, "poise": -1}, flee=0.35, tech=0.3, defend=0.0),
+    "venom_hand": dict(dodge=0.2, name="Venom Hand", weapon="Dagger", elem=None, bias={"haste": 2, "will": 2}, flee=0.3, tech=0.0, defend=0.0, dirty=True),
+    "elemental_adept": dict(dodge=0.05, coat=0.4, name="Elemental Adept", weapon="Fists", elem="*", bias={"spirit": 4, "might": -1}, flee=0.25, tech=0.7, defend=0.05),
+    "berserker": dict(name="Berserker", weapon="Blade", elem=None, bias={"might": 4, "poise": -2}, flee=0.0, tech=0.1, defend=0.0),
+    "pounce": dict(name="Pouncing Predator", weapon="Fists", elem=None, bias={"haste": 3, "might": 1, "poise": -1}, flee=0.0, tech=0.0, defend=0.0, dodge=0.12),
+    "brute": dict(name="Savage Brute", weapon="Fists", elem=None, bias={"might": 1, "fortitude": 2, "haste": -1}, flee=0.0, tech=0.0, defend=0.0),
+    "venom_fang": dict(name="Venomous Fang", weapon="Fists", elem=None, bias={"haste": 2, "will": 1}, flee=0.0, tech=0.0, defend=0.0, dirty=True, dodge=0.1),
+    "spirit_beast": dict(name="Spirit Beast", weapon="Fists", elem="*", bias={"spirit": 3, "haste": 2}, flee=0.15, tech=0.5, defend=0.0, dodge=0.15, coat=0.2),
+    "guard_drill": dict(name="Guard Drill", weapon="Blade", elem=None, bias={"fortitude": 1, "poise": 1}, flee=0.0, tech=0.0, defend=0.15),
+}
+
+# ---------------------------------------------------------------- NPC taxonomy
+NPC_TYPES = {
+    "commoner": ["farmer", "merchant", "innkeeper", "porter", "hunter", "scholar"],
+    "artisan": ["blacksmith", "herbalist", "alchemist", "healer"],
+    "martial": ["disciple", "elder", "wandering swordsman", "mercenary", "instructor"],
+    "authority": ["magistrate", "guard captain", "guard"],
+    "underworld": ["bandit", "assassin", "smuggler"],
+    "recluse": ["hidden master"],
+    "beast": list(BEASTS),
+}
+ROLE_TYPE = {r: t for t, rs in NPC_TYPES.items() for r in rs}
+ROLE_STYLES = {
+    "farmer": ["brawler"], "merchant": ["brawler"], "innkeeper": ["brawler"], "porter": ["iron_body", "brawler"],
+    "hunter": ["wind_walker", "brawler"], "scholar": ["elemental_adept"], "blacksmith": ["iron_body"],
+    "herbalist": ["brawler"], "alchemist": ["elemental_adept"], "healer": ["elemental_adept"],
+    "disciple": ["orthodox_sword", "iron_body", "elemental_adept", "wind_walker"],
+    "elder": ["orthodox_sword", "elemental_adept", "iron_body"],
+    "wandering swordsman": ["orthodox_sword", "wind_walker"], "mercenary": ["berserker", "guard_drill", "iron_body"],
+    "instructor": ["orthodox_sword", "iron_body", "wind_walker"], "magistrate": ["orthodox_sword", "guard_drill"],
+    "guard captain": ["guard_drill"], "guard": ["guard_drill"], "bandit": ["berserker", "brawler", "venom_hand"],
+    "assassin": ["venom_hand", "wind_walker"], "smuggler": ["venom_hand", "brawler"],
+    "hidden master": ["orthodox_sword", "elemental_adept", "iron_body"],
+}
+ROLE_STYLES.update({b: [v["style"]] for b, v in BEASTS.items()})
+# role -> (righteousness, greed, courage, pride, loyalty) centre values
+ROLE_LEANINGS = {
+    "bandit": (15, 70, 55, 40, 30), "assassin": (20, 65, 70, 50, 40), "smuggler": (30, 85, 40, 30, 25),
+    "merchant": (55, 70, 25, 30, 40), "elder": (65, 35, 60, 70, 75), "disciple": (60, 40, 55, 55, 65),
+    "magistrate": (65, 45, 45, 65, 60), "guard": (55, 30, 60, 40, 70), "guard captain": (60, 35, 65, 55, 75),
+    "hidden master": (55, 10, 80, 60, 20),
+}
+LEANING_KEYS = ["righteousness", "greed", "courage", "pride", "loyalty"]
+ALLEGIANCES = ["Orthodox", "Unorthodox", "Demonic", "Imperial", "Independent"]
+SECT_ALLEGIANCES = ["Orthodox", "Unorthodox", "Demonic"]
+ATTITUDE_STATES = [(-60, "Hostile"), (-20, "Wary"), (20, "Neutral"), (50, "Friendly"), (80, "Trusted"), (101, "Sworn")]
+
+# ---------------------------------------------------------------- locations
+TIERS = {
+    1: dict(name="Hamlet", mult=1.0, npc_realm=0, guards=0, pop=(3, 6)),
+    2: dict(name="Village", mult=1.1, npc_realm=0, guards=1, pop=(5, 9)),
+    3: dict(name="Town", mult=1.25, npc_realm=1, guards=2, pop=(8, 13)),
+    4: dict(name="City", mult=1.5, npc_realm=2, guards=3, pop=(11, 17)),
+    5: dict(name="Provincial Capital", mult=1.9, npc_realm=3, guards=4, pop=(14, 20)),
+    6: dict(name="Sect Seat / Imperial City", mult=2.5, npc_realm=4, guards=5, pop=(16, 24)),
+}
+# Realm odds (percent, realm 0,1,2...) for an ordinary resident, by location tier.
+POP_REALM = {1: [97, 3], 2: [93, 6.5, 0.5], 3: [80, 17, 3], 4: [68, 24, 7, 1],
+             5: [58, 28, 11, 2.7, 0.3], 6: [40, 32, 20, 6.5, 1.4]}
+HIDDEN_MASTER_P = {1: 0.04, 2: 0.03, 3: 0.02, 4: 0.015, 5: 0.01, 6: 0.0}
+WILD_MASTER_P = {"hidden cave": 0.06, "ruined temple": 0.06}      # other wild kinds: 1%
+COVER_ROLES = ["farmer", "scholar", "merchant", "porter", "hunter"]
+BEAST_ODDS = [(4, [95, 5]), (6, [60, 35, 5]), (99, [0, 50, 35, 12, 3])]   # by wild danger -> realm odds
+VISITOR_P = {1: 0.02, 2: 0.04, 3: 0.08, 4: 0.15, 5: 0.25, 6: 0.30}      # per day, by location tier
+VISITOR_KINDS = ["caravan", "swordsman", "envoy", "master", "hunter"]
+FORMATIONS = [("Three Blades Formation", 3, 0.30), ("Wolf Pack Encirclement", 3, 0.35), ("Iron Wall Array", 4, 0.50),
+              ("Five Elements Array", 5, 0.70), ("Heavenly Net Formation", 5, 0.95)]    # (name, min members, base bonus)
+SUPPORT_STYLES = {"elemental_adept", "venom_hand"}
+GROUP_ADJ = ["Black", "Red", "Iron", "Night", "Broken", "Grey", "Crimson", "Hollow"]
+GROUP_NOUN = ["Wolf", "Crow", "Fang", "Serpent", "Tiger", "Dagger", "Skull", "Scorpion"]
+RAID_CUTS = (0.08, 0.25, 0.60)      # expected share of your HP lost: crush, rout, grind; above that, no raid
+WORLD_SIZE = 240
+KM_PER_DAY = 30.0
+# building: tier introduced, staff role, kind
+BUILDINGS = {
+    "inn": (1, "innkeeper", "service"), "shrine": (1, None, "service"), "general_trader": (1, "merchant", "shop"),
+    "blacksmith": (2, "blacksmith", "shop"), "herbalist": (2, "herbalist", "shop"), "tavern": (2, "innkeeper", "service"),
+    "job_board": (2, None, "service"),
+    "healer": (3, "healer", "service"), "martial_hall": (3, "instructor", "service"), "mercenary_guild": (3, "mercenary", "service"),
+    "alchemist": (4, "alchemist", "shop"), "bank": (4, "merchant", "flavor"), "auction_house": (4, "merchant", "shop"),
+    "magistrate_office": (4, "magistrate", "service"), "library": (4, "scholar", "service"),
+    "sect_branch": (5, "elder", "service"), "arena": (5, "instructor", "service"),
+    "black_market": (5, "smuggler", "shop"), "treasure_pavilion": (5, "merchant", "shop"),
+    "sect_headquarters": (6, "elder", "service"), "grand_library": (6, "elder", "service"),
+    "breakthrough_chamber": (6, "elder", "service"), "vault": (6, "elder", "flavor"),
+}
+SECT_SEAT_ONLY = {"sect_headquarters", "grand_library", "breakthrough_chamber", "vault"}
+SHOP_ITEM_KINDS = {
+    "general_trader": ["herb", "medicine", "armor"], "blacksmith": ["weapon", "armor"],
+    "herbalist": ["herb", "medicine", "breakthrough", "container"], "alchemist": ["medicine", "breakthrough", "container"],
+    "auction_house": ["weapon", "armor", "medicine"], "black_market": ["weapon", "medicine", "breakthrough"],
+    "treasure_pavilion": ["weapon", "armor", "medicine", "manual"],
+}
+SHOP_ITEM_KINDS["black_market"] = SHOP_ITEM_KINDS["black_market"] + ["manual"]
+SHOP_ITEM_KINDS["auction_house"] = SHOP_ITEM_KINDS["auction_house"] + ["manual"]
+
+# ---------------------------------------------------------------- techniques
+TECH_TYPES = ["strike", "weapon", "movement", "body", "support"]
+ACTIVE_TYPES = ("strike", "weapon", "support")
+TECH_NAMES = {
+    "strike": {"Fire": ["Flame Palm", "Scarlet Burst", "Phoenix Strike"], "Water": ["Flowing Palm", "Tide Crash", "Rain Needle"],
+               "Ice": ["Frost Palm", "Glacier Fist", "Winter Needle"], "Lightning": ["Thunder Palm", "Lightning Strike", "Storm Knuckle"],
+               "Void": ["Hollow Palm", "Shadow Seal", "Silent Break"], None: ["Iron Palm", "Diamond Fist", "Spirit Wave"]},
+    "weapon": {"Sword": ["Swallow Sword Art", "Cloud-Piercing Slash", "Rising Dragon Cut"], "Blade": ["Tiger Blade Art", "Crescent Slash", "Mountain Splitter"],
+               "Dagger": ["Shadow Fang Art", "Viper Stab", "Moth Needle"], "Mace": ["Mountain Crush", "Thunder Cudgel", "Bell Breaker"],
+               "Fists": ["Cannon Fist", "Eight Pole Fist", "Iron Elbow Art"]},
+    "movement": ["Cloud Step", "Swallow Stride", "Shadow Footwork", "Mist Walk"],
+    "body": ["Iron Cloth", "Diamond Body", "Turtle Breath", "Stone Skin Art"],
+    "support": ["Spring Breath Method", "Lotus Mending Art", "Calming Heart Verse"],
+}
+TECH_RARITY_F = {"common": 1.0, "uncommon": 1.2, "rare": 1.45, "legendary": 1.8}
+FORBIDDEN_MULT = 1.35
+TEACH_ROLES = ("instructor", "elder", "disciple", "wandering swordsman", "mercenary", "hidden master")
+WILD_KINDS = ["mountain pass", "dense forest", "hidden cave", "ruined temple", "misty valley",
+              "old battlefield", "river gorge", "bandit camp", "bamboo forest"]
+DIRECTIONS = {"n": (0, -1), "ne": (1, -1), "e": (1, 0), "se": (1, 1), "s": (0, 1), "sw": (-1, 1), "w": (-1, 0), "nw": (-1, -1)}
+TIER_SYMBOL = {0: "x", 1: "·", 2: "o", 3: "O", 4: "◉", 5: "★", 6: "▲"}
+
+# ---------------------------------------------------------------- names
+SURNAMES = ["Kim", "Lee", "Park", "Choi", "Jang", "Han", "Seo", "Baek", "Hwang", "Moon", "Yoon", "Gu",
+            "Ryu", "Namgung", "Jin", "Heo", "Tang", "Cheon", "Shin", "Mok"]
+GIVEN = ["Woon", "Hyuk", "Jin", "Seong", "Min", "Yeong", "Geom", "Cheol", "Baek", "Ho", "Seol", "Ran",
+         "Mi", "Hwa", "Ryeo", "Sun", "Do", "Gang", "Ha", "Yul"]
+PLACE_A = ["Azure", "Crimson", "Jade", "Iron", "White", "Black", "Golden", "Silent", "Misty", "Thunder",
+           "Frost", "Willow", "Pine", "Stone", "Crane", "Tiger", "Dragon", "Lotus", "Bamboo", "Moon"]
+PLACE_B = {1: ["Hollow", "Bend", "Ford", "Rise", "Nook", "Glen"], 2: ["Village", "Crossing", "Meadow", "Springs", "Terrace"],
+           3: ["Market", "Gate", "Bridge", "Landing", "Crossroads"], 4: ["City", "Harbor", "Fortress", "Walls"],
+           5: ["Prefecture", "Citadel", "Capital"], 6: ["Mountain Seat", "Peak", "Imperial City"]}
+SECT_A = ["Azure Cloud", "Crimson Lotus", "Black Tortoise", "White Tiger", "Heavenly Sword", "Iron Fist",
+          "Thousand Peak", "Nine Blossom", "Moonshadow", "Thunder Gate", "Frost Jade", "Blood Moon",
+          "Hidden Dragon", "Silent Crane", "Falling Star", "Ten Thousand Pines"]
+SECT_B = {"Orthodox": ["Sect", "Pavilion", "Hall", "Academy"], "Unorthodox": ["Clan", "Alliance", "Lodge"],
+          "Demonic": ["Cult", "Order", "Palace"]}

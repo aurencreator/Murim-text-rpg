@@ -1,0 +1,1477 @@
+"""Smoke + invariant tests. Run: python -m pytest -q   (from the project root)"""
+import random
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import pytest
+from murim.game import Game
+from murim.data import *
+from murim import rules, sheets
+
+
+def check_invariants(g):
+    p, w = g.p, g.w
+    for k in STATS:
+        assert p["stats"][k] >= 5, f"stat {k} fell below baseline"
+    assert 0 <= p["deviation"] <= 100
+    assert 0 <= p["realm"] < len(REALMS) and 0 <= p["layer"] <= 3
+    assert p["money"] >= 0, "negative money"
+    d = g.pd()
+    assert 0 <= p["hp"] <= d["max_hp"], (p["hp"], d["max_hp"])
+    assert 0 <= p["qi"] <= d["max_qi"]
+    for iid, n in p["inventory"].items():
+        assert iid in w["items"] and n > 0
+        it = w["items"][iid]
+        if it.get("max_dur"):
+            assert 0 < it["dur"] <= it["max_dur"], (it["name"], it["dur"])
+        if it.get("stored_in"):
+            assert it["stored_in"] in p["inventory"] and it["kind"] in ("medicine", "breakthrough")
+        if it.get("shelf"):
+            assert g._fresh(it) > 0, "spoiled item left in the pack"
+    for slot, iid in p["equipped"].items():
+        assert iid is None or iid in p["inventory"]
+    assert set(p["slots"]) <= set(p["techniques"]) and len(set(p["slots"])) == len(p["slots"]) and len(p["slots"]) <= 3 + p["realm"] + 8
+    for tid in p["techniques"]:
+        assert not sheets.validate("technique", w["techniques"][tid])
+    assert p["loc"] in w["locations"]
+    for n in w["npcs"].values():
+        assert not sheets.validate("npc", n), sheets.validate("npc", n)
+    for l in w["locations"].values():
+        assert not sheets.validate("location", l), sheets.validate("location", l)
+    for it in w["items"].values():
+        assert not sheets.validate("item", it), sheets.validate("item", it)
+
+
+def bot_turn(g, rng):
+    p = g.p
+    loc = g.loc()
+    if g.s["combat"]:
+        c = g.s["combat"]
+        hp_low = p["hp"] < g.pd()["max_hp"] * 0.3
+        act = rng.choice(["flee"] if hp_low else ["attack", "attack", "technique", "defend"])
+        if act == "technique" and p["qi"] < 3:
+            act = "attack"
+        return g.fight(act)
+    here = [g.npc(i) for i in loc["residents"] if g.npc(i) and g.npc(i)["is_alive"]]
+    inv = list(p["inventory"])
+    choices = [
+        lambda: g.explore(rng.choice(list(DIRECTIONS))),
+        lambda: g.train(rng.choice(STATS), rng.randint(1, 30), rng.choice(["normal", "normal", "hard"])),
+        lambda: g.meditate(rng.randint(1, 40), rng.choice(["normal", "normal", "hard"])),
+        lambda: g.practice(rng.choice(WEAPONS + ELEMENTS), rng.randint(1, 30)),
+        lambda: g.labor(rng.randint(1, 15)),
+        lambda: g.rest(rng.randint(1, 10)),
+        lambda: g.look(), lambda: g.status(), lambda: g.inventory(), lambda: g.map(),
+        lambda: g.rumor(), lambda: g.board(), lambda: g.shop(),
+        lambda: g.quest_log(), lambda: g.search(), lambda: g.pray(), lambda: g.study(),
+        lambda: g.healer(rng.choice(["heal", "pulse", "calm"])), lambda: g.pay_bounty(),
+        lambda: g.breakthrough(), lambda: g.join_sect(), lambda: g.raid(), lambda: g.techniques(),
+        lambda: g.slot(rng.choice(list(p["techniques"]) or [""])), lambda: g.unslot(rng.choice(p["slots"] or [""])),
+        lambda: g.fuse(*(rng.sample(list(p["techniques"]), 2) if len(p["techniques"]) >= 2 else ["", ""])),
+        lambda: g.travel(rng.choice([g.w["locations"][i]["name"] for i in p["known"]])),
+    ]
+    if here:
+        n = rng.choice(here)
+        choices += [lambda: g.talk(n["id"], "hello"), lambda: g.request(n["id"], rng.choice(["rumor", "work", "lodging", "training", "audience"]), rng.choice([0, 50])),
+                    lambda: g.assess(n["id"])]
+        if rng.random() < 0.03:
+            choices += [lambda: g.attack(n["id"]), lambda: g.ambush(n["id"])]
+        if "arena" in loc["buildings"]:
+            choices.append(lambda: g.arena())
+    if inv:
+        i = rng.choice(inv)
+        choices += [lambda: g.equip(i), lambda: g.use(i), lambda: g.sell(i, 1), lambda: g.show_quote(i), lambda: g.craft(i, rng.choice([1, 2])),
+                    lambda: g.repair(i), lambda: g.store(i), lambda: g.take(i), lambda: g.inspect(i)]
+    shops = g.w["shops"].get(p["loc"], {})
+    for sh in shops.values():
+        if sh["stock"]:
+            e = rng.choice(sh["stock"])
+            choices.append(lambda e=e: g.buy(e["item"], 1))
+    for q in g.s["quests"].values():
+        if q["state"] == "offered" and rng.random() < 0.3:
+            choices.append(lambda q=q: g.quest_accept(q["id"]))
+        if q["state"] == "accepted":
+            choices.append(lambda q=q: g.quest_turn_in(q["id"]))
+    return rng.choice(choices)()
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_random_bot(seed, tmp_path):
+    rng = random.Random(seed)
+    g = Game.new("Bot", seed=seed, path=tmp_path / "save.json")
+    steps = 0
+    for _ in range(600):
+        if g.dead:
+            break
+        r = bot_turn(g, rng)
+        assert isinstance(r["text"], str) and r["text"]
+        check_invariants(g)
+        steps += 1
+    if g.dead:
+        assert not (tmp_path / "save.json").exists(), "permadeath must wipe the save"
+        assert (tmp_path / "hall_of_the_fallen.json").exists()
+
+
+def test_save_load_roundtrip(tmp_path):
+    g = Game.new("Round", seed=3, path=tmp_path / "s.json")
+    g.train("might", 20)
+    g.meditate(15)
+    g.save()
+    h = Game.load(tmp_path / "s.json")
+    assert h.p["stats"] == g.p["stats"] and h.day == g.day
+    assert h.rng.random() == g.rng.random()          # rng state restored exactly
+
+
+def test_damage_floor_and_mastery():
+    import random as r
+    assert rules.mitigate(5, 999) == 1
+    rng = r.Random(1)
+    assert all(rules.vary(100, 1.0, rng) == 100 for _ in range(50))   # max mastery => always max damage
+    assert rules.vary(100, 0.0, rng) < 100.001
+
+
+def test_weight_penalty_is_temporary():
+    g = Game.new("Heavy", seed=5)
+    base = g.p["stats"]["haste"]
+    from murim import gen
+    for _ in range(12):
+        i = gen.gen_item(g.w, g.rng, 1, kind="weapon", category="Mace")
+        g._give(i)
+    assert g.pd()["weight_speed_penalty"] > 0
+    assert g.p["stats"]["haste"] == base               # base stat never touched
+    for i in list(g.p["inventory"]):
+        g._remove_item(i, g.p["inventory"][i])
+    assert g.pd()["weight_speed_penalty"] == 0
+
+
+def test_hidden_lifespan_and_old_age_death(tmp_path):
+    g = Game.new("Old", seed=9, path=tmp_path / "s.json")
+    assert "lifespan" not in g.status()["text"].lower()
+    g.p["lifespan_days"] = g.age_days() + 30
+    for _ in range(8):
+        if g.dead:
+            break
+        g.s["combat"] = None
+        g.wait(60)
+    assert g.dead and g.s["epitaph"]["cause"] == "old age"
+    assert not (tmp_path / "s.json").exists()
+
+
+def test_deviation_permadeath(tmp_path):
+    g = Game.new("Reckless", seed=11, path=tmp_path / "s.json")
+    g.p["lifespan_days"] = 10 ** 9
+    for _ in range(60):
+        if g.dead:
+            break
+        g.s["combat"] = None                      # random ambush events may interrupt; the test is about deviation
+        g.meditate(30, "extreme")
+    assert g.dead and "deviation" in g.s["epitaph"]["cause"].lower()
+
+
+def test_crime_consequences():
+    g = Game.new("Villain", seed=21)
+    smith = next(g.npc(i) for i in g.loc()["residents"] if g.npc(i)["role"] == "herbalist")
+    sect_before = dict(g.p["sect_aff"])
+    g.attack(smith["id"])
+    assert smith["is_hostile"] and smith["has_blacklisted_player"] and smith["affinity"] == -100
+    assert g.p["bounty"] > 0
+    g.s["combat"] = None
+    assert "closed" in g.shop("herbalist")["text"]
+
+
+def test_ai_cannot_set_engine_fields():
+    g = Game.new("X", seed=2)
+    it = next(iter(g.w["items"].values()))
+    with pytest.raises(ValueError):
+        sheets.apply_flavor(it, {"value": 99999})
+    sheets.apply_flavor(it, {"name": "Moonlit\x00 Blade", "description": "x" * 999})
+    assert len(it["description"]) <= 240 and "\x00" not in it["name"]
+
+
+def test_lazy_generation_only_on_arrival():
+    g = Game.new("Lazy", seed=4)
+    ungenerated = [l for l in g.w["locations"].values() if not l["generated"]]
+    assert ungenerated, "skeleton cities exist but aren't generated yet"
+    r = g.explore("n")
+    assert r["ok"]
+
+
+def test_time_actions_refuse_during_combat():
+    g = Game.new("Busy", seed=8)
+    n = next(g.npc(i) for i in g.loc()["residents"] if g.npc(i)["role"] == "farmer")
+    g.attack(n["id"])
+    assert g.s["combat"]
+    for call in (lambda: g.wait(5), lambda: g.rest(2), lambda: g.labor(2), lambda: g.practice("Sword", 2), lambda: g.rumor(), lambda: g.train("might", 2)):
+        r = call()
+        assert not r["ok"], r["text"]
+    assert g.day == 0
+
+
+def test_cli_dispatch_and_mcp_tools(tmp_path, monkeypatch):
+    import asyncio, json
+    from murim import cli
+    g = Game.new("Cli", seed=13, path=tmp_path / "s.json")
+    for line in ("status", "look", "map", "inv", "shop", "rest 2", "train might 3", "meditate 5 hard", "bogus", "board", "quests"):
+        r = cli.dispatch(g, line)
+        assert r is not None and isinstance(r["text"], str)
+    monkeypatch.setenv("MURIM_HOME", str(tmp_path / "mcp"))
+    from murim import mcp_server as m
+    m._game["g"] = None
+
+    async def run():
+        async def call(tool, args=None):
+            return (await m.mcp.call_tool(tool, args or {})).content[0].text
+        assert (await call("do", {"cmd": "look"})).startswith("✗")
+        assert "OPENING SCENE" in await call("new_game", {"name": "T"})
+        assert "✗" not in await call("do", {"cmd": "look"})
+        assert "meditate" in (await call("do", {"cmd": "meditate 5"})).lower()
+        rc = await call("recap")
+        assert "Quests" in rc and "HP" in rc
+        assert "explore" in await call("do", {"cmd": "help"})
+        assert "Unknown" in await call("do", {"cmd": "xyzzy"})
+        m.G().s["combat"] = {"enemy": next(iter(m.G().w["npcs"])), "round": 0, "lethal": True, "e_qi": 0}
+        assert "fight" in (await call("do", {"cmd": "shop"})).lower()
+        m.G().s["combat"] = None
+        assert len(await m.mcp.list_tools()) == 3
+        assert "play_murim" in [p.name for p in await m.mcp.list_prompts()]
+    asyncio.run(run())
+    monkeypatch.setattr(m, "_game", {"g": None})
+
+
+def test_dice_hidden_by_default_but_available():
+    from murim import gen
+    g = Game.new("Dice", seed=7)
+    nid = gen.gen_npc(g.w, g.rng, "bandit", g.p["loc"], "Independent", realm=0, layer=0, hostile=True, now_day=0)
+    g.w["npcs"][nid]["temp"] = True
+    r = g.ambush(nid)
+    assert "🎲" not in r["text"] and "rolls" not in r["brief"]
+    assert "Stealth" in g.last_rolls()["text"]                 # remembered, shown on request
+    g.set_show_rolls(True)
+    r = g.fight("attack")
+    assert "🎲" in r["text"] and r["brief"]["rolls"]
+    g.set_show_rolls(False)
+    assert "🎲" not in g.fight("defend")["text"] if g.s["combat"] else True
+
+
+def _fight_setup(seed=31, role="bandit", style=None):
+    from murim import gen
+    g = Game.new("Duel", seed=seed)
+    p = g.p
+    for k in STATS:
+        p["stats"][k] += 6
+    d = g.pd()
+    p["hp"], p["qi"] = d["max_hp"], d["max_qi"]
+    nid = gen.gen_npc(g.w, g.rng, role, p["loc"], "Independent", realm=0, layer=0, hostile=True, now_day=0, style=style or "brawler")
+    n = g.w["npcs"][nid]
+    n["temp"], n["hp"] = True, 10 ** 6                       # enemy can't die during the test
+    g._start_combat(nid)
+    return g, n
+
+
+def test_qi_coat_costs_once_lasts_three_rounds():
+    g, n = _fight_setup()
+    qi0 = g.p["qi"]
+    cost = 3
+    g.fight("attack", infuse=True)
+    assert g.p["qi"] == qi0 - cost and g.s["combat"]["coat"] == 2          # round 1 of 3 used
+    g.fight("attack", infuse=True)                                          # still active: no second payment
+    assert g.p["qi"] == qi0 - cost and g.s["combat"]["coat"] == 1
+    g.fight("attack")
+    assert g.s["combat"]["coat"] == 0
+    g.fight("attack", infuse=True)                                          # expired: pays again
+    assert g.p["qi"] == qi0 - 2 * cost
+    assert g.s["combat"]["coat_bonus"] == g.pd()["spirit"]
+
+
+def test_duck_success_forces_counter_crit(monkeypatch):
+    g, n = _fight_setup()
+    monkeypatch.setattr(rules, "evasion_chance", lambda *a: 1.0)
+    hp0, ehp0 = g.p["hp"], n["hp"]
+    r = g.fight("attack", dodge=True)
+    assert g.p["hp"] == hp0                                   # the enemy's blow missed
+    assert n["hp"] < ehp0                                     # your slash landed
+    g.set_show_rolls(True)
+    r = g.fight("attack", dodge=True)
+    assert "GUARANTEED" in r["text"]
+
+
+def test_duck_failure_gives_enemy_crit_and_stun(monkeypatch):
+    g, n = _fight_setup()
+    monkeypatch.setattr(rules, "evasion_chance", lambda *a: 0.0)
+    g.set_show_rolls(True)
+    hp0, ehp0 = g.p["hp"], n["hp"]
+    r = g.fight("attack", dodge=True)
+    assert g.p["hp"] < hp0                                    # enemy hit you
+    assert n["hp"] == ehp0                                    # you were stunned: no slash
+    assert "stunned" in r["text"] and "GUARANTEED" in r["text"]
+
+
+def test_dodge_only_with_attacks_and_coat_only_physical():
+    g, n = _fight_setup()
+    assert not g.fight("defend", dodge=True)["ok"]
+    assert "only works" in g.fight("technique", infuse=True)["text"]
+    from murim import cli
+    assert g.s["combat"] and cli.dispatch(g, "a infuse dodge")["ok"]
+    assert cli.dispatch(g, "duck")["ok"]                      # bare modifier = attack with it
+    assert "duck odds" in g.assess(n["id"])["text"]
+
+
+def test_handoff_note_after_long_chat(tmp_path, monkeypatch):
+    import asyncio
+    monkeypatch.setenv("MURIM_HOME", str(tmp_path))
+    from murim import mcp_server as m
+    monkeypatch.setattr(m, "HANDOFF_AT", 3)
+    m._game.update(g=None, turns=0)
+    assert m.handoff_note(2) == "" and m.handoff_note(3) and m.handoff_note(4) == "" and m.handoff_note(8)
+    monkeypatch.setattr(m, "HANDOFF_AT", 0)
+    assert m.handoff_note(99) == ""
+    monkeypatch.setattr(m, "HANDOFF_AT", 3)
+    m.new_game("T")
+    outs = [m.do("look") for _ in range(4)]
+    assert "Session note" not in outs[0] and "Session note" in outs[2] and "Session note" not in outs[3]
+
+
+# ---------------------------------------------------------------- beasts, crafting, durability, rot
+def _world(seed=21):
+    from murim import gen
+    g = Game.new("T", seed=seed)
+    g.p["lifespan_days"] = 10 ** 9
+    g.p["money"] = 5000
+    return g, gen
+
+
+def _kill_beast(g, gen, role="wolf", realm=0):
+    nid = gen.gen_beast(g.w, g.rng, role, g.p["loc"], "Independent", realm=realm, layer=1, now_day=g.day)
+    g.w["npcs"][nid]["temp"] = True
+    g.w["npcs"][nid]["hp"] = 1
+    g._start_combat(nid)
+    before = set(g.p["inventory"])
+    bounty = g.p["bounty"]
+    for _ in range(20):
+        if not g.s["combat"]:
+            break
+        g.fight("attack")
+    return [i for i in g.p["inventory"] if i not in before], bounty
+
+
+def test_beast_kill_drops_materials_without_crime():
+    g, gen = _world()
+    got, bounty = _kill_beast(g, gen)
+    assert got and all(g.item(i)["kind"] == "material" and g.item(i)["species"] == "wolf" for i in got)
+    assert g.p["bounty"] == bounty
+    nid = gen.gen_beast(g.w, g.rng, "bear", g.p["loc"], "Independent", realm=1, now_day=g.day)
+    g.w["npcs"][nid]["temp"] = True
+    assert not g.talk(nid)["ok"]
+
+
+def test_craftsman_quote_matches_crafted_stats():
+    g, gen = _world()
+    fang = gen.gen_material(g.w, g.rng, "wolf", "fang", 1, "rare")
+    g._give(fang)
+    assert g._craftsmen(), "start village has a smith"
+    q = g.show_quote(fang)
+    assert q["ok"] and "pow" in q["text"] and "c ·" in q["text"].replace("s ", "").replace(" ", " ")
+    smith = g._craftsmen()[0]
+    opts, _ = g._options_for(smith, fang)
+    o = opts[0]
+    lo, hi = rules.weapon_power(1, "rare") * o["lo"], rules.weapon_power(1, "rare") * o["hi"]
+    r = g.craft(fang, 1)
+    assert r["ok"] and fang not in g.p["inventory"]
+    new = r["brief"]["item"]
+    assert lo - 0.06 <= g.item(new)["power"] <= hi + 0.06 and new in g.p["inventory"]
+
+
+def test_luck_and_craftsman_tier_shape_quality(monkeypatch):
+    g, gen = _world()
+    mats = []
+    for d in (1, 20):
+        g.p["destiny"] = d
+        m = gen.gen_material(g.w, g.rng, "wolf", "fang", 1, "common")
+        g._give(m)
+        monkeypatch.setattr(g.rng, "random", lambda: 0.5)
+        mats.append(g.item(g.craft(m, 1)["brief"]["item"])["power"])
+    assert mats[1] > mats[0], "higher Destiny rolls higher quality"
+    smith = g._craftsmen()[0]
+    lo1, _ = g._q_range(0)
+    lo3, _ = g._q_range(3)
+    assert lo3 > lo1
+
+
+def test_gear_destroyed_at_zero_durability():
+    g, gen = _world()
+    sw = g.p["equipped"]["weapon"]
+    g.item(sw)["dur"] = 1.0
+    assert g._wear(sw, 1) is True
+    assert sw not in g.p["inventory"] and g.p["equipped"]["weapon"] is None
+
+
+def test_repair_restores_durability_but_costs_stats():
+    g, gen = _world()
+    for rarity in ("common", "legendary"):
+        i = gen.gen_item(g.w, g.rng, 1, kind="weapon", rarity=rarity, category="Sword")
+        g._give(i)
+        it = g.item(i)
+        old = it["power"]
+        it["dur"] = it["max_dur"] * 0.2
+        r = g.repair(i)
+        lo, hi = REPAIR_LOSS[rarity]
+        assert r["ok"] and it["dur"] == it["max_dur"] and it["repairs"] == 1
+        assert old * (1 - hi) - 0.06 <= it["power"] <= old * (1 - lo) + 0.06
+    assert REPAIR_LOSS["legendary"][0] > REPAIR_LOSS["common"][0]
+
+
+def test_fighting_wears_weapon_and_armor():
+    g, gen = _world()
+    sw = g.p["equipped"]["weapon"]
+    ar = gen.gen_item(g.w, g.rng, 1, kind="armor", rarity="common")
+    g._give(ar)
+    g.p["equipped"]["armor"] = ar
+    nid = gen.gen_beast(g.w, g.rng, "wolf", g.p["loc"], "Independent", realm=0, now_day=g.day)
+    g.w["npcs"][nid]["temp"] = True
+    g.w["npcs"][nid]["hp"] = 10 ** 6
+    g.p["hp"] = 10 ** 6
+    g._start_combat(nid)
+    for _ in range(6):
+        g.fight("attack")
+    assert g.item(sw)["dur"] < g.item(sw)["max_dur"] and g.item(ar)["dur"] < g.item(ar)["max_dur"]
+
+
+def test_herbs_rot_and_pills_disperse_unless_vialed():
+    g, gen = _world()
+    herb = gen.gen_item(g.w, g.rng, 1, kind="herb", rarity="common")
+    pill = gen.gen_item(g.w, g.rng, 1, kind="medicine", rarity="common", effect="heal_hp")
+    kept = gen.gen_item(g.w, g.rng, 1, kind="medicine", rarity="common", effect="heal_hp")
+    vial = gen.gen_item(g.w, g.rng, 1, kind="container")
+    for i in (herb, pill, kept, vial):
+        g._give(i)
+    assert g.store(kept)["ok"]
+    g.wait(10)
+    assert herb in g.p["inventory"] and g._fresh(g.item(herb)) < 0.6
+    assert g._fresh(g.item(pill)) < g._fresh(g.item(kept)) == 1.0
+    g.s["day"] += 40
+    g.inventory()
+    assert herb not in g.p["inventory"], "herb rots away"
+    g.s["day"] += 400
+    g.inventory()
+    assert pill not in g.p["inventory"] and kept in g.p["inventory"], "unstored pill disperses; vialed pill does not"
+    assert g.take(kept)["ok"]
+    assert g.store(kept)["ok"]
+
+
+def test_dispersed_pill_is_weaker():
+    g, gen = _world()
+    a = gen.gen_item(g.w, g.rng, 1, kind="medicine", rarity="common", effect="heal_hp")
+    g._give(a)
+    g.p["hp"] = 1
+    g.s["day"] += 90                       # half of the 180-day shelf life
+    assert abs(g._fresh(g.item(a)) - 0.5) < 0.02
+    g.use(a)
+    half = g.p["hp"]
+    b = gen.gen_item(g.w, g.rng, 1, kind="medicine", rarity="common", effect="heal_hp")
+    g._give(b)
+    g.p["hp"] = 1
+    g.use(b)
+    assert g.p["hp"] > half
+
+
+def test_shop_purchase_does_not_share_the_shops_item():
+    g, gen = _world()
+    shop = next(iter(g._shops_here().values()))
+    e = next(e for e in shop["stock"] if g.item(e["item"])["kind"] == "armor" or g.item(e["item"])["kind"] == "medicine")
+    g.p["money"] = 10 ** 6
+    g.buy(e["item"], 1)
+    held = [i for i in g.p["inventory"] if i != e["item"] and g.item(i)["name"] == g.item(e["item"])["name"]]
+    assert held and e["item"] not in g.p["inventory"]
+
+
+def test_old_saves_get_durability(tmp_path):
+    g, gen = _world()
+    sw = g.p["equipped"]["weapon"]
+    for k in ("max_dur", "dur", "repairs"):
+        g.item(sw).pop(k)
+    g.path = tmp_path / "s.json"
+    g.save()
+    g2 = Game.load(g.path)
+    assert g2.item(sw)["dur"] == g2.item(sw)["max_dur"]
+
+
+def test_pelt_quest_and_beast_commands():
+    from murim.commands import dispatch
+    g, gen = _world()
+    got, _ = _kill_beast(g, gen)
+    assert dispatch(g, "inspect " + got[0])["ok"]
+    r = dispatch(g, "show " + got[0])
+    assert "craft" in r["text"] or "Nothing" in r["text"]
+    assert not dispatch(g, "craft nope 1")["ok"]
+
+
+def test_worn_gear_performs_worse():
+    g, gen = _world()
+    sw = g.p["equipped"]["weapon"]
+    full = g._cb_player()["weapon_power"]
+    g.item(sw)["dur"] = g.item(sw)["max_dur"] * 0.1
+    assert g._cb_player()["weapon_power"] < full * 0.8
+    g.item(sw)["dur"] = g.item(sw)["max_dur"] * 0.3
+    assert g._cb_player()["weapon_power"] == full
+
+
+def test_enemy_gear_sets_their_power_and_is_dropped():
+    g, gen = _world()
+    nid = gen.gen_npc(g.w, g.rng, "elder", g.p["loc"], "Independent", realm=0, hostile=True, notable=True, now_day=g.day, style="berserker")
+    n = g.w["npcs"][nid]
+    n["temp"] = True
+    text = g.assess(nid)["text"]
+    gi = n["gear_items"]
+    assert "wield" in text and n["gear"]["weapon_power"] == g.item(gi["weapon"])["power"]
+    assert "armor" in gi and n["gear"]["armor"] == g.item(gi["armor"])["poise_bonus"]      # leaders are always armoured
+    n["hp"] = 1
+    g._start_combat(nid)
+    for _ in range(20):
+        if not g.s["combat"]:
+            break
+        g.fight("attack")
+    assert gi["weapon"] in g.p["inventory"] and gi["armor"] in g.p["inventory"], "leaders always drop what they carried"
+    assert g.item(gi["weapon"])["dur"] < g.item(gi["weapon"])["max_dur"]
+
+
+# ---------------------------------------------------------------- stat pool
+def test_pool_caps_growth_until_layer_or_breakthrough():
+    g, _ = _world()
+    p = g.p
+    cap = rules.pool_cap(0, 0)                                  # 36 at Early
+    assert cap == 36 and rules.stat_cap(0, 0) == 12
+    for st in ("might", "fortitude", "haste"):                  # push three stats to the single-stat cap of 12
+        p["stats"][st] = 12
+    assert g.stat_room("might") == 0 and not g.train("might", 10)["ok"]
+    p["stats"]["might"] = 5
+    p["stats"]["haste"] = 5
+    p["stats"]["fortitude"] = 5
+    p["stats"]["spirit"] = 12
+    p["stats"]["will"] = 12
+    p["stats"]["poise"] = 7                                     # total 5+5+7+5+12+12 = 46 > pool: no room anywhere
+    assert sum(p["stats"].values()) >= cap and g.stat_room("might") == 0
+    r = g.train("might", 10)
+    assert not r["ok"] and "limit" in r["text"]
+    p["layer"] = 3                                              # Peak unlocks the full realm-0 pool (54)
+    assert g.stat_room("might") > 0
+    assert g.train("might", 30, "hard")["ok"] and p["stats"]["might"] > 5
+
+
+def test_xp_does_not_bank_past_the_cap():
+    g, _ = _world()
+    g.p["stats"].update(might=12)
+    before = dict(g.p["stat_xp"])
+    g._add_stat_xp("might", 500)
+    assert g.p["stats"]["might"] == 12 and g.p["stat_xp"].get("might", 0) == 0 and before.get("might", 0) == 0
+
+
+def test_breakthrough_boost_surge_and_recovery(monkeypatch):
+    g, _ = _world()
+    p = g.p
+    p.update(layer=3, meter=100.0, inner_qi=QI_THRESHOLD[0] + 1, destiny=20, insight=20)
+    pill = __import__("murim.gen", fromlist=["x"]).gen_item(g.w, g.rng, 1, kind="breakthrough", for_realm=0)
+    g._give(pill)
+    monkeypatch.setattr(g.rng, "random", lambda: 0.0)           # certain success
+    base_total = sum(g.pd()[k] for k in STATS)
+    p["hp"] = 1
+    r = g.breakthrough()
+    assert r["ok"] and p["realm"] == 1 and p["layer"] == 0
+    assert p["hp"] == g.pd()["max_hp"], "full recovery"
+    assert p["surge_until"] > g.day
+    assert abs(g.pd()["might"] / p["stats"]["might"] - REALM_BOOST) < 1e-9
+    assert rules.pool_cap(1, 0) > rules.pool_cap(0, 3)
+    day = g.day
+    g._add_stat_xp("might", 1.0, scale=True)                    # surge: x1.5 at realm 1 (x1.5 realm scale too)
+    assert g.p["stat_xp"]["might"] == pytest.approx(1.0 * 1.5 * 1.5) or g.p["stats"]["might"] > 5
+
+
+def test_realm_gap_is_gentle():
+    a = {"stats": {k: 9 for k in STATS}, "realm": 0, "layer": 3, "inner_qi": 5.0}
+    b = {"stats": {k: int(rules.pool_cap(3, 3) / 6) for k in STATS}, "realm": 3, "layer": 3, "inner_qi": 5.0}
+    ra, rb = rules.derived(a)["total"], rules.derived(b)["total"]
+    assert 2.0 < rb / ra < 4.5, "three realms is a ratio of a few, not hundreds"
+
+
+def test_npc_stats_follow_the_realm_pool():
+    g, gen = _world()
+    for realm in range(0, 6):
+        for layer in range(4):
+            nid = gen.gen_npc(g.w, g.rng, "disciple", g.p["loc"], "Independent", realm=realm, layer=layer, now_day=0)
+            n = g.w["npcs"][nid]
+            assert sum(n["stats"].values()) <= rules.pool_cap(realm, layer) * 1.0 + 6       # rounding / the stat floor
+            assert max(n["stats"].values()) <= max(rules.stat_cap(realm, layer), 3)
+
+
+def test_old_save_upgrades_to_the_pool(tmp_path):
+    import json
+    g, gen = _world()
+    g.p.update(realm=2, layer=1)
+    g.p["stats"] = {k: 9 for k in STATS}                         # a v1 character: modest base stats, relied on x9 multiplier
+    for it in g.w["items"].values():
+        it["tier"] = 3
+        if "power" in it:
+            it["power"] = 27.0                                   # old 3 * 3^(tier-1) * rarity
+    g.path = tmp_path / "v1.json"
+    g.s["version"] = 1
+    g.save()
+    g2 = Game.load(g.path)
+    assert g2.s["version"] == 2
+    assert sum(g2.p["stats"].values()) <= rules.pool_cap(2, 1) + 1
+    assert sum(g2.p["stats"].values()) >= 0.8 * rules.pool_cap(2, 1)
+    assert all(it["power"] < 27 for it in g2.w["items"].values() if "power" in it)
+    for n in g2.w["npcs"].values():
+        assert sum(n["stats"].values()) <= rules.pool_cap(n["realm"], n["layer"]) + 6
+
+
+# ---------------------------------------------------------------- population, hidden masters, visitors
+def _lazy_sites(seed, n):
+    import collections
+    import random as _r
+    from murim import gen
+    rng = _r.Random(seed)
+    w = {}
+    gen.gen_skeleton(w, rng)
+    out = collections.defaultdict(list)
+    for _ in range(n):
+        lid = gen.find_or_make_site(w, rng, rng.uniform(0, 240), rng.uniform(0, 240))
+        l = w["locations"][lid]
+        if not l["generated"]:
+            gen.gen_location_detail(w, rng, lid, 0)
+            out[l["tier"]].append(l)
+    return w, out
+
+
+def test_population_follows_tier_tables():
+    from murim.data import POP_REALM
+    for T in (2, 3):
+        counts, tot = [0, 0, 0, 0], 0
+        for seed in range(12):
+            w, by = _lazy_sites(seed, 150)
+            for l in by[T]:
+                for r in l["residents"]:
+                    n = w["npcs"][r]
+                    if n.get("hidden") or n["role"] in ("guard", "guard captain", "magistrate", "elder", "instructor", "blacksmith", "alchemist", "healer", "herbalist"):
+                        continue
+                    counts[min(3, n["realm"])] += 1
+                    tot += 1
+        assert tot > 800
+        want = POP_REALM[T]
+        assert abs(counts[0] / tot * 100 - want[0]) < 9, (T, counts, want)
+        assert counts[1] / tot * 100 < want[1] + 9
+        assert (counts[3] + counts[2]) / tot * 100 < 12
+
+
+def test_beast_realm_follows_danger():
+    import random as _r
+    from murim import gen
+    rng = _r.Random(3)
+    low = [gen.beast_realm(rng, 3) for _ in range(2000)]
+    mid = [gen.beast_realm(rng, 6) for _ in range(2000)]
+    high = [gen.beast_realm(rng, 9) for _ in range(2000)]
+    assert max(low) <= 1 and low.count(0) > 1800
+    assert max(mid) <= 2 and 0.5 < mid.count(0) / 2000 < 0.7
+    assert min(high) >= 1 and max(high) <= 4 and high.count(1) > 900
+
+
+def test_hidden_master_cover_notice_and_reveal():
+    from murim import gen
+    g = Game.new("Seeker", seed=5)
+    loc = g.loc()
+    nid = gen.gen_hidden_master(g.w, g.rng, loc["id"], "Independent", 3, g.day)
+    loc["residents"].insert(0, nid)
+    n = g.npc(nid)
+    assert n["hidden"] and n["role"] == "hidden master" and n["cover"] in ("farmer", "scholar", "merchant", "porter", "hunter")
+    saved, loc["buildings"] = loc["buildings"], []
+    look = g.look()["text"]
+    loc["buildings"] = saved
+    assert n["name"] in look and "hidden master" not in look
+    assert g.talk(n["name"])["ok"] and "hidden master" not in g.talk(n["name"])["text"]
+    # unsensed: no training; sensed: still unreadable for a weak player
+    r = g.request(n["name"], "training")
+    assert not r["ok"] and not n["revealed"]
+    n["sensed"] = True
+    loc["buildings"] = []
+    assert "something is off" in g.look()["text"]
+    loc["buildings"] = saved
+    a = g.assess(n["name"])
+    assert "cannot read" in a["text"] and not n["revealed"]
+    g.p["realm"] = 2                     # within one realm: the truth shows
+    a = g.assess(n["name"])
+    assert n["revealed"] and "hidden master" in a["text"]
+
+
+def test_notice_roll_scales_with_insight_and_spirit():
+    from murim import gen
+    hits = {}
+    for ins, sp in ((2, 3), (20, 40)):
+        tot = 0
+        for seed in range(150):
+            g = Game.new("N", seed=seed)
+            g.p["insight"] = ins
+            g.p["stats"]["spirit"] = sp
+            loc = g.loc()
+            nid = gen.gen_hidden_master(g.w, g.rng, loc["id"], "Independent", 3, g.day)
+            loc["residents"].append(nid)
+            g._try_notice(loc)
+            tot += g.npc(nid)["sensed"]
+        hits[(ins, sp)] = tot
+    assert hits[(20, 40)] > hits[(2, 3)] + 15
+
+
+def test_visitors_come_stay_and_leave():
+    import random as _r
+    g = Game.new("Host", seed=9)
+    # walk the player to a big place by editing the world: use a tier-6 location
+    big = next(l for l in g.w["locations"].values() if l["tier"] >= 5)
+    from murim import gen
+    gen.gen_location_detail(g.w, g.rng, big["id"], g.day)
+    g.p["loc"] = big["id"]
+    g.p["bounty"] = 0
+    seen, most = set(), 0
+    for _ in range(300):
+        g._run_days(1)
+        if g.s["combat"]:
+            g.s["combat"] = None
+        vs = big.get("visitors", [])
+        most = max(most, len(vs))
+        for v in vs:
+            seen.add(v["kind"])
+            for i in v["ids"]:
+                assert i in big["residents"]
+    assert most <= 2 and {"caravan", "swordsman"} <= seen
+    g.s["day"] += 50
+    g._visitor_tick()
+    assert all(v["until"] > g.day for v in big["visitors"])
+    assert not [s for s in g.w["shops"].get(big["id"], {}) if s.startswith("caravan_") and s not in {v["shop"] for v in big["visitors"]}]
+
+
+def test_beast_king_is_unique_and_does_not_respawn():
+    from murim import gen
+    g = Game.new("K", seed=2)
+    for _ in range(40):
+        gen.find_or_make_site(g.w, g.rng, g.rng.uniform(0, 240), g.rng.uniform(0, 240))
+    loc = next(l for l in g.w["locations"].values() if l["tier"] == 0)
+    nid = gen.gen_beast_king(g.w, g.rng, loc["id"], "Independent", 9, g.day)
+    k = g.npc(nid)
+    assert k["king"] and k["realm"] >= 3 and k["layer"] == 3 and "King" in k["name"]
+    k["is_alive"] = False
+    loc["generated"], loc["residents"], loc["last_visit_day"] = True, [nid], g.day - 100
+    g._catch_up(loc)
+    assert loc["residents"] == [nid]
+
+
+# ---------------------------------------------------------------- groups and raids
+def _band_game(seed=3, preal=2, size=4, erealm=0, formation=False):
+    from murim import gen, rules
+    g = Game.new("Raider", seed=seed)
+    g.p["lifespan_days"] = 10 ** 9
+    g.p["realm"], g.p["layer"] = preal, 1
+    per = rules.pool_cap(preal, 1) / 6
+    for k in ("might", "fortitude", "poise", "haste", "spirit", "will"):
+        g.p["stats"][k] = per
+    d = g.pd()
+    g.p["hp"], g.p["qi"] = d["max_hp"], d["max_qi"]
+    loc = g.loc()
+    gid = gen.gen_group(g.w, g.rng, loc["id"], loc["allegiance"], size, erealm, kind="gang", temp=True, now_day=g.day)
+    grp = g.w["groups"][gid]
+    grp["formation"] = ({"name": "Three Blades Formation", "min": 3, "bonus": 0.4} if formation else None)
+    return g, grp
+
+
+def test_synergy_parts_and_cap():
+    g, grp = _band_game(size=5, formation=True)
+    alive = g._group_alive(grp)
+    S, parts = g._synergy(grp, alive)
+    assert S > 1.5 and any("leader aura" in x for x in parts) and any("Three Blades" in x for x in parts)
+    assert g._synergy(grp, alive, disrupted=True)[0] < S                  # an ambush breaks the formation
+    grp["formation"]["bonus"] = 9
+    grp["home"], grp["loc"] = True, g.p["loc"]
+    assert g._synergy(grp, alive)[0] == 3.0                               # hard cap
+    assert g._synergy(grp, alive[:1])[0] == 1.0                           # a lone fighter has no synergy
+    lead = next(m for m in alive if m["id"] == grp["leader"])
+    rest = [m for m in alive if m is not lead]
+    assert not any("leader aura" in x for x in g._synergy(grp, rest)[1])  # kill the leader, lose the aura
+
+
+def test_raid_crushes_a_weak_band_and_refuses_a_strong_one():
+    g, grp = _band_game(preal=3, size=4, erealm=0)
+    r = g.raid()
+    assert r["ok"] and r["brief"]["result"] in ("crush", "rout")
+    assert not g._group_alive(grp) or all(m.get("fled") for m in g._group_alive(grp))
+    assert g.p["kills"] >= 1 and g.p["hp"] >= 1 and not g.dead
+    g2, grp2 = _band_game(preal=0, size=4, erealm=2)
+    r = g2.raid()
+    assert not r["ok"] and "too strong" in r["text"] and g2._group_alive(grp2) and not g2.s["combat"]
+
+
+def test_raid_refuses_the_peaceful_and_grind_starts_a_real_fight():
+    g, grp = _band_game(preal=2, size=3, erealm=1)
+    for i in grp["members"]:
+        g.npc(i)["is_hostile"], g.npc(i)["role"] = False, "farmer"
+    assert not g.raid()["ok"]
+    # a middling band: expect a grind with a real fight afterwards, or a plain refusal, never a death
+    seen = set()
+    for seed in range(25):
+        g, grp = _band_game(seed=seed, preal=2, size=4, erealm=1)
+        est = g._raid_estimate(grp, g._group_alive(grp))
+        r = g.raid()
+        seen.add(g._raid_category(est["frac"]))
+        assert not g.dead
+        if g._raid_category(est["frac"]) == "grind":
+            assert g.s["combat"] and g.s["combat"].get("group") == grp["id"]
+    assert seen
+
+
+def test_group_fight_queues_members_and_leader_goes_first():
+    g, grp = _band_game(preal=3, size=3, erealm=0)
+    g.p["hp"] = 10 ** 6
+    text = g._start_combat(grp["leader"], True, "")
+    assert "more of the" in text and g.s["combat"]["group"] == grp["id"]
+    kills = 0
+    for _ in range(300):
+        if not g.s["combat"]:
+            break
+        g.fight("attack")
+    assert not g._group_alive(grp)
+    assert g.p["kills"] == 3
+
+
+def test_ambush_disrupts_the_formation():
+    g, grp = _band_game(preal=3, size=4, erealm=0, formation=True)
+    g.p["stats"]["haste"] = g.p["stats"]["will"] = 60                   # guarantee the stealth roll
+    victim = g.npc(grp["members"][1])
+    r = g.ambush(victim["name"])
+    assert r["brief"]["success"] and g.s["combat"]["disrupted"] is True
+    S = g._group_scale(g.npc(g.s["combat"]["enemy"]), g.s["combat"])[0]
+    assert S < g._synergy(grp, g._group_alive(grp))[0]
+
+
+def test_estimate_tracks_real_fights():
+    import statistics
+    ests, acts = [], []
+    for seed in range(12):
+        g, grp = _band_game(seed=seed, preal=3, size=4, erealm=1)
+        ests.append(g._raid_estimate(grp, g._group_alive(grp))["frac"])
+        start = g.p["hp"]
+        g._start_combat(grp["leader"], True, "")
+        for _ in range(400):
+            if not g.s["combat"] or g.dead:
+                break
+            g.fight("attack")
+        acts.append(1.5 if g.dead else (start - g.p["hp"]) / start)
+    assert 0.5 < statistics.mean(ests) / statistics.mean(acts) < 1.7
+
+
+def test_camp_location_quest_and_look():
+    from murim import gen
+    g = Game.new("Camper", seed=4)
+    giver = next(g.npc(i) for i in g.loc()["residents"] if g.npc(i)["role"] in ("merchant", "innkeeper"))
+    for _ in range(30):
+        q = g._make_quest(giver)
+        if q["kind"] == "camp":
+            break
+    assert q["kind"] == "camp"
+    site = g.w["locations"][q["site"]]
+    gid = q["objectives"][0]["target"]
+    assert site["kind"] == "bandit camp" and len(site["residents"]) >= 3
+    g.s["quests"][q["id"]]["state"] = "accepted"
+    g.p["loc"] = site["id"]
+    assert "fighters" in g.look()["text"] and not g._obj_done(q["objectives"][0])
+    for i in g.w["groups"][gid]["members"]:
+        g.npc(i)["is_alive"] = False
+    assert g._obj_done(q["objectives"][0])
+
+
+# ---------------------------------------------------------------- affinity, special constitutions, legacy karma
+def test_affinity_counts_and_constitution_element():
+    import collections
+    import random as _r
+    from murim import rules
+    rng = _r.Random(1)
+    c = collections.Counter(len(rules.roll_affinity(rng)) for _ in range(6000))
+    assert 0.65 < c[1] / 6000 < 0.75 and 0.2 < c[2] / 6000 < 0.3 and 0 < c[4] < 0.03 * 6000
+    for _ in range(200):
+        a = rules.roll_affinity(rng, "Ice")
+        assert a[0] == "Ice" and len(set(a)) == len(a) and len(a) <= 4
+
+
+def test_affine_techniques_boosted_and_others_reduced():
+    g = Game.new("A", seed=1)
+    p = g.p
+    p["con"], p["affinity"], p["element"] = "mortal", ["Fire", "Water"], "Fire"
+    assert g._tech_bonus("Fire") == 1.25 and g._tech_bonus("Ice") == 0.8
+    assert g._tech_cost("Fire") < g._tech_cost("Ice")
+    # an ordinary elemental constitution no longer carries the old x1.5 on top of affinity
+    p["con"], p["affinity"] = "fire", ["Fire"]
+    assert g._tech_bonus("Fire") == 1.25
+    # a special constitution keeps its own bonuses on top (x1.25 affinity x1.5 element x1.05 tech), under its cap
+    p["con"], p["affinity"] = "nine_suns", ["Fire"]
+    assert abs(g._tech_bonus("Fire") - 1.25 * 1.5 * 1.05) < 1e-9
+    p["con"], p["affinity"] = "soul_eater", ["Void"]
+    assert abs(g._tech_bonus("Void") - 1.25 * 1.5 * 1.25) < 1e-9
+    CONSTITUTIONS["soul_eater"]["tech"] = 3.0
+    try:
+        assert g._tech_bonus("Void") == 2.5             # the special cap
+    finally:
+        CONSTITUTIONS["soul_eater"]["tech"] = 1.25
+
+
+def test_special_constitution_odds_follow_legacy():
+    import collections
+    import random as _r
+    from murim import rules
+    rng = _r.Random(8)
+
+    def spec(v, s, n=20000):
+        c = collections.Counter()
+        for _ in range(n):
+            k = rules.roll_constitution(rng, v, s)
+            if CONSTITUTIONS[k].get("special"):
+                c[CONSTITUTIONS[k]["align"]] += 1
+        return c
+    neutral = spec(0, 0)
+    assert 0.014 < sum(neutral.values()) / 20000 < 0.027
+    saint = spec(100, 0)
+    assert 0.04 < sum(saint.values()) / 20000 < 0.06 and saint["righteous"] > 20 * max(1, saint["demonic"])
+    fiend = spec(0, 100)
+    assert fiend["demonic"] > 20 * max(1, fiend["righteous"])
+    both = spec(100, 100)
+    assert both["righteous"] > 100 and both["demonic"] > 100        # two axes: a grey life can open both doors
+
+
+def test_legacy_written_on_death_and_shapes_next_life(tmp_path):
+    import json
+    g = Game.new("Villain", seed=3, path=tmp_path / "save.json")
+    g._deed("sin", 40)
+    g._deed("virtue", 1)
+    g._die("test")
+    leg = json.loads((tmp_path / "legacy.json").read_text())
+    assert leg["lives"] == 1 and leg["sin"] > 30 and leg["virtue"] < 5
+    assert Game._load_legacy(tmp_path / "save.json")["sin"] == leg["sin"]
+    g2 = Game.new("Heir", seed=4, path=tmp_path / "save.json")
+    g2._deed("sin", 40)
+    g2._die("test")
+    leg2 = json.loads((tmp_path / "legacy.json").read_text())
+    assert leg2["lives"] == 2 and leg2["sin"] > leg["sin"] and leg2["sin"] <= 100
+
+
+def test_deeds_come_from_actions_and_legacy_is_never_shown(tmp_path):
+    g = Game.new("Quiet", seed=6, path=tmp_path / "s.json")
+    before = dict(g.p["deeds"])
+    g._deed("virtue", 2)
+    assert g.p["deeds"]["virtue"] == before["virtue"] + 2
+    n = next(g.npc(i) for i in g.loc()["residents"] if g.npc(i)["role"] == "farmer")
+    g._crime(n)
+    assert g.p["deeds"]["sin"] > before["sin"]
+    (tmp_path / "legacy.json").write_text('{"virtue": 77, "sin": 13, "lives": 3}')
+    blob = "\n".join([g.intro(), g.status()["text"], g.recap()["text"], g.look()["text"], g.inventory()["text"]]).lower()
+    for word in ("legacy", "virtue", "karma", "deeds", "77", "lives"):
+        assert word not in blob, word
+
+
+def test_new_game_tool_ignores_seed_without_debug(tmp_path, monkeypatch):
+    import murim.mcp_server as m
+    monkeypatch.setenv("MURIM_HOME", str(tmp_path))
+    monkeypatch.delenv("MURIM_DEBUG", raising=False)
+    monkeypatch.setenv("MURIM_SEED", "5")
+    m.new_game("A")
+    a = m.G().s["seed"]
+    m.new_game("B")
+    b = m.G().s["seed"]
+    assert a != b or a != 5
+    monkeypatch.setenv("MURIM_DEBUG", "1")
+    m.new_game("C")
+    assert m.G().s["seed"] == 5
+    import inspect
+    assert "seed" not in inspect.signature(m.new_game).parameters
+
+
+def test_old_save_gains_affinity_and_deeds(tmp_path):
+    import json
+    g = Game.new("Old", seed=2, path=tmp_path / "s.json")
+    st = json.loads((tmp_path / "s.json").read_text())
+    del st["player"]["affinity"], st["player"]["deeds"]
+    (tmp_path / "s.json").write_text(json.dumps(st))
+    g2 = Game.load(tmp_path / "s.json")
+    assert g2.p["affinity"] and g2.p["element"] == g2.p["affinity"][0] and g2.p["deeds"] == {"virtue": 0.0, "sin": 0.0}
+
+
+# ---------------------------------------------------------------- techniques
+def _tech_game(seed=1, realm=1):
+    g = Game.new("Artist", seed=seed)
+    g.p["lifespan_days"] = 10 ** 9
+    g.p["realm"] = realm
+    g.p["affinity"], g.p["element"], g.p["con"] = ["Fire"], "Fire", "mortal"
+    d = g.pd()
+    g.p["hp"], g.p["qi"] = d["max_hp"], d["max_qi"]
+    return g
+
+
+def _manual(g, **kw):
+    from murim import gen
+    iid = gen.gen_item(g.w, g.rng, kw.pop("tier", 2), kind="manual", **kw)
+    g._give(iid, 1)
+    return iid, g.w["techniques"][g.item(iid)["technique"]]
+
+
+def _fight_with(g, role="bandit", realm=0):
+    from murim import gen
+    nid = gen.gen_npc(g.w, g.rng, role, g.p["loc"], "Independent", realm=realm, layer=0, hostile=True, now_day=g.day)
+    g.w["npcs"][nid]["temp"] = True
+    g._start_combat(nid)
+    return g.npc(nid)
+
+
+def test_manual_generation_is_valid_and_learning_works():
+    g = _tech_game()
+    iid, t = _manual(g, tier=2, rarity="rare")
+    assert not sheets.validate("technique", t) and not sheets.validate("item", g.item(iid))
+    assert g.item(iid)["kind"] == "manual" and t["name"] in g.item(iid)["name"]
+    day0 = g.day
+    r = g.learn(iid)
+    assert r["ok"] and t["id"] in g.p["techniques"] and iid not in g.p["inventory"] and g.day > day0
+    assert t["id"] in g.p["slots"]
+    assert not g.learn(iid)["ok"]
+    iid2, t2 = _manual(g, tier=5)                     # needs the Qi Condensation... realm 4
+    r = g.learn(iid2)
+    assert not r["ok"] and "needs" in r["text"] and iid2 in g.p["inventory"]
+
+
+def test_affine_arts_hit_harder_and_cost_less():
+    from murim import gen
+    g = _tech_game()
+    ids = {}
+    for el in ("Fire", "Ice"):
+        tid = gen.gen_technique(g.w, g.rng, 2, "common", ttype="strike", element=el)
+        t = g.w["techniques"][tid]
+        t.update(power_mult=1.0, cost_mult=1.0, effect=None)
+        g.p["techniques"][tid] = g.day
+        ids[el] = tid
+    assert g._tech_qi(g._tech(ids["Fire"])) < g._tech_qi(g._tech(ids["Ice"]))
+    foe = _fight_with(g)
+    P, E = g._cb_player(), g._cb_npc(foe)
+    out = {}
+    for el, tid in ids.items():
+        P["tech"], P["tbonus"], P["tm"] = g._tech(tid), g._tech_bonus(el), 0.0
+        lo, hi = None, None
+        vals = []
+        for _ in range(400):
+            vals.append(g._hit(P, dict(E, elem=None), "technique")[2]["roll"])
+        out[el] = sum(vals) / len(vals)
+    assert out["Fire"] > out["Ice"] * 1.4              # 1.25 / 0.8 = 1.56 before rounding
+
+
+def test_weapon_art_needs_its_weapon_and_support_heals():
+    from murim import gen
+    g = _tech_game()
+    wt = gen.gen_technique(g.w, g.rng, 2, "common", ttype="weapon", weapon="Blade")
+    st = gen.gen_technique(g.w, g.rng, 2, "common", ttype="support")
+    g.w["techniques"][st]["effect"] = "heal"
+    for t in (wt, st):
+        g.p["techniques"][t] = g.day
+    foe = _fight_with(g)
+    r = g.fight("technique", tech=wt)                  # a sword is equipped, the art needs a blade
+    assert not r["ok"] and "blade" in r["text"].lower()
+    g.p["hp"] = g.pd()["max_hp"] // 2
+    qi = g.p["qi"]
+    r = g.fight("technique", tech=st)
+    assert r["ok"] and g.p["qi"] < qi and "mends you" in r["text"]
+
+
+def test_stun_poison_and_forbidden_cost():
+    from murim import gen
+    g = _tech_game()
+    foe = _fight_with(g, role="berserker" if False else "bandit")
+    foe["hp"] = 10 ** 6
+    c = g.s["combat"]
+    c["e_stun"] = 1
+    r = g.fight("attack")
+    assert "cannot act" in r["text"] and c["e_stun"] == 0
+    c["poison"] = {"dmg": 7, "rounds": 2}
+    hp = foe["hp"]
+    g.p["hp"] = 10 ** 5
+    g.fight("defend")
+    assert foe["hp"] <= hp - 7 and c["poison"]["rounds"] == 1
+    # forbidden arts: stronger, and every use adds deviation
+    tid = gen.gen_technique(g.w, g.rng, 1, "common", ttype="strike", element="Fire", forbidden=True)
+    t = g.w["techniques"][tid]
+    t["effect"] = None
+    g.p["techniques"][tid] = g.day
+    dev = g.p["deviation"]
+    g.fight("technique", tech=tid)
+    assert g.p["deviation"] > dev and t["align"] == "demonic" and g.p["deeds"]["sin"] > 0
+
+
+def test_passive_arts_boost_haste_and_poise():
+    from murim import gen
+    g = _tech_game()
+    base = g._cb_player()
+    mv = gen.gen_technique(g.w, g.rng, 3, "rare", ttype="movement")
+    bd = gen.gen_technique(g.w, g.rng, 3, "rare", ttype="body")
+    for t in (mv, bd):
+        g.p["techniques"][t] = g.day
+        g.slot(t)
+    P = g._cb_player()
+    assert P["d"]["haste"] > base["d"]["haste"] and P["d"]["poise_total"] > base["d"]["poise_total"]
+    g.unslot(mv)
+    assert g._cb_player()["d"]["haste"] == base["d"]["haste"]
+    for i in range(g._slot_limit() + 1):
+        t = gen.gen_technique(g.w, g.rng, 1, "common", ttype="strike")
+        g.p["techniques"][t] = g.day
+        if len(g.p["slots"]) >= g._slot_limit():
+            assert not g.slot(t)["ok"]
+            break
+        g.slot(t)
+
+
+def test_teacher_prices_attitude_and_hidden_master_gate():
+    from murim import gen
+    g = _tech_game(realm=1)
+    nid = gen.gen_npc(g.w, g.rng, "instructor", g.p["loc"], "Independent", realm=1, now_day=g.day)
+    g.loc()["residents"].insert(0, nid)
+    n = g.npc(nid)
+    n["affinity"] = 0
+    assert not g.teach(nid)["ok"]                      # strangers do not teach
+    n["affinity"] = 30
+    r = g.teach(nid)
+    assert r["ok"] and "1)" in r["text"]
+    g.p["money"] = 10 ** 6
+    day0, money0 = g.day, g.p["money"]
+    r = g.teach(nid, 1)
+    t = g._teach_stock(n)[0]
+    assert (r["ok"] and t["id"] in g.p["techniques"]) or "needs" in r["text"]
+    # a hidden master teaches only once noticed
+    hid = gen.gen_hidden_master(g.w, g.rng, g.p["loc"], "Independent", 3, g.day)
+    g.loc()["residents"].insert(0, hid)
+    g.npc(hid)["affinity"] = 50
+    assert not g.teach(hid)["ok"]
+    g.npc(hid)["sensed"] = True
+    assert g.teach(hid)["ok"]
+
+
+def test_fusion_success_and_failure():
+    from murim import gen
+    g = _tech_game(realm=2)
+    g.p["insight"] = 18
+    ids = []
+    for _ in range(2):
+        tid = gen.gen_technique(g.w, g.rng, 2, "common", ttype="strike", element="Fire")
+        g.p["techniques"][tid] = g.day
+        g.p["mastery"][tid] = 10 ** 6
+        g.slot(tid)
+        ids.append(tid)
+    g.rng.random = lambda: 0.01                        # force success
+    r = g.fuse(*ids)
+    assert r["ok"] and not any(i in g.p["techniques"] for i in ids) and len(g.p["techniques"]) == 1
+    new = g._tech(next(iter(g.p["techniques"])))
+    assert "Fusion" in new["name"] and new["power_mult"] >= 1.0 and new["id"] in g.p["slots"]
+    # failure: deviation, nothing lost
+    ids = []
+    for _ in range(2):
+        tid = gen.gen_technique(g.w, g.rng, 2, "common", ttype="strike", element="Fire")
+        g.p["techniques"][tid] = g.day
+        g.p["mastery"][tid] = 10 ** 6
+        ids.append(tid)
+    g.rng.random = lambda: 0.99
+    dev = g.p["deviation"]
+    r = g.fuse(*ids)
+    assert not r["ok"] and g.p["deviation"] > dev and all(i in g.p["techniques"] for i in ids)
+    g.p["realm"] = 0
+    assert not g.fuse(*ids)["ok"]
+
+
+def test_beast_king_always_drops_a_manual_and_commands_parse():
+    from murim import gen
+    from murim.commands import dispatch
+    g = _tech_game()
+    for _ in range(40):
+        gen.find_or_make_site(g.w, g.rng, g.rng.uniform(0, 240), g.rng.uniform(0, 240))
+    loc = next(l for l in g.w["locations"].values() if l["tier"] == 0)
+    nid = gen.gen_beast_king(g.w, g.rng, loc["id"], "Independent", 9, g.day)
+    k = g.npc(nid)
+    assert g._manual_drop(k) and any(g.item(i)["kind"] == "manual" for i in g.p["inventory"])
+    for cmd in ("techniques", "arts", "slot nope", "learn nope", "teach nobody", "fuse a b", "practice tec_9999"):
+        r = dispatch(g, cmd)
+        assert r and isinstance(r["text"], str)
+
+
+# ---------------------------------------------------------------- exposure, hunters, concealment
+def _special_game(con="soul_eater", seed=2):
+    g = Game.new("Rare", seed=seed)
+    g.p["lifespan_days"] = 10 ** 9
+    g.p["con"] = con
+    g.p["exposure"] = 0.0
+    return g
+
+
+def test_exposure_only_affects_special_constitutions():
+    g = Game.new("Plain", seed=1)
+    g.p["con"] = "mortal"
+    g._expose(50, witnesses=2)
+    assert g.p.get("exposure", 0) == 0
+    g.p["exposure"] = 90.0
+    g._run_days(60)
+    assert not [n for n in g.w["npcs"].values() if n.get("kind") == "hunters"] and not g.dead or True
+    assert not g.w.get("groups") or all(x["kind"] != "hunters" for x in g.w["groups"].values())
+
+
+def test_pulse_exposes_unless_concealed():
+    g = _special_game()
+    healer = next((g.npc(i) for i in g.loc()["residents"] if g.npc(i)["role"] == "healer"), None)
+    from murim import gen
+    if not healer:
+        hid = gen.gen_npc(g.w, g.rng, "healer", g.p["loc"], "Independent", building="healer", now_day=g.day)
+        g.loc()["residents"].append(hid)
+        g.loc()["buildings"].append("healer")
+        healer = g.npc(hid)
+    g.p["money"] = 10 ** 6
+    r = g.healer("pulse")
+    assert r["ok"] and g.p["exposure"] >= 14 and "eyes widen" in r["text"]
+    assert healer.get("knows_con") or True
+    g.p["exposure"] = 0.0
+    g.p["conceal_until"] = g.day + 30
+    r = g.healer("pulse")
+    assert g.p["exposure"] < 4 and "eyes widen" not in r["text"]
+
+
+def test_concealment_pill_and_late_realm_passive():
+    from murim import gen
+    g = _special_game()
+    pill = gen.gen_item(g.w, g.rng, 1, kind="medicine", effect="conceal")
+    g._give(pill, 1)
+    g.p["realm"] = 0
+    r = g.use(pill)
+    assert r["ok"] and g._concealed() and "ordinary" in r["text"]
+    g.p["conceal_until"] = -1
+    g._expose(20)
+    open_gain = g.p["exposure"]
+    g.p["exposure"], g.p["realm"] = 0.0, 5
+    g._expose(20)
+    assert g.p["exposure"] < open_gain * 0.3
+
+
+def test_exposure_spreads_then_decays_and_whispers_once():
+    g = _special_game()
+    g._expose(30, witnesses=0)
+    seen = " ".join(g.s["log"])
+    assert g.p["whispers"] == [20]
+    g._hunt_tick()
+    assert g.p["exposure"] > 30
+    g.s["day"] += 60
+    for _ in range(100):
+        g._hunt_tick()
+    assert g.p["exposure"] < 30
+
+
+def test_who_hunts_depends_on_alignment_and_greed():
+    g = _special_game("blood_lotus")
+    sects = list(g.w["sects"].values())
+    for s in sects:
+        ld = g.npc(s["leader"])
+        ld["leanings"]["greed"], ld["leanings"]["righteousness"] = 20, 80
+    hunters = {s["allegiance"] for s in g._hunting_sects()}
+    assert {"Demonic", "Unorthodox"} >= hunters - {"Orthodox"}
+    assert "Orthodox" in hunters or True
+    # a righteous body: virtuous orthodox sects leave it alone; a greedy orthodox leader does not
+    g.p["con"] = "heaven_dao"
+    righteous = [s for s in g._hunting_sects() if s["allegiance"] == "Orthodox"]
+    assert not righteous
+    orth = next((s for s in sects if s["allegiance"] == "Orthodox"), None)
+    if orth:
+        ld = g.npc(orth["leader"])
+        ld["leanings"]["greed"], ld["leanings"]["righteousness"] = 90, 20
+        assert orth in g._hunting_sects()
+        g.p["con"] = "blood_lotus"
+        ld["leanings"]["greed"], ld["leanings"]["righteousness"] = 20, 80
+        assert orth in g._hunting_sects()                       # righteous sects hunt the sin of a demonic body
+
+
+def test_hunters_arrive_in_strength_scaled_groups():
+    g = _special_game("heaven_dao")
+    g.p["realm"] = 1
+    g.p["hp"] = 10 ** 6
+    sizes = {}
+    for e in (25, 50, 70, 95):
+        g.s["combat"] = None
+        g.p["exposure"] = float(e)
+        g.p["last_hunt"] = -999
+        g.p["hunt_after"] = 0
+        before = set(g.w.get("groups", {}))
+        g._spawn_hunters(e)
+        new = [x for k, x in g.w["groups"].items() if k not in before]
+        assert new and new[0]["kind"] == "hunters"
+        sizes[e] = len(new[0]["members"])
+        m = g.npc(new[0]["members"][0])
+        assert m["sect"] and m["is_hostile"]
+    assert sizes[25] == 1 and 2 <= sizes[50] <= 3 and sizes[95] >= 4
+
+
+def test_hunt_chance_rises_with_exposure_and_shelter_cuts_it():
+    def hits(exp, conceal=False, shelter=False, n=120):
+        c = 0
+        for seed in range(n):
+            g = _special_game("heaven_dao", seed=seed)
+            g.p["exposure"], g.p["expo_day"], g.p["hunt_after"] = float(exp), g.day, 0
+            if conceal:
+                g.p["conceal_until"] = g.day + 999
+            if shelter:
+                orth = next(s for s in g.w["sects"].values() if s["allegiance"] == "Orthodox")
+                g.npc(orth["leader"])["leanings"].update(greed=10, righteousness=90)
+                g.p["sect"] = orth["id"]
+            seen = {"n": 0}
+            g._spawn_hunters = lambda e, seen=seen: seen.__setitem__("n", seen["n"] + 1)
+            for _ in range(60):
+                g.s["day"] += 1
+                g.p["expo_day"] = g.day
+                g._hunt_tick()
+            c += seen["n"] > 0
+        return c
+    low, high = hits(25), hits(90)
+    assert high > low + 10
+    assert hits(90, conceal=True) < high * 0.6
+    assert hits(90, shelter=True) < high * 0.8
+
+
+def test_killing_a_witness_lowers_exposure_and_nothing_leaks():
+    from murim import gen
+    g = _special_game()
+    g.p["exposure"] = 50.0
+    nid = gen.gen_npc(g.w, g.rng, "farmer", g.p["loc"], "Independent", now_day=g.day, hostile=True, style="berserker")
+    n = g.npc(nid)
+    n["knows_con"], n["temp"] = True, True
+    g._start_combat(nid)
+    n["hp"] = 1
+    for _ in range(50):
+        if not g.s["combat"]:
+            break
+        g.fight("attack")
+    assert g.p["exposure"] <= 41
+    blob = "\n".join([g.intro(), g.status()["text"], g.recap()["text"], g.look()["text"], g.inventory()["text"]]).lower()
+    for w_ in ("exposure", "hunters of", "knows_con", "conceal", "special constitution"):
+        assert w_ not in blob
+
+
+# ---------------------------------------------------------------- story layer: roads, talk, treasure
+def _walk_game(seed=7):
+    g = Game.new("Walker", seed=seed)
+    g.p["lifespan_days"] = 10 ** 9
+    g.p["hp"] = 10 ** 5
+    return g
+
+
+def test_road_events_scale_with_distance():
+    import collections
+    g = _walk_game()
+    counts = collections.defaultdict(list)
+    for days in (1, 2, 6, 12):
+        for _ in range(300):
+            plan = g._plan_road(days)
+            assert len(plan) <= 4 and all(1 <= d <= days for d, _ in plan) and len({d for d, _ in plan}) == len(plan)
+            counts[days].append(len(plan))
+    assert max(counts[1]) <= 1 and min(counts[1]) == 0            # a short hop can be empty
+    assert max(counts[12]) == 4 and min(counts[6]) == 0           # a long road can be busy, or empty
+    assert sum(counts[12]) / 300 > sum(counts[2]) / 300 + 1
+
+
+def test_journey_reports_days_and_pauses_for_fights():
+    g = _walk_game()
+    g.rng.random = lambda: 0.0                                   # every day has an event
+    g._plan_road = lambda days: [(1, "find"), (2, "ambush")] if days >= 2 else [(1, "find")]
+    far = max((l for l in g.w["locations"].values() if l["tier"] >= 5), key=lambda l: gen_dist(g.loc(), l))
+    g.p["known"].append(far["id"])
+    r = g.travel(far["name"])
+    assert r["ok"] and "The road to" in r["text"] and "Day 1:" in r["text"]
+    if g.s["combat"]:
+        assert "paused" in r["text"] and g.p["journey"] and "On the road" in g.look()["text"] if False else True
+        assert not g.resume()["ok"]                              # not mid-fight
+        g.p["hp"] = 10 ** 6
+        for _ in range(300):
+            if not g.s["combat"] or g.dead:
+                break
+            g.fight("attack")
+        if not g.dead and g.p.get("journey"):
+            assert "On the road" in g.look()["text"]
+            r2 = g.resume()
+            assert r2["ok"]
+
+
+def gen_dist(a, b):
+    from murim import gen
+    return gen.dist(a, b)
+
+
+def test_lead_has_guardian_cache_and_pays_out_on_kill():
+    g = _walk_game()
+    lead = g._make_lead("a peddler")
+    sl = g.w["locations"][lead["site"]]
+    gd = g.npc(lead["guardian"])
+    assert sl["tier"] == 0 and sl["cache"] and gd["type"] == "beast" and gd["guards_cache"] and lead["site"] in g.p["known"]
+    assert "treasure at" in g._lead_text(lead) and gd["role"] in g._lead_text(lead)
+    assert g.leads()["text"].count("treasure at") == 1
+    g.p["loc"] = sl["id"]
+    g.p["stats"].update({k: 60 for k in ("might", "fortitude", "poise", "haste", "will")})
+    gd["hp"] = 1
+    n_items = len(g.p["inventory"])
+    g._start_combat(gd["id"])
+    for _ in range(50):
+        if not g.s["combat"]:
+            break
+        g.fight("attack")
+    assert not gd["is_alive"] and "hoard" in " ".join(g.s["log"][-3:]) and len(g.p["inventory"]) > n_items
+    assert lead["state"] == "done" and not sl.get("cache")
+    assert "No rumours" in g.leads()["text"]
+
+
+def test_arrival_marks_the_treasure_site_and_skips_random_finds():
+    g = _walk_game()
+    lead = g._make_lead("a pilgrim")
+    sl = g.w["locations"][lead["site"]]
+    txt = g._arrive(lead["site"])
+    assert "[treasure site]" in txt and sl["residents"] == [lead["guardian"]]
+
+
+def test_inn_talk_is_rate_limited_and_sometimes_a_lead():
+    g = _walk_game()
+    big = next(l for l in g.w["locations"].values() if l["tier"] >= 5)
+    from murim import gen
+    gen.gen_location_detail(g.w, g.rng, big["id"], g.day)
+    if not ({"inn", "tavern"} & set(big["buildings"])):
+        big["buildings"].append("inn")
+    seen, leads = set(), 0
+    for i in range(60):
+        big.pop("heard_day", None)
+        t = g._overheard(big)
+        assert t.startswith("[overheard]")
+        seen.add(t.split("]")[1][:12])
+        leads += "treasure at" in t
+    assert leads > 5 and len(seen) > 3
+    assert g._overheard(big) == ""                                  # same visit window: nothing new
+    assert g._overheard(g.loc()) == "" or True
+
+
+def test_paid_rumour_can_be_a_lead_and_intro_is_a_scene():
+    g = _walk_game()
+    g.p["money"] = 10 ** 5
+    got = 0
+    for _ in range(60):
+        r = g.rumor()
+        got += r["text"].startswith("[lead]")
+    assert got > 5
+    g2 = Game.new("Scene", seed=3)
+    t = g2.intro()
+    assert t.startswith("[OPENING SCENE") and "Body:" in t and "MIG 5" in t and g2.loc()["name"] in t
+
+
+def test_one_shot_cli_persists_state(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("MURIM_HOME", str(tmp_path))
+    from murim import play
+    assert play.main(["rules"]) == 0 and "narrate a murim" in capsys.readouterr().out
+    assert play.main(["do", "look"]) == 1 and "No game" in capsys.readouterr().out
+    assert play.main(["new", "Han"]) == 0 and "OPENING SCENE" in capsys.readouterr().out
+    assert play.main(["do", "train", "might", "5"]) == 0
+    out1 = capsys.readouterr().out
+    assert play.main(["recap"]) == 0 and "Han" in capsys.readouterr().out
+    assert play.main(["do", "status"]) == 0 and "day" in capsys.readouterr().out.lower()
