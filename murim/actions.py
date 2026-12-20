@@ -38,7 +38,7 @@ class ActionsMixin:
         rows = []
         for iid, n in p["inventory"].items():
             it = self.item(iid)
-            rows.append(f"{iid} {it['name']} x{n} ({self._stat_line(it)}){' [E]' if iid in p['equipped'].values() else ''}")
+            rows.append(f"{iid} {self.iname(it)} x{n} ({self._stat_line(it)}){' [E]' if iid in p['equipped'].values() else ''}")
         return self._finish(True, "\n".join(rows), kind="inventory")
 
     def recap(self):
@@ -340,16 +340,16 @@ class ActionsMixin:
         if loc["kind"] in ("ruined temple", "hidden cave") and self.rng.random() < 0.2:
             i = gen.gen_item(self.w, self.rng, tier, kind="manual")
             self._give(i, 1)
-            return f"Behind a collapsed shrine you find {self.item(i)['name']}."
+            return f"Behind a collapsed shrine you find {self.iname(i)}."
         if r < 0.45:
             i = gen.gen_item(self.w, self.rng, tier, kind="herb")
             n = self.rng.randint(1, 3)
             self._give(i, n)
-            return f"You gather {n}x {self.item(i)['name']}."
+            return f"You gather {n}x {self.iname(i)}."
         if r < 0.58:
             i = gen.gen_item(self.w, self.rng, tier, kind="medicine")
             self._give(i, 1)
-            return f"Hidden in a crevice you find {self.item(i)['name']}."
+            return f"Hidden in a crevice you find {self.iname(i)}."
         if r < 0.78:
             g = int(60 * 2.2 ** self.p["realm"] * self.rng.uniform(0.5, 1.5))
             self.p["money"] += g
@@ -439,7 +439,7 @@ class ActionsMixin:
             if r < 0.75:
                 i = gen.gen_item(self.w, self.rng, tier, kind="herb")
                 self._give(i, 2)
-                return f"Along the road you pick up 2x {self.item(i)['name']}."
+                return f"Along the road you pick up 2x {self.iname(i)}."
             return "A merchant caravan passes; nothing comes of it."
         return ""
 
@@ -483,7 +483,7 @@ class ActionsMixin:
             if self.rng.random() < 0.5:
                 i = gen.gen_item(self.w, self.rng, tier, kind="herb")
                 self._give(i, 1)
-                found.append(self.item(i)["name"])
+                found.append(self.iname(i))
             if self.rng.random() < 0.04 + 0.02 * loc["danger"]:
                 self._spawn_ambusher(self.rng.randint(0, self.p["realm"]))
 

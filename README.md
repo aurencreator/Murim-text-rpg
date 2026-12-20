@@ -104,3 +104,15 @@ If the chatbot has a code sandbox with GitHub access, it can clone the repo and 
     python -m murim.play recap
 
 State persists in `~/.murim/save.json` (override with `MURIM_HOME`), so each call continues the same life as long as the sandbox keeps its files. No `mcp` package needed for this mode.
+
+
+## Item lore (v0.7)
+
+A character does not magically know what a pill or herb does.
+
+- **Unidentified items** show only an appearance, e.g. "an unidentified jade-green pill (smoky)". Each kind of thing has one look per world.
+- **`identify <id>`** (1 day): rolls the hidden Insight stat (+0.3 Spirit, +0.5 per kind already known) against the item's difficulty (6 + tier×2.2 + rarity 0/3/6/10). Outcomes: nothing; a **hint**; the **general use**; or, with a big margin, a **hidden use** if it has one. A failed study can't be retried on the same kind for 10 days.
+- **Sure ways:** `appraise <id>` at an alchemist, herbalist or healer (paid); buying from a shop; or using the item (you feel what it does, and a hidden effect, such as a toxin, shows itself).
+- Knowledge is permanent and per kind. You start knowing mending pills.
+- Unknown herbs/pills can't be taken to a craftsman (`show`/`craft`) until identified. Some herbs secretly make pills 15% stronger; some pills have a secret extra (calming, vigor, marrow) or a toxin.
+- `rolls on` shows the identify roll.

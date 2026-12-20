@@ -29,7 +29,7 @@ def check_invariants(g):
             assert 0 < it["dur"] <= it["max_dur"], (it["name"], it["dur"])
         if it.get("stored_in"):
             assert it["stored_in"] in p["inventory"] and it["kind"] in ("medicine", "breakthrough")
-        if it.get("shelf"):
+        if it.get("shelf") and not g.dead:                         # a character who just died is not swept
             assert g._fresh(it) > 0, "spoiled item left in the pack"
     for slot, iid in p["equipped"].items():
         assert iid is None or iid in p["inventory"]
@@ -43,6 +43,16 @@ def check_invariants(g):
         assert not sheets.validate("location", l), sheets.validate("location", l)
     for it in w["items"].values():
         assert not sheets.validate("item", it), sheets.validate("item", it)
+
+
+def leaked_names(g, text):
+    """Real names of pills/herbs the character cannot identify yet that appear in an output."""
+    bad = []
+    for iid in g.p["inventory"]:
+        it = g.item(iid)
+        if it["kind"] in ("medicine", "herb") and g._lore_level(it) < 2 and it["name"] in text:
+            bad.append(it["name"])
+    return bad
 
 
 def bot_turn(g, rng):
@@ -84,7 +94,8 @@ def bot_turn(g, rng):
     if inv:
         i = rng.choice(inv)
         choices += [lambda: g.equip(i), lambda: g.use(i), lambda: g.sell(i, 1), lambda: g.show_quote(i), lambda: g.craft(i, rng.choice([1, 2])),
-                    lambda: g.repair(i), lambda: g.store(i), lambda: g.take(i), lambda: g.inspect(i)]
+                    lambda: g.repair(i), lambda: g.store(i), lambda: g.take(i), lambda: g.inspect(i),
+                    lambda: g.identify(i), lambda: g.appraise(i)]
     shops = g.w["shops"].get(p["loc"], {})
     for sh in shops.values():
         if sh["stock"]:
@@ -1475,3 +1486,192 @@ def test_one_shot_cli_persists_state(tmp_path, monkeypatch, capsys):
     out1 = capsys.readouterr().out
     assert play.main(["recap"]) == 0 and "Han" in capsys.readouterr().out
     assert play.main(["do", "status"]) == 0 and "day" in capsys.readouterr().out.lower()
+
+
+# ---------------------------------------------------------------- item lore (identification)
+def _pill(g, effect="restore_qi", tier=1, rarity="common", kind="medicine"):
+    from murim import gen
+    i = gen.gen_item(g.w, g.rng, tier, kind=kind, rarity=rarity, effect=effect if kind == "medicine" else None)
+    g._give(i, 1)
+    return i
+
+
+def _fixed_roll(g, v):
+    g.rng.uniform = lambda a, b: v
+
+
+def test_unknown_pills_show_only_an_appearance():
+    g = _walk_game(11)
+    i = _pill(g, "restore_qi")
+    it = g.item(i)
+    inv = g.inventory()["text"]
+    assert "unidentified" in inv and it["name"] not in inv and "restore" not in inv and "qi" not in inv.lower().replace("inner qi", "")
+    assert g.inspect(i)["text"].count(it["name"]) == 0
+    # a pill the character grew up with is known
+    assert g.p["lore"]["heal_hp"] == 2
+    j = _pill(g, "heal_hp")
+    assert g.item(j)["name"] in g.inventory()["text"]
+
+
+def test_appearances_are_stable_and_unique_per_kind():
+    g = _walk_game(12)
+    looks = {}
+    for e in ("restore_qi", "boost_meter", "cure_deviation", "extend_lifespan", "conceal"):
+        a, b = g.iname(g.item(_pill(g, e, tier=1))), g.iname(g.item(_pill(g, e, tier=3)))
+        assert a == b and a not in looks.values()                  # same kind looks the same at every tier
+        looks[e] = a
+    h = _pill(g, kind="herb")
+    assert g.iname(g.item(h)).endswith(")") and g.item(h)["name"] not in g.iname(g.item(h))
+
+
+def test_identify_outcomes_follow_the_roll():
+    g = _walk_game(13)
+    i = _pill(g, "restore_qi", tier=2, rarity="uncommon")
+    it = g.item(i)
+    g._lore_entry(it)["hidden"] = "vigor"
+    d = g._lore_difficulty(it)
+    assert abs(d - 13.4) < 1e-9
+    for margin, want in ((-6, 0), (-2, 1), (1, 2), (6, 3)):
+        g.p["lore"].pop("restore_qi", None)
+        g.p["lore_try"].clear()
+        g.p["insight"] = 0
+        _fixed_roll(g, 0)
+        g.p["insight"] = d + margin - g._lore_skill()              # skill is now exactly d + margin
+        d0 = g.day
+        r = g.identify(i)
+        assert r["ok"] and g.day == d0 + 1
+        assert g._lore_level(it) == want, (margin, want, r["text"])
+        if want == 1:
+            assert "can't be sure" in r["text"] and it["name"] not in r["text"]
+        if want == 2:
+            assert it["name"] in r["text"] and "stirs a little qi" not in r["text"]
+        if want == 3:
+            assert "stirs a little qi" in r["text"]
+    # a pill with no secret: a very good roll finds nothing more, and says so only then
+    j = _pill(g, "cure_deviation", tier=1)
+    g._lore_entry(g.item(j))["hidden"] = None
+    g._learn_lore(g.item(j), 2)
+    g.p["lore_try"].clear()
+    g.p["insight"] = 0
+    g.p["insight"] = g._lore_difficulty(g.item(j)) + 8 - g._lore_skill()
+    assert "nothing more" in g.identify(j)["text"]
+    g.p["lore_try"].clear()
+    assert not g.identify(j)["ok"]
+
+
+def test_identify_cooldown_only_for_nonsense_and_rejects_bad_targets():
+    g = _walk_game(14)
+    i = _pill(g, "boost_meter", tier=4, rarity="rare")
+    g.p["insight"] = 1
+    _fixed_roll(g, 0)
+    assert "cannot make anything" in g.identify(i)["text"]
+    r = g.identify(i)
+    assert not r["ok"] and "try again in" in r["text"]
+    g.wait(RETRY := 10)
+    assert g.identify(i)["ok"]
+    sword = g.p["equipped"]["weapon"]
+    assert not g.identify(sword)["ok"] and not g.identify("nope")["ok"]
+    g.s["combat"] = {"enemy": "x"}
+    assert not g.identify(i)["ok"]
+    g.s["combat"] = None
+
+
+def test_using_teaches_the_use_and_exposes_hidden_effects():
+    g = _walk_game(15)
+    i = _pill(g, "restore_qi", tier=1)
+    g._lore_entry(g.item(i))["hidden"] = "toxic"
+    g.p["qi"] = 0
+    hp0 = g.p["hp"] = g.pd()["max_hp"]
+    r = g.use(i)
+    assert r["ok"] and g.p["lore"]["restore_qi"] == 3 and "toxin" in r["text"] and g.p["hp"] < hp0 and g.p["qi"] > 0
+    j = _pill(g, "restore_qi", tier=1)
+    assert "secret" in g._stat_line(g.item(j))                    # now known
+    k = _pill(g, "cure_deviation", tier=1)
+    g._lore_entry(g.item(k))["hidden"] = None
+    g.use(k)
+    assert g.p["lore"]["cure_deviation"] == 2
+
+
+def test_shop_purchase_and_appraisal_identify_for_sure():
+    g = _walk_game(16)
+    g.p["money"] = 10 ** 6
+    i = _pill(g, "restore_qi", tier=2)
+    loc = g.loc()
+    loc["buildings"] = [b for b in loc["buildings"] if b not in ("herbalist", "alchemist", "healer")]
+    assert not g.appraise(i)["ok"]                                 # needs the right building
+    loc["buildings"] = list({*loc["buildings"], "herbalist"})
+    from murim import gen
+    gen.gen_location_detail(g.w, g.rng, loc["id"], g.day, force=("herbalist",))
+    g.p["lore"].pop("restore_qi", None)
+    cash = g.p["money"]
+    r = g.appraise(i)
+    assert r["ok"] and g._lore_level(g.item(i)) == 2 and g.p["money"] < cash and "refills your qi" in r["text"]
+    assert not g.appraise(i)["ok"]                                # already known
+    # buying teaches too
+    g.p["lore"].pop("boost_meter", None)
+    shops = g._shops_here()
+    for sh in shops.values():
+        for e in sh["stock"]:
+            it = g.item(e["item"])
+            if it["kind"] == "medicine" and g._lore_level(it) < 2 and e["qty"] > 0:
+                assert g.buy(e["item"], 1)["ok"]
+                assert g._lore_level(it) >= 2
+                return
+    raise AssertionError("no unidentified medicine on sale to test with")
+
+
+def test_unknown_things_cannot_be_crafted_with_and_no_leaks():
+    g = _walk_game(17)
+    h = _pill(g, kind="herb")
+    g.p["lore"].pop("herb:" + g.item(h)["name"], None)
+    r = g.show_quote(h)
+    assert not r["ok"] and "identify" in r["text"]
+    assert not g.craft(h, 1)["ok"]
+    nm = g.item(h)["name"]
+    assert nm not in g.inventory()["text"] and nm not in g.inspect(h)["text"]
+    g._learn_lore(g.item(h), 2)
+    assert nm in g.inventory()["text"]
+
+
+def test_insight_makes_identifying_likelier_and_old_saves_load(tmp_path, monkeypatch):
+    import copy
+    wins = {}
+    for ins in (2, 18):
+        n = 0
+        for s in range(120):
+            g = _walk_game(100 + s)
+            g.p["insight"] = ins
+            i = _pill(g, "stat_xp", tier=3, rarity="rare")
+            g.identify(i)
+            n += g._lore_level(g.item(i)) >= 2
+        wins[ins] = n
+    assert wins[18] > wins[2] + 30
+    g = _walk_game(18)
+    st = copy.deepcopy(g.s)
+    st["player"].pop("lore"); st["player"].pop("lore_try")
+    st["world"].pop("lore", None)
+    import json
+    p = tmp_path / "old.json"
+    p.write_text(json.dumps(st))
+    g2 = Game.load(p)
+    assert g2.p["lore"] == {"heal_hp": 2}
+    assert g2.identify("nope")["ok"] is False
+
+
+def test_vial_and_shop_messages_respect_what_you_know():
+    g = _walk_game(19)
+    i = _pill(g, "boost_meter", tier=1)
+    v = gen_vial = __import__("murim.gen", fromlist=["gen"]).gen_item(g.w, g.rng, 2, kind="container", rarity="common")
+    g._give(v, 1)
+    r = g.store(i)
+    assert r["ok"] and g.item(i)["name"] not in r["text"] and "unidentified" in r["text"]
+    assert g.item(i)["name"] not in g.take(i)["text"]
+    # shop stock is described by the seller, so it is shown plainly
+    g.p["loc"] = g.p["loc"]
+    for sh in g._shops_here().values():
+        for e in sh["stock"]:
+            it = g.item(e["item"])
+            if it["kind"] == "medicine" and g._lore_level(it) < 2:
+                line = next(x for x in g.shop()["text"].splitlines() if x.startswith(e["item"]))
+                assert it["name"] in line and "unidentified" not in line
+                return

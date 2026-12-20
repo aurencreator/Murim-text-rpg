@@ -7,7 +7,7 @@ move: explore <n|ne|e|se|s|sw|w|nw>, travel <place>, continue (resume a paused j
 grow: meditate [days] [hard|extreme], train <might|fortitude|poise|haste|spirit|will> [days] [hard|extreme], practice <Fists|Sword|Blade|Dagger|Mace|Fire|Water|Ice|Lightning|Void> [days], labor [days], rest [days], wait [days], breakthrough
 social: talk <npc>, ask <npc> <rumor|work|lodging|training|audience> [bribe_copper], assess <npc>, rumor, board, accept <qid>, quests, turnin <qid>, join, leave
 trade: shop, buy <item_id> [n], sell <item_id> [n], equip <id>, unequip <weapon|armor>, use <id>, heal|pulse|calm, bounty, pray, study, arena
-craft: show <id> (smith/alchemist quote what a beast part, herb or worn gear can become: stats, price), craft <id> [n], repair <id>, inspect <id>, store <pill> [vial], take <pill>. Gear breaks at 0 durability; herbs rot; pills disperse unless in a vial. Stats only grow while the realm's stat pool has room: a 'limit' reply means meditate to the next layer or break through.
+craft: show <id> (smith/alchemist quote what a beast part, herb or worn gear can become: stats, price), craft <id> [n], repair <id>, inspect <id>, identify <id> (study an unknown pill or herb: your hidden Insight decides if you learn a hint, its use, or a secret), appraise <id> (pay an alchemist/herbalist to name it), store <pill> [vial], take <pill>. Gear breaks at 0 durability; herbs rot; pills disperse unless in a vial. Stats only grow while the realm's stat pool has room: a 'limit' reply means meditate to the next layer or break through.
 arts: techniques [id], slot|unslot <id>, learn <manual_id>, teach <npc> [n] (teacher's price list / learn #n), fuse <a> <b>, practice <art id>; in a fight 't [art id]' (default: first slotted active art). Arts match your affinity: x1.25 and cheaper if affine, x0.8 if not. Weapon arts need that weapon; movement/body arts are passive when slotted.
 fight: attack|ambush|duel <npc>, raid [npc] (sweep a hostile band in one step if you are strong enough; bands have synergy, kill the leader first); in a fight: a=attack t=technique d=defend f=flee, use <id>; add 'infuse' (qi-coat weapon, 3 rounds) and/or 'dodge' (duck: success=counter-crit, fail=enemy crit+you're stunned) e.g. 'a infuse dodge'"""
 
@@ -18,7 +18,7 @@ HELP = """[bold]Movement[/] explore <n|ne|e|se|s|sw|w|nw> · travel <place> · c
 [bold]People[/] talk <name> · ask <name> <rumor|work|lodging|training|audience> [bribe_copper] · assess <name>
          rumor · board · accept <qid> · quests · turnin <qid> · join · leave
 [bold]Trade[/] shop · buy <item_id> [n] · sell <item_id> [n] · inv · equip <id> · unequip <weapon|armor> · use <id>
-[bold]Crafting[/] show <item> · craft <item> [n] · repair <item> · inspect <item> · store <pill> [vial] · take <pill>
+[bold]Crafting[/] show <item> · craft <item> [n] · repair <item> · inspect <item> · identify <item> · appraise <item> · store <pill> [vial] · take <pill>
 [bold]Services[/] heal | pulse | calm (healer) · bounty (pay fine) · pray · study · arena [name]
 [bold]Arts[/] techniques [id] · slot|unslot <id> · learn <manual> · teach <npc> [n] · fuse <a> <b> · practice <art id>
 [bold]Violence[/] attack <name> · ambush <name> · duel <name> · raid [name] (hostile bands)
@@ -73,7 +73,7 @@ def dispatch(g, line):
         "teach": lambda: g.teach(name(), num(len(a) - 1, None) if a and a[-1].isdigit() else None), "fuse": lambda: g.fuse(arg(0, ""), arg(1, "")),
         "recap": lambda: g.recap(),
         "show": lambda: g.show_quote(arg(0, "")), "craft": lambda: g.craft(arg(0, ""), num(1, 1)), "repair": lambda: g.repair(arg(0, "")),
-        "inspect": lambda: g.inspect(arg(0, "")), "store": lambda: g.store(arg(0, ""), arg(1)), "take": lambda: g.take(arg(0, "")),
+        "inspect": lambda: g.inspect(arg(0, "")), "identify": lambda: g.identify(arg(0, "")), "appraise": lambda: g.appraise(arg(0, "")), "store": lambda: g.store(arg(0, ""), arg(1)), "take": lambda: g.take(arg(0, "")),
         "rolls": lambda: g.set_show_rolls(a[0] == "on") if a and a[0] in ("on", "off") else g.last_rolls(),
     }
     if c in table:

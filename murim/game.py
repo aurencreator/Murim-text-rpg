@@ -18,13 +18,14 @@ from .groups import GroupMixin
 from .techniques import TechMixin
 from .hunt import HuntMixin
 from .story import StoryMixin
+from .lore import LoreMixin
 
 
 def default_save_path():
     return Path(os.environ.get("MURIM_HOME", Path.home() / ".murim")) / "save.json"
 
 
-class Game(StoryMixin, HuntMixin, TechMixin, GroupMixin, PopulationMixin, CraftMixin, ItemsMixin, SocialMixin, ActionsMixin, CombatMixin, Core):
+class Game(LoreMixin, StoryMixin, HuntMixin, TechMixin, GroupMixin, PopulationMixin, CraftMixin, ItemsMixin, SocialMixin, ActionsMixin, CombatMixin, Core):
     @classmethod
     def new(cls, name="Wanderer", seed=None, path=None, narrator=None):
         seed = seed if seed is not None else random.randrange(1 << 30)
@@ -54,7 +55,7 @@ class Game(StoryMixin, HuntMixin, TechMixin, GroupMixin, PopulationMixin, CraftM
              "realm": 0, "layer": 0, "meter": 0.0, "stat_xp": {}, "mastery": {}, "inventory": {},
              "equipped": {"weapon": None, "armor": None}, "money": 300, "loc": start, "start_loc": start,
              "known": [start], "visited": [start], "sect": None, "sect_aff": {}, "fac_aff": {}, "bounty": 0,
-             "injured_until": -1, "fate_used_day": -9999, "kills": 0, "tutorial_until": 14, "hints": [], "warned": [],
+             "injured_until": -1, "fate_used_day": -9999, "kills": 0, "tutorial_until": 14, "hints": [], "warned": [], "lore": {"heal_hp": 2}, "lore_try": {},
              "recent_pills": [], "last_prayer_day": -999, "hard_today": False}
         state = {"version": SAVE_VERSION, "seed": seed, "day": 0, "player": p, "world": w, "quests": {},
                  "combat": None, "log": [], "dead": False}
@@ -124,6 +125,8 @@ class Game(StoryMixin, HuntMixin, TechMixin, GroupMixin, PopulationMixin, CraftM
         pl.setdefault("slots", [])
         pl.setdefault("exposure", 0.0)
         pl.setdefault("journey", None)
+        pl.setdefault("lore", {"heal_hp": 2})
+        pl.setdefault("lore_try", {})
         g = cls(state, path, narrator)
         for iid in list(state["player"]["inventory"]):
             g._stamp(iid)

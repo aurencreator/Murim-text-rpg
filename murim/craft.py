@@ -89,6 +89,8 @@ class CraftMixin:
                 stats = f"poise+{base * lo:.1f}–{base * hi:.1f}, dur {dur * lo:.0f}–{dur * hi:.0f}"
             else:
                 base = TIER_SCALE[tier - 1] * RARITY_MULT[rar] * (0.5 + 0.5 * fresh)
+                if key == "herb" and self._lore_entry(it)["hidden"] == "potent_brew":
+                    base *= 1.15
                 name = f"{ITEM_TIER_PREFIX[tier]} {MED_NAMES[det]}"
                 stats = f"potency {base * lo:.1f}–{base * hi:.1f} ({det.replace('_', ' ')})" + (", herb freshness lowers it" if key == "herb" and fresh < 1 else "")
             value = rules.item_value(kind, tier, rar)
@@ -115,8 +117,10 @@ class CraftMixin:
             return self._fail("You don't have that.")
         if not self._craftsmen():
             return self._fail("There is no blacksmith or alchemist here.")
-        res, notes = self._all_options(iid)
         it = self.item(iid)
+        if it["kind"] in ("medicine", "herb") and self._lore_level(it) < 2:
+            return self._fail("You don't know what that is well enough to ask. `identify` it, or have it `appraise`d first.")
+        res, notes = self._all_options(iid)
         lines = []
         for k, (n, o) in enumerate(res, 1):
             have = self.p["inventory"][iid]
@@ -133,6 +137,8 @@ class CraftMixin:
             return self._fail("Not while fighting.")
         if iid not in p["inventory"]:
             return self._fail("You don't have that.")
+        if self.item(iid)["kind"] in ("medicine", "herb") and self._lore_level(self.item(iid)) < 2:
+            return self._fail("You don't know what that is well enough to work with it. `identify` it, or have it `appraise`d first.")
         res, notes = self._all_options(iid)
         if not res:
             return self._fail("Nobody here can do anything with that. " + " ".join(notes))

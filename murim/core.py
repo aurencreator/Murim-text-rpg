@@ -353,16 +353,16 @@ class Core:
         elif eid == "lose_item_random":
             held = [i for i in p["inventory"] if i not in p["equipped"].values()]
             if held:
-                i = rng.choice(held); self._remove_item(i, 1); f.append(f"lost {self.item(i)['name']}")
+                i = rng.choice(held); self._remove_item(i, 1); f.append(f"lost {self.iname(i)}")
         elif eid == "gain_silver":
             g = int(60 * mag * (2.2 ** p["realm"]) * rng.uniform(0.7, 1.3)); p["money"] += g; f.append(f"found {rules.money_str(g)}")
         elif eid == "gain_herb":
-            i = gen.gen_item(self.w, rng, tier, kind="herb"); self._give(i, 1); f.append(f"found {self.item(i)['name']}")
+            i = gen.gen_item(self.w, rng, tier, kind="herb"); self._give(i, 1); f.append(f"found {self.iname(i)}")
         elif eid in ("stat_xp", "stat_xp_big"):
             st = rng.choice(STATS); amt = rules.stat_need(p["stats"][st]) * (0.35 if eid == "stat_xp" else 1.0)
             self._add_stat_xp(st, amt); f.append(f"{st} improved by chance")
         elif eid == "gain_medicine":
-            i = gen.gen_item(self.w, rng, tier, kind="medicine"); self._give(i, 1); f.append(f"gained {self.item(i)['name']}")
+            i = gen.gen_item(self.w, rng, tier, kind="medicine"); self._give(i, 1); f.append(f"gained {self.iname(i)}")
         elif eid == "gain_qi":
             y = round(0.6 * sc * mag * 0.3, 2); p["inner_qi"] += y; f.append(f"inner qi +{y} years")
         elif eid == "deviation_cure":
@@ -372,7 +372,7 @@ class Core:
         elif eid == "gain_qi_big":
             y = round(3 * sc, 2); p["inner_qi"] += y; f.append(f"inner qi +{y} years")
         elif eid == "gain_rare_item":
-            i = gen.gen_item(self.w, rng, tier, rarity="rare"); self._give(i, 1); f.append(f"gained {self.item(i)['name']}")
+            i = gen.gen_item(self.w, rng, tier, rarity="rare"); self._give(i, 1); f.append(f"gained {self.iname(i)}")
         elif eid == "lifespan_small":
             p["lifespan_days"] += 365 * 2; f.append("a vague sense of more time")
         elif eid == "miracle":

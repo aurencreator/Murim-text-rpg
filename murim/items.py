@@ -52,10 +52,10 @@ class ItemsMixin:
             f = self._fresh(it)
             if f <= 0:
                 self._remove_item(iid, inv[iid])
-                self._note(f"✖ Your {it['name']} {self._rot_word(it)}.")
+                self._note(f"✖ Your {self.iname(it)} {self._rot_word(it)}.")
             elif f < 0.25 and not it.get("warned"):
                 it["warned"] = True
-                self._note(f"⚠ {it['name']} is nearly spoiled ({f * 100:.0f}% left).")
+                self._note(f"⚠ {self.iname(it)} is nearly spoiled ({f * 100:.0f}% left).")
 
     # ------------------------------------------------------------ wear
     def _wear(self, iid, amount):
@@ -76,14 +76,16 @@ class ItemsMixin:
         return False
 
     # ------------------------------------------------------------ descriptions
-    def _stat_line(self, it, full=False):
+    def _stat_line(self, it, full=False, known=False):
         k = it["kind"]
-        if k == "weapon":
+        if not known and k in ("medicine", "herb") and self._lore_level(it) < 2:
+            s = self._unknown_line(it)
+        elif k == "weapon":
             s = f"{it['category']} pow {it['power']}, dur {self._dur_pct(it) * 100:.0f}%" + (f" (worn, works at {self._condition(it) * 100:.0f}%)" if self._condition(it) < 1 else "")
         elif k == "armor":
             s = f"poise+{it['poise_bonus']}, dur {self._dur_pct(it) * 100:.0f}%" + (f" (worn, works at {self._condition(it) * 100:.0f}%)" if self._condition(it) < 1 else "")
         elif k == "medicine":
-            s = f"{it['effect'].replace('_', ' ')}, potency {self._fresh(it) * 100:.0f}%"
+            s = f"{it['effect'].replace('_', ' ')}, potency {self._fresh(it) * 100:.0f}%" + self._hidden_tag(it)
         elif k == "breakthrough":
             s = f"for {REALMS[it['for_realm']]}, potency {self._fresh(it) * 100:.0f}%"
         elif k == "herb":
@@ -117,7 +119,7 @@ class ItemsMixin:
             if not shop:
                 return self._fail("You don't see that.")
         it = self.item(iid)
-        return self._finish(True, f"{it['name']}: {self._stat_line(it, full=True)}.", kind="inspect")
+        return self._finish(True, f"{self.iname(it)}: {self._stat_line(it, full=True)}.", kind="inspect")
 
     # ------------------------------------------------------------ containers
     def _vial_free(self, cid):
@@ -150,11 +152,11 @@ class ItemsMixin:
             p["inventory"][tid] = k
         t = self.item(tid)
         t["aged"], t["since"], t["stored_in"] = self._age(t), None, cid
-        return self._finish(True, f"You seal {k}x {t['name']} in {self.item(cid)['name']}. It will not disperse while stored.", kind="store")
+        return self._finish(True, f"You seal {k}x {self.iname(t)} in {self.item(cid)['name']}. It will not disperse while stored.", kind="store")
 
     def take(self, pill_id):
         it = self.item(pill_id) if pill_id in self.p["inventory"] else None
         if not it or not it.get("stored_in"):
             return self._fail("That isn't in a vial.")
         it["since"], it["stored_in"] = self.day, None
-        return self._finish(True, f"You take {it['name']} out of its vial. It will start to disperse again.", kind="take")
+        return self._finish(True, f"You take {self.iname(it)} out of its vial. It will start to disperse again.", kind="take")

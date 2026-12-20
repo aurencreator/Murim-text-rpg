@@ -105,7 +105,7 @@ class StoryMixin:
             if rng.random() < 0.6:
                 i = gen.gen_item(self.w, rng, tier, kind="herb")
                 self._give(i, 2)
-                return f"[find] 2x {self.item(i)['name']} growing by the roadside."
+                return f"[find] 2x {self.iname(i)} growing by the roadside."
             g = int(40 * 2.2 ** p["realm"] * rng.uniform(0.5, 1.5))
             p["money"] += g
             return f"[find] a dropped purse with {rules.money_str(g)}."
@@ -116,7 +116,7 @@ class StoryMixin:
             if rng.random() < 0.5:
                 i = gen.gen_item(self.w, rng, tier, kind="medicine")
                 self._give(i, 1)
-                return f"[kindness] you help {who} with a broken cart; in thanks they press {self.item(i)['name']} on you."
+                return f"[kindness] you help {who} with a broken cart; in thanks they press {self.iname(i)} on you."
             return f"[kindness] you share your water with {who}, who blesses your journey."
         if kind == "shrine":
             d = self.pd()
@@ -226,4 +226,4 @@ class StoryMixin:
             if l["guardian"] == n["id"]:
                 l["state"] = "done"
         self._deed("virtue", 0.0)
-        return " Behind its lair you find the hoard: " + ", ".join(self.item(i)["name"] for i in got) + "."
+        return " Behind its lair you find the hoard: " + ", ".join(self.iname(i) for i in got) + "."

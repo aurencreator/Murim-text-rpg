@@ -130,7 +130,7 @@ class SocialMixin:
                     continue
                 it = self.item(e["item"])
                 need = f" (needs realm {it['req_realm']})" if it["req_realm"] > self.p["realm"] else ""
-                out.append(f"{e['item']} {it['name']} ({self._stat_line(it)}) {rules.money_str(int(e['price'] * mult))} x{e['qty']}{need}")
+                out.append(f"{e['item']} {it['name']} ({self._stat_line(it, known=True)}) {rules.money_str(int(e['price'] * mult))} x{e['qty']}{need}")
         return self._finish(True, "\n".join(out), kind="shop")
 
     def buy(self, item_id, qty=1):
@@ -151,6 +151,7 @@ class SocialMixin:
                     self.p["money"] -= price
                     e["qty"] -= qty
                     self._give(item_id, qty, fresh=True)
+                    self._learn_lore(it, 2)                       # the seller tells you what it is
                     return self._finish(True, f"You buy {qty}x {it['name']} for {rules.money_str(price)}.", kind="buy", item=item_id)
         return self._fail("Nobody here sells that.")
 
@@ -171,7 +172,7 @@ class SocialMixin:
         gain = int(it["value"] * 0.4 * scale) * qty
         self._remove_item(item_id, qty)
         p["money"] += gain
-        return self._finish(True, f"You sell {qty}x {it['name']} for {rules.money_str(gain)}.", kind="sell")
+        return self._finish(True, f"You sell {qty}x {self.iname(it)} for {rules.money_str(gain)}.", kind="sell")
 
     # ------------------------------------------------------------ items
     def equip(self, item_id):
@@ -199,7 +200,8 @@ class SocialMixin:
         p, d = self.p, self.pd()
         it = self.item(iid)
         if p["realm"] < it["req_realm"]:
-            return None, f"{it['name']} is too potent for you (requires {REALMS[it['req_realm']]})."
+            return None, f"{self.iname(it)} is too potent for you (requires {REALMS[it['req_realm']]})."
+        self._learn_lore(it, 2)                                   # you feel what it does
         pot = it["potency"] * self._fresh(it)                     # dispersed pills are weaker
         ratio = max(0.1, min(3.0, pot / TIER_SCALE[p["realm"]]))
         recent = [x for x in p["recent_pills"] if self.day - x <= 3]
@@ -223,6 +225,7 @@ class SocialMixin:
         else:
             st = it.get("stat", "might")
             self._add_stat_xp(st, rules.stat_need(p["stats"][st]) * 0.6 * ratio); msg = f"your {st} is tempered"
+        msg += self._hidden_effect(it)
         if over:
             self.add_deviation(4)
             msg += " — but taking pills so close together strains your meridians (+4% deviation)"

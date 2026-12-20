@@ -544,7 +544,7 @@ class CombatMixin:
                 self._give(i, 1)
             self._check_quests()
             man = self._manual_drop(n)
-            return (f"The {n['name']} falls. You harvest: " + ", ".join(self.item(i)["name"] for i in got) + "."
+            return (f"The {n['name']} falls. You harvest: " + ", ".join(self.iname(i) for i in got) + "."
                     + (f" It guarded a manual: {man}." if man else "") + (self._claim_cache(n) if n.get("guards_cache") else ""))
         loot = int(rng.uniform(0.5, 1.5) * 40 * 2.4 ** n["realm"])
         p["money"] += loot
@@ -563,7 +563,7 @@ class CombatMixin:
             i = gen.gen_item(self.w, rng, min(8, n["realm"] + 1), kind=kind, rarity=rng.choices(RARITIES, [20, 35, 30, 15] if boss else RARITY_W)[0],
                              category=n["weapon"] if kind == "weapon" else None)
             self._give(i, 1)
-            msg += f" You also take {self.item(i)['name']}."
+            msg += f" You also take {self.iname(i)}."
         man = self._manual_drop(n)
         if man:
             msg += f" Tucked in their robes: {man}."
