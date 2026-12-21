@@ -19,14 +19,26 @@ class SocialMixin:
         if n.get("hidden") and not n.get("revealed"):
             return self._finish(True, f"{n['name']} — {n['cover']}; attitude {state}. Ordinary talk"
                                       + (", yet there is a stillness to them. They might teach if you press (request training)." if n.get("sensed") else ".")
-                                      + " (You voice them.)", kind="talk", npc=n["id"])
-        opts = (["services: " + n["building"]] if n["building"] and not self._locked(n) else []) + ["can ask: rumor/work/lodging/training/audience"]
+                                      + "", kind="talk", npc=n["id"])
+        opts = (["services: " + n["building"]] if n["building"] and not self._locked(n) else []) + ["can be asked for: rumor/work/lodging/training/audience"]
         brief = {"kind": "talk", "npc": n["id"]}
         n["memory"] = n["memory"][-8:]
         mem = (" Remembers: " + n["memory"][-1]) if n["memory"] else ""
         return self._finish(True, f"{n['name']} — {n['role']}, {REALMS[n['realm']]}, {STYLES[n['style']]['name']}; attitude {state}. "
-                                  f"Traits (0-100): righteous {L['righteousness']}, greed {L['greed']}, courage {L['courage']}, pride {L['pride']}, loyalty {L['loyalty']}.{mem} "
-                                  + "; ".join(opts) + ". (You voice them; they cannot give anything themselves.)", **brief)
+                                  f"Demeanour: {self._demeanour(n)}.{mem} " + "; ".join(opts) + ".", **brief)
+
+    @staticmethod
+    def _demeanour(n):
+        L = n["leanings"]
+        words = []
+        for key, hi, lo in (("righteousness", "upright", "unscrupulous"), ("greed", "avaricious", "open-handed"), ("courage", "bold", "timid"),
+                            ("pride", "proud", "humble"), ("loyalty", "loyal", "fickle")):
+            v = L[key]
+            if v >= 65:
+                words.append(hi)
+            elif v <= 32:
+                words.append(lo)
+        return ", ".join(words) or "unremarkable"
 
     def _locked(self, n):
         return (not n["is_alive"]) or n["is_hostile"] or n["has_blacklisted_player"] or self.attitude(n) < -60

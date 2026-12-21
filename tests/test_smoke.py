@@ -242,7 +242,7 @@ def test_cli_dispatch_and_mcp_tools(tmp_path, monkeypatch):
         rc = await call("recap")
         assert "Quests" in rc and "HP" in rc
         assert "explore" in await call("do", {"cmd": "help"})
-        assert "Unknown" in await call("do", {"cmd": "xyzzy"})
+        assert "No such action" in await call("do", {"cmd": "xyzzy"})
         m.G().s["combat"] = {"enemy": next(iter(m.G().w["npcs"])), "round": 0, "lethal": True, "e_qi": 0}
         assert "fight" in (await call("do", {"cmd": "shop"})).lower()
         m.G().s["combat"] = None
@@ -1479,7 +1479,7 @@ def test_paid_rumour_can_be_a_lead_and_intro_is_a_scene():
 def test_one_shot_cli_persists_state(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("MURIM_HOME", str(tmp_path))
     from murim import play
-    assert play.main(["rules"]) == 0 and "narrate a murim" in capsys.readouterr().out
+    assert play.main(["rules"]) == 0 and "storyteller of a murim" in capsys.readouterr().out
     assert play.main(["do", "look"]) == 1 and "No game" in capsys.readouterr().out
     assert play.main(["new", "Han"]) == 0 and "OPENING SCENE" in capsys.readouterr().out
     assert play.main(["do", "train", "might", "5"]) == 0
@@ -1832,3 +1832,130 @@ def test_asking_about_gear_and_herbs_and_cli_command():
     assert res and "[seller's word]" in res["text"]
     res = commands.dispatch(g, f"ask {owner['id']} rumor")
     assert res and "[seller's word]" not in res["text"]
+
+
+# ---------------------------------------------------------------- item cards, voice, and fixes from the field test
+def test_card_for_unidentified_pill_shows_only_what_you_know():
+    g = _walk_game(60)
+    i = _pill(g, "restore_qi", tier=2)
+    it = g.item(i)
+    c = g.inspect(i)["text"]
+    assert "unidentified" in c and "Looks:" in c and it["name"] not in c and "refills" not in c and "restores" not in c
+    assert "Freshness:" in c and "Worth" in c
+    g._learn_lore(it, 1)
+    assert "A hint:" in g.inspect(i)["text"]
+    g._learn_lore(it, 2)
+    c = g.inspect(i)["text"]
+    assert it["name"] in c and "Function: restores about" in c and "qi" in c and "days until it disperses" in c
+
+
+def test_card_function_numbers_match_what_the_pill_really_does():
+    import re
+    for effect, field, grab in (("heal_hp", "hp", r"about (\d+) health"), ("restore_qi", "qi", r"about (\d+) qi")):
+        g = _walk_game(61)
+        g.p["stats"]["fortitude"] = 20
+        g.p["inner_qi"] = 5.0
+        i = _pill(g, effect, tier=1)
+        g._learn_lore(g.item(i), 2)
+        g._lore_entry(g.item(i))["hidden"] = None
+        d = g.pd()
+        g.p[field] = 1
+        want = min(int(re.search(grab, g.inspect(i)["text"]).group(1)), d["max_hp" if field == "hp" else "max_qi"] - 1)
+        g.use(i)
+        assert g.p[field] - 1 == want, (effect, g.p[field] - 1, want)
+    g = _walk_game(62)
+    i = _pill(g, "boost_meter", tier=1)
+    g._learn_lore(g.item(i), 2)
+    g._lore_entry(g.item(i))["hidden"] = None
+    g.p["meter"] = 0.0
+    want = float(re.search(r"about (\d+)% to your cultivation", g.inspect(i)["text"]).group(1))
+    g.use(i)
+    assert abs(g.p["meter"] - want) <= 0.6
+
+
+def test_cards_list_who_can_work_an_item_and_how_smith_tier_matters():
+    from murim import gen
+    g = _walk_game(63)
+    h = _pill(g, kind="herb")
+    g._learn_lore(g.item(h), 2)
+    c = g.inspect(h)["text"]
+    assert "Can be worked by" in c and "alchemist:" in c and "herbalist:" in c and "needs 2 of them" in c and "tier must be at least" in c
+    m = gen.gen_material(g.w, g.rng, "wolf", "hide", 2, "uncommon")
+    g._give(m, 1)
+    c = g.inspect(m)["text"]
+    assert "blacksmith:" in c and "Hide" in c and "poise +" in c and "tier-5 smith" in c
+    core = gen.gen_material(g.w, g.rng, "spirit fox", "core", 3, "rare")
+    g._give(core, 1)
+    assert "alchemist:" in g.inspect(core)["text"] and "blacksmith" not in g.inspect(core)["text"]
+
+
+def test_cards_for_gear_manuals_and_vials():
+    from murim import gen
+    g = _walk_game(64)
+    w = g.p["equipped"]["weapon"]
+    better = gen.gen_item(g.w, g.rng, 2, kind="weapon", rarity="rare", category="Sword")
+    g._give(better, 1)
+    c = g.inspect(better)["text"]
+    assert "Function: Sword weapon, power" in c and "against your" in c and "Condition:" in c and "blacksmith" in c.lower()
+    a = gen.gen_item(g.w, g.rng, 2, kind="armor", rarity="common")
+    g._give(a, 1)
+    assert "Function: armour, poise +" in g.inspect(a)["text"]
+    man = gen.gen_item(g.w, g.rng, 1, kind="manual", rarity="common")
+    g._give(man, 1)
+    assert "Function: teaches" in g.inspect(man)["text"]
+    v = gen.gen_item(g.w, g.rng, 2, kind="container", rarity="common")
+    g._give(v, 1)
+    assert "holds" in g.inspect(v)["text"] and "never disperse" in g.inspect(v)["text"]
+    assert not g.inspect("itm_nope")["ok"]
+    # a sealed pill says so
+    p = _pill(g, "heal_hp")
+    g.store(p)
+    assert "sealed in a vial" in g.inspect(p)["text"]
+
+
+def test_herbalist_can_brew_herbs_and_the_quote_names_no_wrong_craftsman():
+    from murim import gen
+    g = _walk_game(65)
+    g.p["money"] = 10 ** 6
+    loc = g.loc()
+    gen.gen_location_detail(g.w, g.rng, loc["id"], g.day, force=("herbalist", "blacksmith"))
+    h = _pill(g, kind="herb")
+    g._learn_lore(g.item(h), 2)
+    r = g.show_quote(h)
+    herbalists = [g.npc(i)["name"] for i in g.loc()["residents"] if g.npc(i)["role"] == "herbalist"]
+    assert r["ok"] and "→ craft" in r["text"] and any(f"[{n}," in r["text"] for n in herbalists)
+    m = gen.gen_material(g.w, g.rng, "wolf", "core", 1, "common")
+    g._give(m, 1)
+    r2 = g.show_quote(m)
+    assert "has no use for that" not in r2["text"]
+
+
+def test_talk_describes_demeanour_without_numbers_or_meta():
+    g = _walk_game(66)
+    n = next(g.npc(i) for i in g.loc()["residents"] if g.npc(i)["type"] != "beast" and not g.npc(i).get("hidden"))
+    t = g.talk(n["id"])["text"]
+    assert "Demeanour:" in t and "Traits" not in t and "You voice" not in t
+    assert not any(ch.isdigit() for ch in t.split("Demeanour:")[1].split(".")[0])
+
+
+def test_multiword_names_inventory_purse_and_no_such_action_voice():
+    from murim import commands
+    g = _walk_game(67)
+    n = next(g.npc(i) for i in g.loc()["residents"] if g.npc(i)["type"] != "beast" and " " in g.npc(i)["name"] and not g.npc(i).get("hidden"))
+    r = commands.dispatch(g, f"ask {n['name']} rumor")
+    assert r and "nobody like that" not in r["text"].lower() and "can ask for" not in r["text"]
+    r = commands.dispatch(g, "ask " + n["name"].split()[0] + " work")
+    assert r and "nobody like that" not in r["text"].lower()
+    assert "Purse:" in g.inventory()["text"]
+    g.p["inventory"] = {}
+    assert g.inventory()["text"].startswith("Pack empty. Purse:")
+    bad = commands.dispatch(g, "xyzzy")
+    assert not bad["ok"] if "ok" in bad else True
+    assert "engine" not in bad["text"].lower() and "no time passed" in bad["text"]
+
+
+def test_narrator_rules_keep_it_in_the_world():
+    from murim.prompt import INSTRUCTIONS
+    low = INSTRUCTIONS.lower()
+    assert "stay inside the world" in low and "never mention the engine" in low and "in-world reason" in low
+    assert "never invent items, prices, quests" in low and "never do arithmetic" in low

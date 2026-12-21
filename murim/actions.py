@@ -34,11 +34,12 @@ class ActionsMixin:
     def inventory(self):
         p = self.p
         if not p["inventory"]:
-            return self._finish(True, "Pack empty.", kind="inventory")
+            return self._finish(True, f"Pack empty. Purse: {rules.money_str(p['money'])}", kind="inventory")
         rows = []
         for iid, n in p["inventory"].items():
             it = self.item(iid)
             rows.append(f"{iid} {self.iname(it)} x{n} ({self._stat_line(it)}){' [E]' if iid in p['equipped'].values() else ''}")
+        rows.append(f"Purse: {rules.money_str(p['money'])}")
         return self._finish(True, "\n".join(rows), kind="inventory")
 
     def recap(self):

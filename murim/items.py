@@ -113,13 +113,7 @@ class ItemsMixin:
         return s
 
     def inspect(self, item_id):
-        iid = str(item_id).strip()
-        if iid not in self.p["inventory"]:
-            shop = next((e for sh in self._shops_here().values() for e in sh["stock"] if e["item"] == iid), None)
-            if not shop:
-                return self._fail("You don't see that.")
-        it = self.item(iid)
-        return self._finish(True, f"{self.iname(it)}: {self._stat_line(it, full=True)}.", kind="inspect")
+        return self.item_card(item_id)
 
     # ------------------------------------------------------------ containers
     def _vial_free(self, cid):

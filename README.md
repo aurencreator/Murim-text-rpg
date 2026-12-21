@@ -126,3 +126,9 @@ A character does not magically know what a pill or herb does.
   - **lie**: he sells it as something else. Greedy, less righteous sellers lie more (about 5% base, up to 40%). A seller's story for a given item is fixed, so asking again never rerolls it.
 - Everything comes tagged `[seller's word]`, so the chatbot can't tell a lie from the truth. Your Insight (+Spirit) is rolled against his guile and may add "something in his patter rings false" (a good eye catches lies; an honest man is doubted about 8% of the time).
 - You remember what you were told ("X said it was ...") until you learn the truth. Then the seller is judged: a lie costs −15 affinity with him, honesty +2.
+
+## Item cards, voice and field-test fixes (v0.9)
+
+- `inspect <id>` (or an item on a shop shelf) now prints the item's **card**: kind, tier, rarity, what it does *to you at your realm* (e.g. "restores about 24 health"), needs, condition or freshness with days left, who can work it and what it becomes (with ranges for a tier-T smith and a tier-T+3 smith), worth and weight. Unidentified pills and herbs show only their look, a hint and anything a seller claimed.
+- **Narrator voice:** the instructions now forbid talk of the engine, game, commands or item ids; failures must get in-world reasons; no arithmetic or estimated dates/money (call `status`/`inv`). `talk` describes NPCs in words ("upright, avaricious"), not trait numbers. An unknown action replies "No such action ... nothing happened" instead of "Unknown command".
+- **Fixes from the field test:** herbalists can brew herbs (they could not before); a quote no longer blames the blacksmith for a herb; `ask Lee Horyeo rumor` handles full names; `inv` shows the purse.

@@ -9,7 +9,7 @@ SMITH = {"hide": [("armor", None)], "bone": [("weapon", "Mace"), ("weapon", "Bla
 ALCH = {"gall": [("medicine", "heal_hp"), ("medicine", "cure_deviation")],
         "core": [("medicine", "restore_qi"), ("medicine", "boost_meter"), ("medicine", "stat_xp")],
         "herb": [("medicine", "heal_hp"), ("medicine", "restore_qi")]}
-TRADES = {"blacksmith": SMITH, "alchemist": ALCH}
+TRADES = {"blacksmith": SMITH, "alchemist": ALCH, "herbalist": {"herb": ALCH["herb"]}}
 NEED = {"herb": 2}
 
 
@@ -127,7 +127,8 @@ class CraftMixin:
             need = f" · needs {o['need']} (you have {have})" if o["need"] > 1 else ""
             lines.append(f"{k}) {o['label']} · {rules.money_str(o['price'])} · {o['days']}d{need}  [{n['name']}, craft tier {self._craft_tier(n)}]")
         if not lines:
-            return self._finish(True, f"Nothing can be done with {it['name']} here. " + " ".join(notes), kind="quote")
+            notes = [x for x in notes if "has no use for that" not in x]
+            return self._finish(True, f"No craftsman here can make anything of {self.iname(it)}. " + " ".join(notes), kind="quote")
         return self._finish(True, f"{it['name']} ({self._stat_line(it)}):\n" + "\n".join(lines) + "\n→ craft " + iid + " <number>", kind="quote")
 
     def craft(self, item_id, choice=1):

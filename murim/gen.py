@@ -49,10 +49,14 @@ def gen_technique(w, rng, tier, rarity=None, *, ttype=None, element="any", weapo
          "cost_mult": round(max(0.5, pm * rng.uniform(0.75, 1.1)), 2), "effect": effect, "forbidden": bool(forbidden),
          "align": "demonic" if forbidden else rng.choices(["orthodox", "unorthodox"], [70, 30])[0],
          "learn_days": int(rng.uniform(8, 14) * tier * (1 + 0.25 * RARITIES.index(rarity))), "origin_sect": origin_sect,
-         "description": f"A {rarity} {ttype} art" + (f" of {elem}" if elem else "") + (", forbidden" if forbidden else "") + "."}
+         "description": f"{_a(rarity).capitalize()} {ttype} art" + (f" of {elem}" if elem else "") + (", forbidden" if forbidden else "") + "."}
     require_valid("technique", t)
     w.setdefault("techniques", {})[t["id"]] = t
     return t["id"]
+
+
+def _a(word):
+    return ("an " if word[0] in "aeiou" else "a ") + word
 
 
 def gen_item(w, rng, tier, kind=None, rarity=None, for_realm=None, category=None, effect=None, forbidden=False, origin_sect=None, ttype=None, element="any"):
@@ -67,14 +71,14 @@ def gen_item(w, rng, tier, kind=None, rarity=None, for_realm=None, category=None
         cat = category or rng.choice(WEAPONS)
         it.update(category=cat, power=round(rules.weapon_power(tier, rarity), 1), req_stats=dict(WEAPON_REQ[cat]),
                   weight=WEAPON_WEIGHT[cat] + 0.3 * tier, name=f"{pre} {rng.choice(WEAPON_BASE[cat])}{epi}",
-                  description=f"A {rarity} {cat.lower()} of {pre.lower()} make.")
+                  description=f"{_a(rarity).capitalize()} {cat.lower()} of {pre.lower()} make.")
     elif kind == "armor":
         it.update(poise_bonus=round(rules.armor_power(tier, rarity), 1), weight=3 + tier * 1.2,
                   name=f"{pre} {rng.choice(ARMOR_NAMES)}{epi}", description=f"{rarity.title()} protective gear, {pre.lower()} grade.")
     elif kind == "medicine":
         eff = effect or rng.choice(MED_EFFECTS)
         it.update(effect=eff, potency=round(TIER_SCALE[tier - 1] * RARITY_MULT[rarity], 2), req_realm=max(0, tier - 2),
-                  name=f"{pre} {MED_NAMES[eff]}{epi}", description=f"A {rarity} pill. Effect: {eff.replace('_', ' ')}.")
+                  name=f"{pre} {MED_NAMES[eff]}{epi}", description=f"{_a(rarity).capitalize()} pill.")
         if eff == "stat_xp":
             it["stat"] = rng.choice(STATS)
     elif kind == "breakthrough":
@@ -89,7 +93,7 @@ def gen_item(w, rng, tier, kind=None, rarity=None, for_realm=None, category=None
         tid = gen_technique(w, rng, tier, rarity, forbidden=forbidden, origin_sect=origin_sect, ttype=ttype, element=element)
         t = w["techniques"][tid]
         it.update(technique=tid, req_realm=tier - 1, weight=0.4, name=f"Manual: {t['name']}",
-                  description=f"A {rarity} manual of the {t['name']}" + (" — a forbidden art" if forbidden else "") + ".")
+                  description=f"{_a(rarity).capitalize()} manual of the {t['name']}" + (" — a forbidden art" if forbidden else "") + ".")
     elif kind == "container":
         it.update(req_realm=0, weight=0.4, cap=2 + tier + (1 if rarity in ("rare", "legendary") else 0),
                   name=f"{pre} Jade Vial{epi}", description="A sealed jade vial. Pills kept inside never disperse.")
@@ -120,7 +124,7 @@ def gen_material(w, rng, species, part, tier, rarity=None):
     epi = (" " + rng.choice(EPITHETS)) if rarity in ("rare", "legendary") else ""
     it = {"id": new_id(w, "itm"), "kind": "material", "tier": tier, "rarity": rarity, "part": part, "species": species,
           "req_realm": 0, "req_stats": {}, "weight": PART_WEIGHT[part], "name": f"{species.title()} {PART_NAME[part]}{epi}",
-          "description": f"A {rarity} {part} taken from a {species}. A craftsman may know what to make of it."}
+          "description": f"{_a(rarity).capitalize()} {part} taken from a {species}. A craftsman may know what to make of it."}
     it["value"] = int(rules.item_value("material", tier, rarity) * PART_VALUE[part])
     finish_item(it)
     require_valid("item", it)

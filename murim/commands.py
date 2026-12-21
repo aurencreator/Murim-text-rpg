@@ -7,7 +7,7 @@ move: explore <n|ne|e|se|s|sw|w|nw>, travel <place>, continue (resume a paused j
 grow: meditate [days] [hard|extreme], train <might|fortitude|poise|haste|spirit|will> [days] [hard|extreme], practice <Fists|Sword|Blade|Dagger|Mace|Fire|Water|Ice|Lightning|Void> [days], labor [days], rest [days], wait [days], breakthrough
 social: talk <npc>, ask <npc> <rumor|work|lodging|training|audience> [bribe_copper], ask <shopkeeper> about <item_id> [bribe] (they may tell the truth, refuse, or lie), assess <npc>, rumor, board, accept <qid>, quests, turnin <qid>, join, leave
 trade: shop, buy <item_id> [n], sell <item_id> [n], equip <id>, unequip <weapon|armor>, use <id>, heal|pulse|calm, bounty, pray, study, arena
-craft: show <id> (smith/alchemist quote what a beast part, herb or worn gear can become: stats, price), craft <id> [n], repair <id>, inspect <id>, identify <id> (study an unknown pill or herb: your hidden Insight decides if you learn a hint, its use, or a secret), appraise <id> (pay an alchemist/herbalist to name it), store <pill> [vial], take <pill>. Gear breaks at 0 durability; herbs rot; pills disperse unless in a vial. Stats only grow while the realm's stat pool has room: a 'limit' reply means meditate to the next layer or break through.
+craft: show <id> (smith/alchemist quote what a beast part, herb or worn gear can become: stats, price), craft <id> [n], repair <id>, inspect <id> (the item's full card), identify <id> (study an unknown pill or herb: your hidden Insight decides if you learn a hint, its use, or a secret), appraise <id> (pay an alchemist/herbalist to name it), store <pill> [vial], take <pill>. Gear breaks at 0 durability; herbs rot; pills disperse unless in a vial. Stats only grow while the realm's stat pool has room: a 'limit' reply means meditate to the next layer or break through.
 arts: techniques [id], slot|unslot <id>, learn <manual_id>, teach <npc> [n] (teacher's price list / learn #n), fuse <a> <b>, practice <art id>; in a fight 't [art id]' (default: first slotted active art). Arts match your affinity: x1.25 and cheaper if affine, x0.8 if not. Weapon arts need that weapon; movement/body arts are passive when slotted.
 fight: attack|ambush|duel <npc>, raid [npc] (sweep a hostile band in one step if you are strong enough; bands have synergy, kill the leader first); in a fight: a=attack t=technique d=defend f=flee, use <id>; add 'infuse' (qi-coat weapon, 3 rounds) and/or 'dodge' (duck: success=counter-crit, fail=enemy crit+you're stunned) e.g. 'a infuse dodge'"""
 
@@ -49,6 +49,18 @@ def dispatch(g, line):
         if c in ("status", "st"):
             return g.status()
         return {"ok": False, "text": "You are in a fight! a=attack t=technique d=defend f=flee (add: infuse, dodge), use <id>", "brief": {}, "died": False}
+    def ask_cmd():
+        if not a:
+            return g.request("", "")
+        who, rest = a[0], a[1:]
+        for k in range(len(a), 0, -1):                       # the longest leading run of words that names someone here
+            if g._find_npc(" ".join(a[:k])):
+                who, rest = " ".join(a[:k]), a[k:]
+                break
+        if rest and rest[0].lower() == "about":
+            return g.shop_ask(who, rest[1] if len(rest) > 1 else "", int(rest[2]) if len(rest) > 2 and rest[2].isdigit() else 0)
+        return g.request(who, rest[0] if rest else "", int(rest[1]) if len(rest) > 1 and rest[1].isdigit() else 0)
+
     table = {
         "status": lambda: g.status(), "st": lambda: g.status(), "look": lambda: g.look(), "l": lambda: g.look(),
         "map": lambda: g.map(), "m": lambda: g.map(), "inv": lambda: g.inventory(), "i": lambda: g.inventory(),
@@ -57,7 +69,7 @@ def dispatch(g, line):
         "train": lambda: g.train(arg(0, ""), num(1, 10), inten()), "meditate": lambda: g.meditate(num(0, 10), inten()),
         "practice": lambda: g.practice(arg(0, ""), num(1, 10)), "labor": lambda: g.labor(num(0, 5)),
         "breakthrough": lambda: g.breakthrough(), "talk": lambda: g.talk(name()),
-        "ask": lambda: (g.shop_ask(a[0], arg(2, ""), num(3, 0)) if len(a) > 1 and a[1].lower() == "about" else g.request(a[0], arg(1, ""), num(2, 0))) if a else g.request("", ""),
+        "ask": lambda: ask_cmd(),
         "assess": lambda: g.assess(name()), "rumor": lambda: g.rumor(), "board": lambda: g.board(),
         "accept": lambda: g.quest_accept(arg(0, "")), "quests": lambda: g.quest_log(), "turnin": lambda: g.quest_turn_in(arg(0, "")),
         "join": lambda: g.join_sect(), "leave": lambda: g.leave_sect(), "shop": lambda: g.shop(),
@@ -78,4 +90,4 @@ def dispatch(g, line):
     }
     if c in table:
         return table[c]()
-    return {"ok": False, "text": f"Unknown command '{c}'. Type help.", "brief": {}, "died": False}
+    return {"ok": False, "text": f"No such action ('{c}'): nothing happened and no time passed. Stay in the story: give an in-world reason and offer other options.", "brief": {}, "died": False}
