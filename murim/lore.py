@@ -40,6 +40,8 @@ HIDDEN_PILL = [("calming", 30, "it also soothes the qi (a little deviation fades
 HIDDEN_HERB = [("potent_brew", 100, "brewed into a pill, it makes the pill about 15% stronger")]
 HIDDEN_P = 0.35
 RARITY_LORE = {"common": 0, "uncommon": 3, "rare": 6, "legendary": 10}
+HERB_LIES = ["a healing herb: chewed, it knits wounds", "a rare tonic herb: it restores your qi", "a longevity herb: it adds years to your life"]
+LIE_EFFECTS = ["heal_hp", "extend_lifespan", "boost_meter", "restore_qi"]       # the stories sellers like to tell
 RETRY_DAYS = 10
 APPRAISE_COPPER = 40
 
@@ -82,7 +84,20 @@ class LoreMixin:
         if key is None:
             return
         lore = self.p.setdefault("lore", {})
-        lore[key] = max(lore.get(key, 0), level)
+        before = lore.get(key, 0)
+        lore[key] = max(before, level)
+        claim = self.p.setdefault("claims", {}).get(key)
+        if claim and before < 2 <= lore[key]:                    # the truth is out: was the seller honest?
+            seller = self.npc(claim["npc"])
+            real = it["effect"] if it["kind"] == "medicine" else "herb"
+            del self.p["claims"][key]
+            if seller:
+                if claim["effect"] != real:
+                    seller["affinity"] = max(-100, seller["affinity"] - 15)
+                    self._note(f"✖ Now you know: {seller['name']} lied to you about it.")
+                else:
+                    seller["affinity"] = min(100, seller["affinity"] + 2)
+                    self._note(f"{seller['name']} had told you the truth about it.")
 
     def iname(self, it):
         """The name the character can honestly use for an item."""
@@ -101,14 +116,14 @@ class LoreMixin:
     def _unknown_line(self, it):
         lvl = self._lore_level(it)
         key = "herb" if it["kind"] == "herb" else it["effect"]
-        s = "unidentified"
+        parts = []
         if lvl >= 1:
-            s += f"; {HINTS[key]}"
-        if it["kind"] == "herb":
-            s += f", fresh {self._fresh(it) * 100:.0f}%"
-        else:
-            s += f", potency {self._fresh(it) * 100:.0f}%"
-        return s
+            parts.append(HINTS[key])
+        c = self.p.setdefault("claims", {}).get(self._lore_key(it))
+        if c and self.npc(c["npc"]):
+            parts.append(f"{self.npc(c['npc'])['name']} said it was {c['text']}")
+        parts.append(f"fresh {self._fresh(it) * 100:.0f}%" if it["kind"] == "herb" else f"potency {self._fresh(it) * 100:.0f}%")
+        return "; ".join(parts)
 
     def _hidden_tag(self, it):
         return f"; secret: {self._hidden_text(it)}" if self._lore_level(it) >= 3 and self._lore_entry(it)["hidden"] else ""
@@ -212,3 +227,89 @@ class LoreMixin:
             t = "a bitter toxin burns through you"
         self._learn_lore(it, 3)
         return f" Something else lurks in it: {t}."
+
+    # ------------------------------------------------------------ shopkeepers: ask about stock
+    def _lie_chance(self, n):
+        lv = n["leanings"]
+        return max(0.02, min(0.6, 0.05 + 0.35 * lv["greed"] / 100 - 0.15 * lv["righteousness"] / 100))
+
+    def _pitch(self, n, it):
+        """What this seller will say about this kind of thing: fixed once, so asking again can't reroll a lie into the truth."""
+        key = self._lore_key(it)
+        pid = f"{n['id']}:{key}"
+        book = self.w.setdefault("pitches", {})
+        if pid not in book:
+            r = random.Random(f"{self.s.get('seed', 0)}:pitch:{pid}")
+            real = it["effect"] if it["kind"] == "medicine" else "herb"
+            lie = r.random() < self._lie_chance(n)
+            if not lie:
+                claim = real
+            elif it["kind"] == "herb":
+                claim = "herb_lie"
+            else:
+                claim = r.choice([e for e in LIE_EFFECTS if e != real] or ["heal_hp"])
+            book[pid] = {"lie": lie, "claim": claim, "text_i": r.randrange(len(HERB_LIES)), "tells_hidden": r.random() < 0.5}
+        return book[pid]
+
+    def shop_ask(self, target, item_id, bribe=0):
+        p = self.p
+        n = self._find_npc(target)
+        if not n:
+            return self._fail("There is nobody like that here.")
+        sh = next((s for s in self._shops_here().values() if s["owner"] == n["id"]), None)
+        if not sh:
+            return self._fail(f"{n['name']} doesn't run a shop.")
+        iid = str(item_id).strip()
+        e = next((x for x in sh["stock"] if x["item"] == iid and x["qty"] > 0), None)
+        if not e:
+            return self._fail(f"{n['name']} has nothing like that on the shelf.")
+        it = self.item(iid)
+        if self._locked(n):
+            return self._fail(f"{n['name']} wants nothing to do with you.")
+        if self._lore_key(it) is None:
+            return self._finish(True, f"[seller's word] {n['name']}: \"{it['description']}\"", kind="shop_ask", item=iid)
+        if self._lore_level(it) >= 2:
+            key = "herb" if it["kind"] == "herb" else it["effect"]
+            return self._finish(True, f"You already know this one: {GENERAL[key]}.", kind="shop_ask", item=iid)
+        from .social import GOOD
+        price = int(e["price"] * GOOD.get(rules.attitude_state(self.attitude(n)), 1.0))
+        if p["money"] < price:
+            return self._finish(False, f"{n['name']} glances at your purse and waves you off: \"Come back when you can pay, and I'll tell you more.\"", kind="shop_ask", granted=False)
+        bribe = max(0, min(int(bribe), p["money"]))
+        att = self.attitude(n) + min(40, 10 * bribe / (50 * TIERS[max(1, self.loc()["tier"])]["mult"] * 1.8 ** p["realm"]) * n["leanings"]["greed"] / 50)
+        p["money"] -= bribe
+        if att < -20:
+            return self._finish(False, f"{n['name']} looks you over and shrugs: \"Buy it or don't. I don't owe a stranger like you an explanation.\"", kind="shop_ask", granted=False)
+        pitch = self._pitch(n, it)
+        key = self._lore_key(it)
+        real = it["effect"] if it["kind"] == "medicine" else "herb"
+        if pitch["claim"] == "herb_lie":
+            said = HERB_LIES[pitch["text_i"]]
+        else:
+            said = GENERAL[pitch["claim"]]
+        text = f"[seller's word] {n['name']}: \"That's {said}.\""
+        if not pitch["lie"] and pitch["tells_hidden"] and self._lore_entry(it)["hidden"]:
+            text += f" He lowers his voice: \"Between us, {self._hidden_text(it)}.\""
+        # can you read him? A good eye catches a lie; now and then it also doubts an honest man.
+        today = pitch.setdefault("read", {})
+        if today.get("day") != self.day:
+            guile = 7 + 0.1 * n["leanings"]["greed"] + 2.5 * n["realm"]
+            roll = self.rng.uniform(0, 6)
+            skill = self._lore_skill() - 0.5 * sum(1 for v in p.get("lore", {}).values() if v >= 2) + roll
+            noticed = skill >= guile + 3 if pitch["lie"] else self.rng.random() < 0.08
+            today.update(day=self.day, noticed=noticed)
+            self.rolls.append(f"Reading the seller: Insight {p['insight']} + Spirit×0.3 + d6 {roll:.1f} = {skill:.1f} vs his guile {guile:.1f}+3 (only a lie can be caught; an honest man is doubted 8% of the time) → {'uneasy' if noticed else 'nothing'}")
+        if today.get("noticed"):
+            text += " Something in his patter rings false."
+        p.setdefault("claims", {})[key] = {"npc": n["id"], "effect": pitch["claim"] if pitch["claim"] != "herb_lie" else "herb_lie", "text": said.split(":")[0]}
+        return self._finish(True, text, kind="shop_ask", item=iid)
+
+    def _shop_desc(self, it):
+        """A short description for a shop listing."""
+        if it["kind"] in ("medicine", "herb"):
+            if self._lore_level(it) >= 2:
+                return " — " + GENERAL["herb" if it["kind"] == "herb" else it["effect"]]
+            return ""
+        if it["kind"] in ("manual", "container"):
+            return " — " + it["description"]
+        return ""

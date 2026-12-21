@@ -5,7 +5,7 @@ HELP_SHORT = """Commands (one per `do` call):
 look, status, map, inv, recap, rolls [on|off]
 move: explore <n|ne|e|se|s|sw|w|nw>, travel <place>, continue (resume a paused journey), search (wilds), leads (treasure rumours)
 grow: meditate [days] [hard|extreme], train <might|fortitude|poise|haste|spirit|will> [days] [hard|extreme], practice <Fists|Sword|Blade|Dagger|Mace|Fire|Water|Ice|Lightning|Void> [days], labor [days], rest [days], wait [days], breakthrough
-social: talk <npc>, ask <npc> <rumor|work|lodging|training|audience> [bribe_copper], assess <npc>, rumor, board, accept <qid>, quests, turnin <qid>, join, leave
+social: talk <npc>, ask <npc> <rumor|work|lodging|training|audience> [bribe_copper], ask <shopkeeper> about <item_id> [bribe] (they may tell the truth, refuse, or lie), assess <npc>, rumor, board, accept <qid>, quests, turnin <qid>, join, leave
 trade: shop, buy <item_id> [n], sell <item_id> [n], equip <id>, unequip <weapon|armor>, use <id>, heal|pulse|calm, bounty, pray, study, arena
 craft: show <id> (smith/alchemist quote what a beast part, herb or worn gear can become: stats, price), craft <id> [n], repair <id>, inspect <id>, identify <id> (study an unknown pill or herb: your hidden Insight decides if you learn a hint, its use, or a secret), appraise <id> (pay an alchemist/herbalist to name it), store <pill> [vial], take <pill>. Gear breaks at 0 durability; herbs rot; pills disperse unless in a vial. Stats only grow while the realm's stat pool has room: a 'limit' reply means meditate to the next layer or break through.
 arts: techniques [id], slot|unslot <id>, learn <manual_id>, teach <npc> [n] (teacher's price list / learn #n), fuse <a> <b>, practice <art id>; in a fight 't [art id]' (default: first slotted active art). Arts match your affinity: x1.25 and cheaper if affine, x0.8 if not. Weapon arts need that weapon; movement/body arts are passive when slotted.
@@ -57,7 +57,7 @@ def dispatch(g, line):
         "train": lambda: g.train(arg(0, ""), num(1, 10), inten()), "meditate": lambda: g.meditate(num(0, 10), inten()),
         "practice": lambda: g.practice(arg(0, ""), num(1, 10)), "labor": lambda: g.labor(num(0, 5)),
         "breakthrough": lambda: g.breakthrough(), "talk": lambda: g.talk(name()),
-        "ask": lambda: g.request(a[0], arg(1, ""), num(2, 0)) if a else g.request("", ""),
+        "ask": lambda: (g.shop_ask(a[0], arg(2, ""), num(3, 0)) if len(a) > 1 and a[1].lower() == "about" else g.request(a[0], arg(1, ""), num(2, 0))) if a else g.request("", ""),
         "assess": lambda: g.assess(name()), "rumor": lambda: g.rumor(), "board": lambda: g.board(),
         "accept": lambda: g.quest_accept(arg(0, "")), "quests": lambda: g.quest_log(), "turnin": lambda: g.quest_turn_in(arg(0, "")),
         "join": lambda: g.join_sect(), "leave": lambda: g.leave_sect(), "shop": lambda: g.shop(),

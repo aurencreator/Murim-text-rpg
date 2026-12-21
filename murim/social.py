@@ -130,7 +130,7 @@ class SocialMixin:
                     continue
                 it = self.item(e["item"])
                 need = f" (needs realm {it['req_realm']})" if it["req_realm"] > self.p["realm"] else ""
-                out.append(f"{e['item']} {it['name']} ({self._stat_line(it, known=True)}) {rules.money_str(int(e['price'] * mult))} x{e['qty']}{need}")
+                out.append(f"{e['item']} {self.iname(it)} ({self._stat_line(it)}){self._shop_desc(it)} {rules.money_str(int(e['price'] * mult))} x{e['qty']}{need}")
         return self._finish(True, "\n".join(out), kind="shop")
 
     def buy(self, item_id, qty=1):
@@ -151,8 +151,7 @@ class SocialMixin:
                     self.p["money"] -= price
                     e["qty"] -= qty
                     self._give(item_id, qty, fresh=True)
-                    self._learn_lore(it, 2)                       # the seller tells you what it is
-                    return self._finish(True, f"You buy {qty}x {it['name']} for {rules.money_str(price)}.", kind="buy", item=item_id)
+                    return self._finish(True, f"You buy {qty}x {self.iname(it)} for {rules.money_str(price)}.", kind="buy", item=item_id)
         return self._fail("Nobody here sells that.")
 
     def sell(self, item_id, qty=1):

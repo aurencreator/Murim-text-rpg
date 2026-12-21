@@ -112,7 +112,17 @@ A character does not magically know what a pill or herb does.
 
 - **Unidentified items** show only an appearance, e.g. "an unidentified jade-green pill (smoky)". Each kind of thing has one look per world.
 - **`identify <id>`** (1 day): rolls the hidden Insight stat (+0.3 Spirit, +0.5 per kind already known) against the item's difficulty (6 + tier×2.2 + rarity 0/3/6/10). Outcomes: nothing; a **hint**; the **general use**; or, with a big margin, a **hidden use** if it has one. A failed study can't be retried on the same kind for 10 days.
-- **Sure ways:** `appraise <id>` at an alchemist, herbalist or healer (paid); buying from a shop; or using the item (you feel what it does, and a hidden effect, such as a toxin, shows itself).
+- **Sure ways:** `appraise <id>` at an alchemist, herbalist or healer (paid), or using the item (you feel what it does, and a hidden effect, such as a toxin, shows itself). Buying does not identify anything.
 - Knowledge is permanent and per kind. You start knowing mending pills.
 - Unknown herbs/pills can't be taken to a craftsman (`show`/`craft`) until identified. Some herbs secretly make pills 15% stronger; some pills have a secret extra (calming, vigor, marrow) or a toxin.
 - `rolls on` shows the identify roll.
+
+## Shopkeepers (v0.8)
+
+- Shop listings show what you can see: the look of unidentified pills and herbs (not their names), plus a short description for things you know, manuals and vials.
+- `ask <shopkeeper> about <item_id> [bribe]` makes the seller pitch the item. He may:
+  - **refuse** if he dislikes you (attitude Wary or worse; a bribe can change that) or if you can't afford the item;
+  - **tell the truth**, sometimes adding the item's secret;
+  - **lie**: he sells it as something else. Greedy, less righteous sellers lie more (about 5% base, up to 40%). A seller's story for a given item is fixed, so asking again never rerolls it.
+- Everything comes tagged `[seller's word]`, so the chatbot can't tell a lie from the truth. Your Insight (+Spirit) is rolled against his guile and may add "something in his patter rings false" (a good eye catches lies; an honest man is doubted about 8% of the time).
+- You remember what you were told ("X said it was ...") until you learn the truth. Then the seller is judged: a lie costs −15 affinity with him, honesty +2.

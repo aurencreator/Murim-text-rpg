@@ -95,7 +95,7 @@ def bot_turn(g, rng):
         i = rng.choice(inv)
         choices += [lambda: g.equip(i), lambda: g.use(i), lambda: g.sell(i, 1), lambda: g.show_quote(i), lambda: g.craft(i, rng.choice([1, 2])),
                     lambda: g.repair(i), lambda: g.store(i), lambda: g.take(i), lambda: g.inspect(i),
-                    lambda: g.identify(i), lambda: g.appraise(i)]
+                    lambda: g.identify(i), lambda: g.appraise(i), lambda: g.shop_ask(rng.choice(here)["id"] if here else "", i)]
     shops = g.w["shops"].get(p["loc"], {})
     for sh in shops.values():
         if sh["stock"]:
@@ -1607,15 +1607,13 @@ def test_shop_purchase_and_appraisal_identify_for_sure():
     r = g.appraise(i)
     assert r["ok"] and g._lore_level(g.item(i)) == 2 and g.p["money"] < cash and "refills your qi" in r["text"]
     assert not g.appraise(i)["ok"]                                # already known
-    # buying teaches too
-    g.p["lore"].pop("boost_meter", None)
-    shops = g._shops_here()
-    for sh in shops.values():
+    # buying does NOT teach: you buy blind unless the seller told you (and he may lie)
+    for sh in g._shops_here().values():
         for e in sh["stock"]:
             it = g.item(e["item"])
             if it["kind"] == "medicine" and g._lore_level(it) < 2 and e["qty"] > 0:
                 assert g.buy(e["item"], 1)["ok"]
-                assert g._lore_level(it) >= 2
+                assert g._lore_level(it) < 2
                 return
     raise AssertionError("no unidentified medicine on sale to test with")
 
@@ -1666,12 +1664,171 @@ def test_vial_and_shop_messages_respect_what_you_know():
     r = g.store(i)
     assert r["ok"] and g.item(i)["name"] not in r["text"] and "unidentified" in r["text"]
     assert g.item(i)["name"] not in g.take(i)["text"]
-    # shop stock is described by the seller, so it is shown plainly
-    g.p["loc"] = g.p["loc"]
+    # shop stock shows what you can see: the look, not the name, until you know it
     for sh in g._shops_here().values():
         for e in sh["stock"]:
             it = g.item(e["item"])
             if it["kind"] == "medicine" and g._lore_level(it) < 2:
                 line = next(x for x in g.shop()["text"].splitlines() if x.startswith(e["item"]))
-                assert it["name"] in line and "unidentified" not in line
+                assert it["name"] not in line and "unidentified" in line
                 return
+    raise AssertionError("no unidentified medicine on sale to test with")
+
+
+# ---------------------------------------------------------------- shopkeepers: truth, refusal, lies
+def _stocked_shop(seed=40, effect="restore_qi", hidden=None):
+    """A game standing in a shop that sells one specific unidentified pill; returns (g, owner, item_id, entry)."""
+    from murim import gen
+    g = _walk_game(seed)
+    g.p["money"] = 10 ** 6
+    loc = g.loc()
+    b = next(iter(g._shops_here()), None)
+    if b is None:
+        gen.gen_location_detail(g.w, g.rng, loc["id"], g.day, force=("general_trader",))
+        b = next(iter(g._shops_here()))
+    sh = g._shops_here()[b]
+    i = gen.gen_item(g.w, g.rng, 1, kind="medicine", rarity="common", effect=effect)
+    e = {"item": i, "price": 100, "qty": 2}
+    sh["stock"].append(e)
+    g._lore_entry(g.item(i))["hidden"] = hidden
+    owner = g.npc(sh["owner"])
+    owner["affinity"] = 0
+    return g, owner, i, e
+
+
+def _set_pitch(g, owner, i, lie, claim=None, tells_hidden=True):
+    it = g.item(i)
+    real = it["effect"]
+    g.w.setdefault("pitches", {})[f"{owner['id']}:{g._lore_key(it)}"] = {
+        "lie": lie, "claim": claim or real, "text_i": 0, "tells_hidden": tells_hidden}
+
+
+def test_listing_has_descriptions_and_hides_what_you_dont_know():
+    g, owner, i, e = _stocked_shop(41)
+    line = next(x for x in g.shop()["text"].splitlines() if x.startswith(i))
+    it = g.item(i)
+    assert it["name"] not in line and "unidentified" in line and "restores" not in line and "refills" not in line
+    g._learn_lore(it, 2)
+    line = next(x for x in g.shop()["text"].splitlines() if x.startswith(i))
+    assert it["name"] in line and "refills your qi" in line                # described once you know it
+
+
+def test_honest_seller_tells_the_truth_and_maybe_a_secret():
+    g, owner, i, e = _stocked_shop(42, hidden="vigor")
+    _set_pitch(g, owner, i, lie=False, tells_hidden=True)
+    g.rng.random = lambda: 0.5                                           # no false suspicion
+    r = g.shop_ask(owner["id"], i)
+    assert r["ok"] and "[seller's word]" in r["text"] and "refills your qi" in r["text"] and "stirs a little qi" in r["text"]
+    _set_pitch(g, owner, i, lie=False, tells_hidden=False)
+    assert "stirs a little qi" not in g.shop_ask(owner["id"], i)["text"]
+    # nothing is learned by hearing it: the pill is still unidentified, but you remember what you were told
+    assert g._lore_level(g.item(i)) == 0 and "said it was" in g._stat_line(g.item(i))
+    g.p["inventory"] = {}
+    g._give(i, 1)
+    assert owner["name"] in g.inventory()["text"] and g.item(i)["name"] not in g.inventory()["text"]
+
+
+def test_dislike_and_poverty_make_the_seller_refuse():
+    g, owner, i, e = _stocked_shop(43)
+    owner["affinity"] = -45
+    r = g.shop_ask(owner["id"], i)
+    assert not r["ok"] and "don't owe" in r["text"] and "refills" not in r["text"]
+    owner["affinity"] = 0
+    g.p["money"] = 50
+    r = g.shop_ask(owner["id"], i)
+    assert not r["ok"] and "when you can pay" in r["text"]
+    g.p["money"] = 10 ** 6
+    owner["affinity"] = -45
+    owner["leanings"]["greed"] = 100
+    cash = g.p["money"]
+    r = g.shop_ask(owner["id"], i, 10 ** 5)                                 # a bribe can win a grudging answer
+    assert g.p["money"] < cash
+    assert g.shop_ask(owner["id"], "nope")["ok"] is False and g.shop_ask("nobody", i)["ok"] is False
+
+
+def test_lying_seller_gives_a_false_use_that_looks_like_the_truth():
+    g, owner, i, e = _stocked_shop(44)
+    _set_pitch(g, owner, i, lie=True, claim="extend_lifespan")
+    g.rng.uniform = lambda a, b: 0.0                                     # too clumsy to read him
+    r = g.shop_ask(owner["id"], i)
+    assert "adds years to your life" in r["text"] and "rings false" not in r["text"]
+    assert "lie" not in r["text"].lower() and "swindle" not in r["text"].lower()   # the chatbot is never told
+    assert g._lore_level(g.item(i)) == 0
+    # asking again repeats the same story (no rerolling a lie into the truth)
+    assert "adds years to your life" in g.shop_ask(owner["id"], i)["text"]
+    # the truth comes out when you take it: the seller is caught lying, and likes you less
+    g.p["inventory"] = {}
+    g._give(i, 1)
+    aff = owner["affinity"]
+    r = g.use(i)
+    assert "lied to you" in r["text"] and owner["affinity"] == aff - 15 and g._lore_level(g.item(i)) >= 2
+    assert "claims" in g.p and not g.p["claims"]
+
+
+def test_true_claim_is_confirmed_on_use():
+    g, owner, i, e = _stocked_shop(45)
+    _set_pitch(g, owner, i, lie=False)
+    g.rng.random = lambda: 0.5
+    g.shop_ask(owner["id"], i)
+    g.p["inventory"] = {}
+    g._give(i, 1)
+    aff = owner["affinity"]
+    r = g.use(i)
+    assert "told you the truth" in r["text"] and owner["affinity"] == aff + 2
+
+
+def test_a_sharp_eye_catches_lies_and_doubt_is_not_proof():
+    g, owner, i, e = _stocked_shop(46)
+    g.p["insight"] = 20
+    g.rng.uniform = lambda a, b: 6.0
+    _set_pitch(g, owner, i, lie=True, claim="heal_hp")
+    assert "rings false" in g.shop_ask(owner["id"], i)["text"]
+    # a dull eye is fooled
+    g2, o2, i2, e2 = _stocked_shop(47)
+    g2.p["insight"] = 1
+    g2.rng.uniform = lambda a, b: 0.0
+    _set_pitch(g2, o2, i2, lie=True, claim="heal_hp")
+    assert "rings false" not in g2.shop_ask(o2["id"], i2)["text"]
+    # an honest seller is doubted only now and then
+    g3, o3, i3, e3 = _stocked_shop(48)
+    _set_pitch(g3, o3, i3, lie=False)
+    g3.rng.uniform = lambda a, b: 0.0
+    g3.rng.random = lambda: 0.99
+    assert "rings false" not in g3.shop_ask(o3["id"], i3)["text"]
+
+
+def test_greedy_sellers_lie_more_than_righteous_ones():
+    g, owner, i, e = _stocked_shop(49)
+    owner["leanings"].update(greed=95, righteousness=10)
+    hi = g._lie_chance(owner)
+    owner["leanings"].update(greed=5, righteousness=95)
+    lo = g._lie_chance(owner)
+    assert hi > 0.3 > lo and 0.02 <= lo and hi <= 0.6
+    # across many sellers the pitches are mixed, and fixed per seller and kind
+    liars = 0
+    for s in range(60):
+        g, owner, i, e = _stocked_shop(200 + s)
+        owner["leanings"].update(greed=70, righteousness=55)
+        p1 = g._pitch(owner, g.item(i))
+        assert g._pitch(owner, g.item(i)) is p1
+        liars += p1["lie"]
+    assert 3 < liars < 35
+
+
+def test_asking_about_gear_and_herbs_and_cli_command():
+    from murim import gen, commands
+    g, owner, i, e = _stocked_shop(50)
+    h = gen.gen_item(g.w, g.rng, 1, kind="herb")
+    sh = next(s for s in g._shops_here().values() if s["owner"] == owner["id"])
+    sh["stock"].append({"item": h, "price": 30, "qty": 1})
+    _set_pitch(g, owner, h, lie=True, claim="herb_lie")
+    g.rng.uniform = lambda a, b: 0.0
+    r = g.shop_ask(owner["id"], h)
+    assert "That's a" in r["text"] and any(x in r["text"] for x in ("knits wounds", "restores your qi", "adds years"))
+    w = gen.gen_item(g.w, g.rng, 1, kind="weapon", rarity="common", category="Sword")
+    sh["stock"].append({"item": w, "price": 50, "qty": 1})
+    assert "[seller's word]" in g.shop_ask(owner["id"], w)["text"]
+    res = commands.dispatch(g, f"ask {owner['id']} about {i}")
+    assert res and "[seller's word]" in res["text"]
+    res = commands.dispatch(g, f"ask {owner['id']} rumor")
+    assert res and "[seller's word]" not in res["text"]
