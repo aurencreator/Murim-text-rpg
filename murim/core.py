@@ -88,7 +88,8 @@ class Core:
             key = ("⚠", "☠", "✦", "✔", "✖", "BREAKTHROUGH", "MAJOR")
             keep = ([x for x in notes if any(k in x for k in key)] + [x for x in notes if not any(k in x for k in key)])[:4]
             notes = [x for x in notes if x in keep] + [f"(+{len(notes) - 4} more minor events)"]
-        extra = "\n".join(notes)
+        offer = self._forge_note() if (not self.dead and self.s.get("player")) else ""
+        extra = "\n".join(notes + ([offer] if offer else []))
         rolls, self.rolls = self.rolls, []
         if rolls:
             self.s["last_rolls"] = rolls                       # always remembered, shown only on request
@@ -389,6 +390,7 @@ class Core:
         fresh=True (shop purchases) clones the item so the shop's definition is never touched."""
         inv, it = self.p["inventory"], self.item(iid)
         gear, perish = it["kind"] in ("weapon", "armor"), bool(it.get("shelf"))
+        tid = iid
         if gear:
             for k in range(n):
                 tid = iid if (k == 0 and iid not in inv and not fresh) else self._clone(iid)
@@ -399,6 +401,8 @@ class Core:
             inv[tid] = inv.get(tid, 0) + n
         else:
             inv[iid] = inv.get(iid, 0) + n
+        if it["rarity"] in ("rare", "legendary") or it["kind"] == "manual":
+            self._queue_forge(tid)
 
     def _remove_item(self, iid, n=1):
         inv = self.p["inventory"]

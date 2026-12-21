@@ -6,7 +6,8 @@ look, status, map, inv, recap, rolls [on|off]
 move: explore <n|ne|e|se|s|sw|w|nw>, travel <place>, continue (resume a paused journey), search (wilds), leads (treasure rumours)
 grow: meditate [days] [hard|extreme], train <might|fortitude|poise|haste|spirit|will> [days] [hard|extreme], practice <Fists|Sword|Blade|Dagger|Mace|Fire|Water|Ice|Lightning|Void> [days], labor [days], rest [days], wait [days], breakthrough
 social: talk <npc>, ask <npc> <rumor|work|lodging|training|audience> [bribe_copper], ask <shopkeeper> about <item_id> [bribe] (they may tell the truth, refuse, or lie), assess <npc>, rumor, board, accept <qid>, quests, turnin <qid>, join, leave
-trade: shop, buy <item_id> [n], sell <item_id> [n], equip <id>, unequip <weapon|armor>, use <id>, heal|pulse|calm, bounty, pray, study, arena
+dm: forge <id> <json> (write a card the engine offered you in a [forge] line)
+trade: shop, buy <item_id> [n], sell <item_id> [n], haggle <item_id> <copper> (bargain over the one on the shelf, or one in your pack to sell; 3 offers a day; cheats ask more and bid less), equip <id>, unequip <weapon|armor>, use <id>, heal|pulse|calm, bounty, pray, study, arena
 craft: show <id> (smith/alchemist quote what a beast part, herb or worn gear can become: stats, price), craft <id> [n], repair <id>, inspect <id> (the item's full card), identify <id> (study an unknown pill or herb: your hidden Insight decides if you learn a hint, its use, or a secret), appraise <id> (pay an alchemist/herbalist to name it), store <pill> [vial], take <pill>. Gear breaks at 0 durability; herbs rot; pills disperse unless in a vial. Stats only grow while the realm's stat pool has room: a 'limit' reply means meditate to the next layer or break through.
 arts: techniques [id], slot|unslot <id>, learn <manual_id>, teach <npc> [n] (teacher's price list / learn #n), fuse <a> <b>, practice <art id>; in a fight 't [art id]' (default: first slotted active art). Arts match your affinity: x1.25 and cheaper if affine, x0.8 if not. Weapon arts need that weapon; movement/body arts are passive when slotted.
 fight: attack|ambush|duel <npc>, raid [npc] (sweep a hostile band in one step if you are strong enough; bands have synergy, kill the leader first); in a fight: a=attack t=technique d=defend f=flee, use <id>; add 'infuse' (qi-coat weapon, 3 rounds) and/or 'dodge' (duck: success=counter-crit, fail=enemy crit+you're stunned) e.g. 'a infuse dodge'"""
@@ -85,7 +86,7 @@ def dispatch(g, line):
         "teach": lambda: g.teach(name(), num(len(a) - 1, None) if a and a[-1].isdigit() else None), "fuse": lambda: g.fuse(arg(0, ""), arg(1, "")),
         "recap": lambda: g.recap(),
         "show": lambda: g.show_quote(arg(0, "")), "craft": lambda: g.craft(arg(0, ""), num(1, 1)), "repair": lambda: g.repair(arg(0, "")),
-        "inspect": lambda: g.inspect(arg(0, "")), "identify": lambda: g.identify(arg(0, "")), "appraise": lambda: g.appraise(arg(0, "")), "store": lambda: g.store(arg(0, ""), arg(1)), "take": lambda: g.take(arg(0, "")),
+        "inspect": lambda: g.inspect(arg(0, "")), "forge": lambda: g.forge(arg(0, ""), line.strip().split(None, 2)[2] if len(line.strip().split(None, 2)) > 2 else ""), "haggle": lambda: g.haggle(arg(0, ""), arg(1, "")), "identify": lambda: g.identify(arg(0, "")), "appraise": lambda: g.appraise(arg(0, "")), "store": lambda: g.store(arg(0, ""), arg(1)), "take": lambda: g.take(arg(0, "")),
         "rolls": lambda: g.set_show_rolls(a[0] == "on") if a and a[0] in ("on", "off") else g.last_rolls(),
     }
     if c in table:

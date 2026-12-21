@@ -77,7 +77,7 @@ class ActionsMixin:
             band = {k: v for k, v in band.items() if len(v) >= 2 or True}
             banded = [n for v in band.values() for n in v]
             foes = [n for n in foes if n not in quiet and n not in banded]
-            out = f"{loc['name']} ({loc['kind']}, danger {loc['danger']}/10)" + ("".join(f"\nFoe: {n['name']} ({n['role']}) — {self._threat_tag(n)}" for n in foes))
+            out = f"{loc['name']} ({loc['kind']}, danger {loc['danger']}/10)" + (f"\n{loc['description']}" if loc.get("description") else "") + ("".join(f"\nFoe: {n['name']} ({n['role']}) — {self._threat_tag(n)}" for n in foes))
             for gid, mem in band.items():
                 g = self.w["groups"][gid]
                 fm = g.get("formation")
@@ -93,7 +93,7 @@ class ActionsMixin:
         def tag(n):
             st = rules.attitude_state(self.attitude(n))
             return f"{n['name']} ({n['building'] or self._role_shown(n)}){'' if st == 'Neutral' else ' [' + st + ']'}{' [something is off]' if n.get('sensed') and not n.get('revealed') else ''}"
-        out = f"{loc['name']} ({TIERS[T]['name']}, {loc['allegiance']}) — {', '.join(loc['buildings'])}\n{len(people)} people: " + ", ".join(tag(n) for n in shown)
+        out = f"{loc['name']} ({TIERS[T]['name']}, {loc['allegiance']}) — {', '.join(loc['buildings'])}" + (f"\n{loc['description']}" if loc.get("description") else "") + f"\n{len(people)} people: " + ", ".join(tag(n) for n in shown)
         out += "".join(f"\nHostile nearby: {n['name']} ({n['role']})" for n in temp)
         vis = [self.npc(i) for v in loc.get("visitors", []) for i in v["ids"][:1]]
         out += "".join(f"\nVisiting: {n['name']} ({n['title']})" for n in vis if n and n["is_alive"])
@@ -323,6 +323,7 @@ class ActionsMixin:
                 if o["kind"] == "visit" and o["target"] == lid and q["state"] == "accepted":
                     o["done"] = True
         self._check_quests()
+        self._queue_forge(lid)
         notes = [f"You arrive at {loc['name']} ({TIERS[loc['tier']]['name'] if loc['tier'] else loc['kind']})."]
         if loc["tier"] == 0 and loc.get("cache"):
             g = next((self.npc(i) for i in loc["residents"] if self.npc(i) and self.npc(i)["is_alive"]), None)

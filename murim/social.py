@@ -24,8 +24,9 @@ class SocialMixin:
         brief = {"kind": "talk", "npc": n["id"]}
         n["memory"] = n["memory"][-8:]
         mem = (" Remembers: " + n["memory"][-1]) if n["memory"] else ""
+        self._queue_forge(n["id"])
         return self._finish(True, f"{n['name']} — {n['role']}, {REALMS[n['realm']]}, {STYLES[n['style']]['name']}; attitude {state}. "
-                                  f"Demeanour: {self._demeanour(n)}.{mem} " + "; ".join(opts) + ".", **brief)
+                                  f"Demeanour: {self._demeanour(n)}.{(' Looks: ' + n['blurb'] + '.') if n.get('blurb') else ''}{mem} " + "; ".join(opts) + ".", **brief)
 
     @staticmethod
     def _demeanour(n):
@@ -135,14 +136,13 @@ class SocialMixin:
             if self._locked(owner):
                 out.append(f"[{b}] closed — {owner['name']} wants nothing to do with you.")
                 continue
-            mult = GOOD.get(rules.attitude_state(self.attitude(owner)), 1.0)
             out.append(f"[{b}] {owner['name']}:")
             for e in sh["stock"]:
                 if e["qty"] <= 0:
                     continue
                 it = self.item(e["item"])
                 need = f" (needs realm {it['req_realm']})" if it["req_realm"] > self.p["realm"] else ""
-                out.append(f"{e['item']} {self.iname(it)} ({self._stat_line(it)}){self._shop_desc(it)} {rules.money_str(int(e['price'] * mult))} x{e['qty']}{need}")
+                out.append(f"{e['item']} {self.iname(it)} ({self._stat_line(it)}){self._shop_desc(it)} {rules.money_str(self._current_ask(owner, it, e))} x{e['qty']}{need}")
         return self._finish(True, "\n".join(out), kind="shop")
 
     def buy(self, item_id, qty=1):
@@ -154,8 +154,8 @@ class SocialMixin:
                     if self._locked(owner):
                         return self._fail("The shop is shut to you.")
                     qty = min(qty, e["qty"])
-                    price = int(e["price"] * GOOD.get(rules.attitude_state(self.attitude(owner)), 1.0)) * qty
                     it = self.item(item_id)
+                    price = self._current_ask(owner, it, e) * qty
                     if self.p["money"] < price:
                         return self._fail(f"Too expensive: {rules.money_str(price)}.")
                     if self.weight() + it["weight"] * qty > self.pd()["carry"]:
@@ -179,8 +179,8 @@ class SocialMixin:
         qty = max(1, min(int(qty), p["inventory"][item_id]))
         if it["kind"] == "container" and any(self.item(i).get("stored_in") == item_id for i in p["inventory"]):
             return self._fail("Take the pills out of that vial first.")
-        scale = self._dur_pct(it) * 0.6 + 0.4 if it.get("max_dur") else self._fresh(it)
-        gain = int(it["value"] * 0.4 * scale) * qty
+        owner = self._open_owner()
+        gain = self._current_bid(owner, it) * qty
         self._remove_item(item_id, qty)
         p["money"] += gain
         return self._finish(True, f"You sell {qty}x {self.iname(it)} for {rules.money_str(gain)}.", kind="sell")

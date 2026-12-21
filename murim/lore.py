@@ -241,7 +241,7 @@ class LoreMixin:
         if pid not in book:
             r = random.Random(f"{self.s.get('seed', 0)}:pitch:{pid}")
             real = it["effect"] if it["kind"] == "medicine" else "herb"
-            lie = r.random() < self._lie_chance(n)
+            lie = self._swindler(n) and r.random() < 0.6
             if not lie:
                 claim = real
             elif it["kind"] == "herb":

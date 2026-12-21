@@ -1,4 +1,5 @@
 """Smoke + invariant tests. Run: python -m pytest -q   (from the project root)"""
+import json
 import random
 import sys
 import tempfile
@@ -20,6 +21,7 @@ def check_invariants(g):
     assert 0 <= p["realm"] < len(REALMS) and 0 <= p["layer"] <= 3
     assert p["money"] >= 0, "negative money"
     d = g.pd()
+    assert p["money"] >= 0, p["money"]
     assert 0 <= p["hp"] <= d["max_hp"], (p["hp"], d["max_hp"])
     assert 0 <= p["qi"] <= d["max_qi"]
     for iid, n in p["inventory"].items():
@@ -48,9 +50,10 @@ def check_invariants(g):
 def leaked_names(g, text):
     """Real names of pills/herbs the character cannot identify yet that appear in an output."""
     bad = []
+    known = {g.item(i)["name"] for i in g.p["inventory"] if g._lore_level(g.item(i)) >= 2}   # a known variant may share the name
     for iid in g.p["inventory"]:
         it = g.item(iid)
-        if it["kind"] in ("medicine", "herb") and g._lore_level(it) < 2 and it["name"] in text:
+        if it["kind"] in ("medicine", "herb") and g._lore_level(it) < 2 and it["name"] in text and it["name"] not in known:
             bad.append(it["name"])
     return bad
 
@@ -95,12 +98,21 @@ def bot_turn(g, rng):
         i = rng.choice(inv)
         choices += [lambda: g.equip(i), lambda: g.use(i), lambda: g.sell(i, 1), lambda: g.show_quote(i), lambda: g.craft(i, rng.choice([1, 2])),
                     lambda: g.repair(i), lambda: g.store(i), lambda: g.take(i), lambda: g.inspect(i),
-                    lambda: g.identify(i), lambda: g.appraise(i), lambda: g.shop_ask(rng.choice(here)["id"] if here else "", i)]
+                    lambda: g.identify(i), lambda: g.appraise(i), lambda: g.shop_ask(rng.choice(here)["id"] if here else "", i),
+                    lambda: g.haggle(i, rng.randint(1, 400))]
     shops = g.w["shops"].get(p["loc"], {})
     for sh in shops.values():
         if sh["stock"]:
             e = rng.choice(sh["stock"])
             choices.append(lambda e=e: g.buy(e["item"], 1))
+            choices.append(lambda e=e: g.haggle(e["item"], rng.randint(1, 600)))
+    pend = [x for x in g.s.get("forge", {}).get("offered", []) if (g._forge_entity(x)[1] or {}).get("forged") is None]
+    if pend and rng.random() < 0.6:
+        x = rng.choice(pend)
+        fields = g._forge_fields(x)[2]
+        word = "".join(rng.choice("abcdefghijklmnop") for _ in range(8)).title()
+        body = {"name": f"The {word} {rng.choice(['Fang', 'Hall', 'Ford', 'Elder'])}", "description": "A weathered thing with a story.", "blurb": "Quiet and watchful."}
+        choices.append(lambda x=x, fields=fields, body=body: g.forge(x, json.dumps({k: v for k, v in body.items() if k in fields})))
     for q in g.s["quests"].values():
         if q["state"] == "offered" and rng.random() < 0.3:
             choices.append(lambda q=q: g.quest_accept(q["id"]))
@@ -1841,7 +1853,7 @@ def test_card_for_unidentified_pill_shows_only_what_you_know():
     it = g.item(i)
     c = g.inspect(i)["text"]
     assert "unidentified" in c and "Looks:" in c and it["name"] not in c and "refills" not in c and "restores" not in c
-    assert "Freshness:" in c and "Worth" in c
+    assert "Freshness:" in c and "can't judge its worth" in c
     g._learn_lore(it, 1)
     assert "A hint:" in g.inspect(i)["text"]
     g._learn_lore(it, 2)
@@ -1959,3 +1971,285 @@ def test_narrator_rules_keep_it_in_the_world():
     low = INSTRUCTIONS.lower()
     assert "stay inside the world" in low and "never mention the engine" in low and "in-world reason" in low
     assert "never invent items, prices, quests" in low and "never do arithmetic" in low
+
+
+# ---------------------------------------------------------------- price ranges, haggling, swindlers
+def _trader(seed, swindler, greed=50, effect="heal_hp"):
+    g, owner, i, e = _stocked_shop(seed, effect=effect)
+    owner["swindler"] = swindler
+    owner["leanings"]["greed"] = greed
+    owner["affinity"] = 0
+    owner["realm"] = 0
+    g._learn_lore(g.item(i), 2)
+    g.rng.uniform = lambda a, b: 0.0
+    return g, owner, i, e
+
+
+def test_honest_quotes_stay_inside_the_range_and_swindlers_go_outside():
+    for s in range(20):
+        g, owner, i, e = _trader(300 + s, False, greed=s * 5)
+        it = g.item(i)
+        lo, hi = g._retail_range(it, e)
+        assert lo < hi and lo <= g._ask0(owner, it, e) <= hi
+        wl, wh = g._wholesale_range(it)
+        assert wl <= g._bid0(owner, it) <= wh
+        owner["swindler"] = True
+        assert g._ask0(owner, it, e) > hi and g._bid0(owner, it) < wl
+    # rarer things have wider ranges
+    g, owner, i, e = _trader(330, False)
+    common = g.item(i)
+    from murim import gen
+    leg = g.item(gen.gen_item(g.w, g.rng, 1, kind="medicine", rarity="legendary", effect="heal_hp"))
+    cw = g._wholesale_range(common); lw = g._wholesale_range(leg)
+    assert (lw[1] - lw[0]) / (lw[0] + lw[1]) > (cw[1] - cw[0]) / (cw[0] + cw[1])
+
+
+def test_shop_lists_the_ask_and_buy_pays_it():
+    g, owner, i, e = _trader(331, False)
+    it = g.item(i)
+    ask = g._current_ask(owner, it, e)
+    line = next(x for x in g.shop()["text"].splitlines() if x.startswith(i))
+    assert rules_money(ask) in line
+    cash = g.p["money"]
+    assert g.buy(i, 1)["ok"] and cash - g.p["money"] == ask
+
+
+def rules_money(c):
+    from murim import rules
+    return rules.money_str(c)
+
+
+def test_haggling_for_a_lower_price_and_losing_patience():
+    g, owner, i, e = _trader(332, False)
+    it = g.item(i)
+    ask = g._current_ask(owner, it, e)
+    lo, hi = g._retail_range(it, e)
+    # a fair offer is accepted, and you pay what you offered, not the ask
+    cash = g.p["money"]
+    r = g.haggle(i, ask - 1 if ask - 1 >= lo + (hi - lo) * 0.2 else ask)
+    assert r["ok"] and g.p["money"] <= cash and e["qty"] == 1
+    # a lowball is refused with a counter that comes down, then his patience runs out
+    g2, o2, i2, e2 = _trader(333, False)
+    it2 = g2.item(i2)
+    a0 = g2._current_ask(o2, it2, e2)
+    lo2, hi2 = g2._retail_range(it2, e2)
+    low = max(1, int(lo2 * 0.7))
+    r1 = g2.haggle(i2, low)
+    assert not r1["ok"] and "not a copper less" in r1["text"]
+    q1 = g2._current_ask(o2, it2, e2)
+    assert q1 < a0 and q1 > low
+    g2.haggle(i2, low)
+    g2.haggle(i2, low)
+    r4 = g2.haggle(i2, low)
+    assert "done haggling" in r4["text"]
+    g2.day  # tomorrow he is willing again
+    g2.wait(1)
+    assert "done haggling" not in g2.haggle(i2, low)["text"]
+
+
+def test_an_insulting_offer_costs_patience_and_goodwill():
+    g, owner, i, e = _trader(334, False)
+    aff = owner["affinity"]
+    r = g.haggle(i, 1)
+    assert not r["ok"] and "scoffs" in r["text"] and owner["affinity"] == aff - 2
+    assert g.haggle(i, 1)["ok"] is False
+    assert "done haggling" in g.haggle(i, 1)["text"]
+
+
+def test_swindlers_ask_too_much_but_a_sharp_haggler_gets_them_down_to_the_range():
+    g, owner, i, e = _trader(335, True, greed=60)
+    it = g.item(i)
+    lo, hi = g._retail_range(it, e)
+    ask = g._current_ask(owner, it, e)
+    assert ask > hi
+    # a dull haggler cannot get him below the upper part of the range
+    g.p["insight"] = 1
+    g.rng.uniform = lambda a, b: 0.0
+    assert not g.haggle(i, int(lo + 0.6 * (hi - lo)))["ok"]
+    # a sharp one can pull him into the range, but never to the bottom of it
+    g2, o2, i2, e2 = _trader(336, True, greed=60)
+    g2.p["insight"] = 20
+    g2.rng.uniform = lambda a, b: 6.0
+    it2 = g2.item(i2)
+    lo2, hi2 = g2._retail_range(it2, e2)
+    assert g2.haggle(i2, hi2)["ok"]
+    g3, o3, i3, e3 = _trader(337, True, greed=60)
+    g3.p["insight"] = 20
+    g3.rng.uniform = lambda a, b: 6.0
+    lo3, hi3 = g3._retail_range(g3.item(i3), e3)
+    assert not g3.haggle(i3, lo3)["ok"]
+
+
+def test_selling_mirrors_buying():
+    g, owner, i, e = _trader(338, False)
+    from murim import gen
+    sw = gen.gen_item(g.w, g.rng, 1, kind="medicine", rarity="common", effect="heal_hp")
+    g._give(sw, 1)
+    it = g.item(sw)
+    wl, wh = g._wholesale_range(it)
+    bid = g._current_bid(owner, it)
+    assert wl <= bid <= wh
+    cash = g.p["money"]
+    assert g.sell(sw, 1)["ok"] and g.p["money"] - cash == bid
+    sw2 = gen.gen_item(g.w, g.rng, 1, kind="medicine", rarity="common", effect="heal_hp")
+    g._give(sw2, 1)
+    it2 = g.item(sw2)
+    bid2 = g._current_bid(owner, it2)
+    r = g.haggle(sw2, wh * 3)                                         # a greedy ask is turned down...
+    assert not r["ok"] and "most I'll pay" in r["text"]
+    assert g._current_bid(owner, it2) >= bid2
+    r = g.haggle(sw2, bid2)                                           # ...asking no more than his bid is simply accepted
+    assert r["ok"] and sw2 not in g.p["inventory"]
+    # a swindler lowballs your goods
+    owner["swindler"] = True
+    sw3 = gen.gen_item(g.w, g.rng, 1, kind="medicine", rarity="common", effect="heal_hp")
+    g._give(sw3, 1)
+    assert g._bid0(owner, g.item(sw3)) < g._wholesale_range(g.item(sw3))[0]
+
+
+def test_cards_show_going_price_asking_price_and_hide_it_for_unknowns():
+    g, owner, i, e = _trader(339, False)
+    c = g.inspect(i)["text"]
+    assert "Going price:" in c and "to buy here" in c and "if you sell" in c and "Asking:" in c
+    g.p["lore"].pop("heal_hp", None)
+    g.p["lore"].pop(g._lore_key(g.item(i)), None)
+    assert "can't judge" in g.inspect(i)["text"]
+
+
+def test_only_swindlers_lie_about_goods_and_haggle_rolls_are_explained():
+    liars = honest_lies = 0
+    for s in range(80):
+        g, owner, i, e = _stocked_shop(400 + s)
+        owner["leanings"].update(greed=70, righteousness=40)
+        sw = g._swindler(owner)
+        pitch = g._pitch(owner, g.item(i))
+        if not sw:
+            assert not pitch["lie"]
+        liars += pitch["lie"]
+    assert 2 < liars < 45
+    g, owner, i, e = _trader(340, False)
+    g.haggle(i, 1)
+    g.s["show_rolls"] = True
+    g.haggle(i, 2)
+    assert "Haggle:" in g.s["last_rolls"][-1] or any("Haggle:" in x for x in g.s["last_rolls"])
+
+
+# ---------------------------------------------------------------- the forge (chatbot as DM)
+def _offer(g, eid=None):
+    """Make the engine surface its offers (as the end of any reply would) and return the note."""
+    return g._forge_note()
+
+
+def test_offers_appear_once_at_new_things_and_are_capped():
+    from murim import gen
+    g = _walk_game(70)
+    f = g.s.setdefault("forge", {"queue": [], "offered": []})
+    f["queue"].clear(); f["offered"].clear()
+    gear = [gen.gen_item(g.w, g.rng, 2, kind="weapon", rarity="rare", category="Sword") for _ in range(5)]
+    for i in gear:
+        g._give(i, 1)
+    assert len(f["queue"]) == 5
+    note = g.look()["text"]
+    assert note.count("itm_") == 3 and "[forge, optional, once each:" in note
+    assert "(rare weapon: name, description)" in note
+    assert len(g.s["forge"]["queue"]) == 2                            # the rest wait their turn
+    assert "[forge" in g.look()["text"]                                # the next two come on the following replies
+    g.s["forge"]["queue"].clear()
+    # a common potion is never offered, a manual is
+    c = gen.gen_item(g.w, g.rng, 1, kind="medicine", rarity="common", effect="heal_hp")
+    g._give(c, 1)
+    assert c not in g.s["forge"]["queue"]
+    man = gen.gen_item(g.w, g.rng, 1, kind="manual", rarity="common")
+    g._give(man, 1)
+    assert man in g.s["forge"]["queue"]
+    # arriving and talking queue the place and the person; beasts are never offered
+    loc = next(l for l in g.w["locations"].values() if l["id"] != g.p["loc"] and l["tier"] >= 1)
+    g._arrive(loc["id"])
+    assert loc["id"] in g.s["forge"]["queue"]
+    npc = next(g.npc(i) for i in g.loc()["residents"] if g.npc(i)["type"] != "beast")
+    g.talk(npc["id"])
+    assert npc["id"] in g.s["forge"]["queue"] or npc["id"] in g.s["forge"]["offered"]
+    beast = gen.gen_beast(g.w, g.rng, "wolf", g.p["loc"], realm=0, layer=0, now_day=g.day)
+    g._queue_forge(beast)
+    assert beast not in g.s["forge"]["queue"]
+
+
+def test_forging_an_item_changes_words_only_and_is_permanent():
+    from murim import gen
+    import copy
+    g = _walk_game(71)
+    i = gen.gen_item(g.w, g.rng, 2, kind="weapon", rarity="rare", category="Sword")
+    g._give(i, 1)
+    g.look()                                                          # surfaces the offer
+    before = copy.deepcopy(g.item(i))
+    r = g.forge(i, '{"name": "Cold River Fang", "description": "A pale blade that hums when rain is near."}')
+    assert r["ok"] and g.item(i)["name"] == "Cold River Fang" and g.item(i)["forged"]
+    after = g.item(i)
+    for k in before:
+        if k not in ("name", "description"):
+            assert after[k] == before[k], k
+    assert not g.forge(i, '{"name": "Other Name"}')["ok"]             # permanent
+    assert "Cold River Fang" in g.inventory()["text"]
+
+
+def test_forge_rejects_bad_writing_and_unoffered_things():
+    from murim import gen
+    g = _walk_game(72)
+    a = gen.gen_item(g.w, g.rng, 2, kind="weapon", rarity="rare", category="Sword")
+    b = gen.gen_item(g.w, g.rng, 2, kind="armor", rarity="rare")
+    g._give(a, 1); g._give(b, 1)
+    assert not g.forge(a, '{"name": "Blade"}')["ok"]                    # never offered
+    g.look()
+    for bad in ('{"name": "Sword 9000"}', '{"name": "x"}', '{"name": "' + "A" * 60 + '"}', '{"description": "Deals 50 damage"}',
+                '{"description": "+20 qi"}', '{"description": "' + "word " * 60 + '"}', '{"power": 99}', 'not json', '[]', '{}'):
+        assert not g.forge(a, bad)["ok"], bad
+    assert g.item(a)["name"] != "Sword 9000" and not g.item(a).get("forged")
+    assert g.forge(a, '{"name": "Silent Crane"}')["ok"]
+    assert not g.forge(b, '{"name": "silent crane"}')["ok"]              # names are unique
+    assert not g.forge("nope", '{"name": "Whatever"}')["ok"]
+
+
+def test_pills_and_herbs_keep_their_names_but_can_be_described():
+    from murim import gen
+    g = _walk_game(73)
+    h = gen.gen_item(g.w, g.rng, 3, kind="medicine", rarity="rare", effect="restore_qi")
+    g._give(h, 1)
+    g.look()
+    assert not g.forge(h, '{"name": "Dragon Tears"}')["ok"]
+    old = g.item(h)["name"]
+    assert g.forge(h, '{"description": "Dark and bitter, wrapped in oiled paper."}')["ok"] and g.item(h)["name"] == old
+    assert g._lore_level(g.item(h)) == 0                                  # writing it teaches the player nothing
+
+
+def test_renaming_a_place_and_a_person_keeps_everything_consistent():
+    from murim import gen, commands
+    g = _walk_game(74)
+    loc = g.loc()
+    g.s.setdefault("forge", {"queue": [], "offered": []})["offered"] += [loc["id"]]
+    old = loc["name"]
+    g.s["quests"]["q1"] = {"id": "q1", "state": "accepted", "objectives": [{"kind": "visit", "target": loc["id"], "done": False, "label": f"Deliver the parcel to {old}"}], "title": f"Parcel to {old}", "deadline_day": g.day + 999}
+    r = g.forge(loc["id"], '{"name": "Whispering Reed Ford", "description": "Mist hangs low over the ford at dawn."}')
+    assert r["ok"] and loc["name"] == "Whispering Reed Ford"
+    assert "Whispering Reed Ford" in g.s["quests"]["q1"]["objectives"][0]["label"] and old not in g.s["quests"]["q1"]["objectives"][0]["label"]
+    assert "Whispering Reed Ford" in g.w["used_names"] and old not in g.w["used_names"]
+    assert "Mist hangs low" in g.look()["text"]
+    # people: name and a one-line look, shown when you talk to them
+    npc = next(g.npc(i) for i in loc["residents"] if g.npc(i)["type"] != "beast" and not g.npc(i).get("hidden"))
+    g.s["forge"]["offered"].append(npc["id"])
+    oldn = npc["name"]
+    res = commands.dispatch(g, f'forge {npc["id"]} {{"name": "Old Mother Haeun", "blurb": "Stooped, sharp-eyed, hands stained green."}}')
+    assert res["ok"] and npc["name"] == "Old Mother Haeun"
+    t = g.talk("Haeun")["text"]
+    assert "Looks: Stooped, sharp-eyed" in t
+    assert g.talk(oldn)["ok"] is False                                   # the old name no longer finds her
+    # travelling by the new name works
+    g.p["loc"] = next(l["id"] for l in g.w["locations"].values() if l["id"] != loc["id"] and l["tier"] >= 1)
+    assert g.travel("Whispering Reed Ford")["ok"]
+
+
+def test_old_saves_without_forge_state_and_instructions_mention_it():
+    from murim.prompt import INSTRUCTIONS
+    g = _walk_game(75)
+    g.s.pop("forge", None)
+    assert isinstance(g.look()["text"], str)
+    assert "forge <id>" in INSTRUCTIONS and "permanent" in INSTRUCTIONS and "owns every number" in INSTRUCTIONS

@@ -132,3 +132,17 @@ A character does not magically know what a pill or herb does.
 - `inspect <id>` (or an item on a shop shelf) now prints the item's **card**: kind, tier, rarity, what it does *to you at your realm* (e.g. "restores about 24 health"), needs, condition or freshness with days left, who can work it and what it becomes (with ranges for a tier-T smith and a tier-T+3 smith), worth and weight. Unidentified pills and herbs show only their look, a hint and anything a seller claimed.
 - **Narrator voice:** the instructions now forbid talk of the engine, game, commands or item ids; failures must get in-world reasons; no arithmetic or estimated dates/money (call `status`/`inv`). `talk` describes NPCs in words ("upright, avaricious"), not trait numbers. An unknown action replies "No such action ... nothing happened" instead of "Unknown command".
 - **Fixes from the field test:** herbalists can brew herbs (they could not before); a quote no longer blames the blacksmith for a herb; `ask Lee Horyeo rumor` handles full names; `inv` shows the purse.
+
+## Haggling and swindlers (v1.0)
+
+- Every item has a fair **price range**, wider for rarer things (common ±10%, uncommon ±15%, rare ±25%, legendary ±40%): a *retail* range for buying from a shop, and a *wholesale* range (40% of it) for selling to one. An identified item's card shows both; unidentified things can't be valued.
+- An honest shopkeeper asks and bids inside the range, leaning by his greed and how he feels about you. A **swindler** (fixed per person; greedy, less righteous ones more often) asks 12-52% above the top of the range and bids 15-55% below the bottom. Only swindlers lie about what goods do.
+- `haggle <id> <copper>` bargains over the item on his shelf (you buy one if he agrees) or one in your pack (you sell it). Each seller has a hidden limit (the lowest he'll sell for, the highest he'll pay); your Insight, Spirit and standing, plus a d6, are rolled against his resolve (6 + greed/10 + 2.5×realm, +3 for a cheat) and move that limit by 3% of the range per point. Honest limits sit near the edge of the range; a swindler's sit in the middle of it, so a sharp haggler pulls him inside the range but never to the bottom.
+- Patience: 3 offers a day per item (an insulting offer costs 2 and a little goodwill). He says what he'd take instead. `buy` and `sell` use the current quote; the shop list shows the current ask.
+
+## The forge: the chatbot as dungeon master (v1.0)
+
+- The engine rolls everything with a number. The chatbot may write the *words*: names and descriptions of places, people and notable items.
+- At new things (arriving somewhere, talking to someone, finding a rare/legendary item or any manual) the engine adds an optional line, at most 3 per reply and once per card: `[forge, optional, once each: loc_0004 (village: name, description) · npc_0012 (herbalist: name, blurb)]`. The chatbot answers with `forge <id> {"name": "...", "description": "..."}`.
+- Checks: letters/spaces/hyphens/apostrophes only in names (2-40, unique); one short line of text with no digits, `+` or `%`; only the listed fields. Gear, manuals and vials can be renamed; pills and herbs keep one name per kind, so they can only be described. Renaming a person or place updates quest texts, rumours and memories.
+- Once written a card is fixed for good. Skipped cards keep their generated names.

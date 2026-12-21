@@ -20,13 +20,15 @@ from .hunt import HuntMixin
 from .story import StoryMixin
 from .lore import LoreMixin
 from .cards import CardMixin
+from .trade import TradeMixin
+from .forge import ForgeMixin
 
 
 def default_save_path():
     return Path(os.environ.get("MURIM_HOME", Path.home() / ".murim")) / "save.json"
 
 
-class Game(CardMixin, LoreMixin, StoryMixin, HuntMixin, TechMixin, GroupMixin, PopulationMixin, CraftMixin, ItemsMixin, SocialMixin, ActionsMixin, CombatMixin, Core):
+class Game(ForgeMixin, TradeMixin, CardMixin, LoreMixin, StoryMixin, HuntMixin, TechMixin, GroupMixin, PopulationMixin, CraftMixin, ItemsMixin, SocialMixin, ActionsMixin, CombatMixin, Core):
     @classmethod
     def new(cls, name="Wanderer", seed=None, path=None, narrator=None):
         seed = seed if seed is not None else random.randrange(1 << 30)

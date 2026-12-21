@@ -79,7 +79,8 @@ class CardMixin:
             if c and self.npc(c["npc"]):
                 rows.append(f"{self.npc(c['npc'])['name']} said it was {c['text']}.")
             rows.append(f"Freshness: {self._fresh(it) * 100:.0f}%" + (" (sealed in a vial)" if it.get("stored_in") else ""))
-            rows.append(f"Worth about {rules.money_str(it['value'])}; weighs {it['weight']:.1f}kg")
+            rows += self._price_lines(it, iid)
+            rows.append(f"Weighs {it['weight']:.1f}kg")
             return self._finish(True, "\n".join(rows), kind="card", item=iid)
         rows.append(it.get("description", ""))
         # function
@@ -127,5 +128,6 @@ class CardMixin:
             rows += ["  " + r for r in recipes]
         elif k in ("weapon", "armor"):
             rows.append("Worked by: a blacksmith (repair).")
-        rows.append(f"Worth {rules.money_str(it['value'])}; weighs {it['weight']:.1f}kg" + (f"; origin: {it['origin']}" if it.get("origin") else ""))
+        rows += self._price_lines(it, iid)
+        rows.append(f"Weighs {it['weight']:.1f}kg" + (f"; origin: {it['origin']}" if it.get("origin") else ""))
         return self._finish(True, "\n".join(r for r in rows if r), kind="card", item=iid)
