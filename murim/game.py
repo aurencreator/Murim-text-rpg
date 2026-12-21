@@ -143,8 +143,11 @@ class Game(ForgeMixin, TradeMixin, CardMixin, LoreMixin, StoryMixin, HuntMixin, 
         keeper = next((n for n in folk if n["building"] == "inn"), None)
         stats = " ".join(f"{k[:3].upper()} {p['stats'][k]}" for k in STATS)
         heard = self._overheard(loc)
-        return (f"[OPENING SCENE: dramatise it. The character wakes and takes stock of their own body, then the village.]\n"
-                f"{p['name']}, sixteen, wakes in {loc['name']} ({TIERS[loc['tier']]['name']}, {loc['allegiance'].lower()} lands), a quiet village far from the great powers. "
+        memories = (f"[memories] Memories of this body flood the character's mind: sixteen years of life in {loc['name']}"
+                    + (f", {keeper['name']}'s face at the inn" if keeper else "") + ", the lanes, the shrine and the faces of the neighbours, and the plain knowledge of what a mending pill is for.")
+        return (f"[OPENING SCENE: dramatise it in this order. The character wakes; memories of this body flood their mind; then they take stock of the body, the pack and the village.]\n"
+                f"{p['name']}, sixteen, wakes in {loc['name']} ({TIERS[loc['tier']]['name']}, {loc['allegiance'].lower()} lands), a quiet village far from the great powers.\n"
+                f"{memories}\n"
                 f"Body: {stats} (every point from here on must be earned), HP {p['hp']}, Qi {p['qi']}. Born with the {con['name']}: {con['desc']} "
                 f"Qi leans toward {' and '.join(p['affinity'])}. Pack: a plain sword, a mending pill, {rules.money_str(p['money'])}. "
                 f"Nearby: {keeper['name'] + ' keeps the inn; ' if keeper else ''}{len(folk)} villagers; buildings: {', '.join(loc['buildings'])}.\n"

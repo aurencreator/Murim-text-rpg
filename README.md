@@ -146,3 +146,5 @@ A character does not magically know what a pill or herb does.
 - At new things (arriving somewhere, talking to someone, finding a rare/legendary item or any manual) the engine adds an optional line, at most 3 per reply and once per card: `[forge, optional, once each: loc_0004 (village: name, description) · npc_0012 (herbalist: name, blurb)]`. The chatbot answers with `forge <id> {"name": "...", "description": "..."}`.
 - Checks: letters/spaces/hyphens/apostrophes only in names (2-40, unique); one short line of text with no digits, `+` or `%`; only the listed fields. Gear, manuals and vials can be renamed; pills and herbs keep one name per kind, so they can only be described. Renaming a person or place updates quest texts, rumours and memories.
 - Once written a card is fixed for good. Skipped cards keep their generated names.
+
+**Opening scene order (v1.0.1):** the character wakes, memories of this body flood their mind (a `[memories]` line: years in the village, the innkeeper's face, what a mending pill is for), then the engine lists the body, pack, village, nearby folk, overheard talk and the great powers.

@@ -2253,3 +2253,13 @@ def test_old_saves_without_forge_state_and_instructions_mention_it():
     g.s.pop("forge", None)
     assert isinstance(g.look()["text"], str)
     assert "forge <id>" in INSTRUCTIONS and "permanent" in INSTRUCTIONS and "owns every number" in INSTRUCTIONS
+
+
+def test_opening_has_the_memories_beat_before_the_starting_information():
+    g = Game.new("Auren", seed=3, path=None) if False else _walk_game(80)
+    t = g.intro()
+    assert t.startswith("[OPENING SCENE") and "in this order" in t
+    i_wake, i_mem, i_body = t.index(", sixteen, wakes in"), t.index("[memories]"), t.index("Body:")
+    assert i_wake < i_mem < i_body
+    assert "flood" in t and "mending pill" in t and g.loc()["name"] in t[i_mem:i_body]
+    assert "Pack:" in t[i_body:] and "Tales name the great powers" in t
