@@ -41,7 +41,7 @@ class TradeMixin:
         return self._range(it, base * (1 if e else self._cond(it)))
 
     def _wholesale_range(self, it):
-        return self._range(it, it["value"] * WHOLESALE * self._cond(it))
+        return self._range(it, it["value"] * WHOLESALE * self._cond(it) * self._fence_mult(it))
 
     # ------------------------------------------------------------ opening quotes and limits
     def _ask0(self, n, it, e):
@@ -130,6 +130,9 @@ class TradeMixin:
             it = self.item(iid)
             if it["kind"] == "package" or iid in p["equipped"].values():
                 return self._fail("You can't sell that (unequip it first).")
+            refusal = self._fence_refusal(n, it)
+            if refusal:
+                return self._finish(False, refusal, kind="haggle", deal=False)
             return self._haggle(n, it, iid, offer, False, None)
         return self._fail("Nobody here has that, and you don't carry it.")
 
@@ -210,4 +213,6 @@ class TradeMixin:
             ask = self._current_ask(self.npc(sh["owner"]), it, e)
             out[0] = f"Going price: {rules.money_str(lo2)}–{rules.money_str(hi2)} to buy here; {rules.money_str(wl)}–{rules.money_str(wh)} if you sell"
             out.append(f"Asking: {rules.money_str(ask)}")
+        if it.get("stolen"):
+            out.append("Stolen goods: honest shopkeepers pay less for it, and one who knows the owner will refuse it.")
         return out

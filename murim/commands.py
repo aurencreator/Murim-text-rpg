@@ -6,6 +6,7 @@ look, status, map, inv, recap, rolls [on|off]
 move: explore <n|ne|e|se|s|sw|w|nw>, travel <place>, continue (resume a paused journey), search (wilds), leads (treasure rumours)
 grow: meditate [days] [hard|extreme], train <might|fortitude|poise|haste|spirit|will> [days] [hard|extreme], practice <Fists|Sword|Blade|Dagger|Mace|Fire|Water|Ice|Lightning|Void> [days], labor [days], rest [days], wait [days], breakthrough
 social: talk <npc>, ask <npc> <rumor|work|lodging|training|audience> [bribe_copper], ask <shopkeeper> about <item_id> [bribe] (they may tell the truth, refuse, or lie), assess <npc>, rumor, board, accept <qid>, quests, turnin <qid>, join, leave
+crime: steal <person> (pickpocket) | steal <item_id> (a shop or caravan shelf) | burgle <building> (at night); if caught: return | bribe <copper> | run | fight
 dm: forge <id> <json> (write a card the engine offered you in a [forge] line)
 trade: shop, buy <item_id> [n], sell <item_id> [n], haggle <item_id> <copper> (bargain over the one on the shelf, or one in your pack to sell; 3 offers a day; cheats ask more and bid less), equip <id>, unequip <weapon|armor>, use <id>, heal|pulse|calm, bounty, pray, study, arena
 craft: show <id> (smith/alchemist quote what a beast part, herb or worn gear can become: stats, price), craft <id> [n], repair <id>, inspect <id> (the item's full card), identify <id> (study an unknown pill or herb: your hidden Insight decides if you learn a hint, its use, or a secret), appraise <id> (pay an alchemist/herbalist to name it), store <pill> [vial], take <pill>. Gear breaks at 0 durability; herbs rot; pills disperse unless in a vial. Stats only grow while the realm's stat pool has room: a 'limit' reply means meditate to the next layer or break through.
@@ -22,6 +23,7 @@ HELP = """[bold]Movement[/] explore <n|ne|e|se|s|sw|w|nw> · travel <place> · c
 [bold]Crafting[/] show <item> · craft <item> [n] · repair <item> · inspect <item> · identify <item> · appraise <item> · store <pill> [vial] · take <pill>
 [bold]Services[/] heal | pulse | calm (healer) · bounty (pay fine) · pray · study · arena [name]
 [bold]Arts[/] techniques [id] · slot|unslot <id> · learn <manual> · teach <npc> [n] · fuse <a> <b> · practice <art id>
+[bold]Crime[/] steal <person> · steal <item_id> (shelf) · burgle <building> · when caught: return · bribe <copper> · run · fight
 [bold]Violence[/] attack <name> · ambush <name> · duel <name> · raid [name] (hostile bands)
 [bold]In a fight[/] a=attack  t=technique  d=defend  f=flee  use <id>
 [bold]Other[/] status · recap · rolls [on|off] (dice details, hidden by default) · help · quit   (autosaves after every action)"""
@@ -36,6 +38,20 @@ def dispatch(g, line):
     num = lambda i, d: int(a[i]) if len(a) > i and a[i].lstrip("-").isdigit() else d
     inten = lambda: next((x for x in a if x in ("hard", "extreme", "normal")), "normal")
     name = lambda start=0: " ".join(x for x in a[start:] if not x.isdigit())
+    if g.s.get("caught"):                                       # someone has hold of you: only these moves
+        if c in ("status", "st"):
+            return g.status()
+        if c in ("look", "l"):
+            return g.look()
+        if c in ("return", "pay", "give"):
+            return g.caught_act("return")
+        if c == "bribe":
+            return g.caught_act("bribe", num(0, 0))
+        if c in ("run", "flee"):
+            return g.caught_act("run")
+        if c in ("fight", "attack"):
+            return g.caught_act("fight")
+        return {"ok": False, "text": "Someone still has hold of you. Nothing else can happen until you decide: return it, bribe <copper>, run or fight.", "brief": {}, "died": False}
     if g.s["combat"]:
         fm = {"a": "attack", "attack": "attack", "t": "technique", "technique": "technique", "d": "defend", "defend": "defend", "f": "flee", "flee": "flee"}
         words = [x.lower() for x in parts]
@@ -85,6 +101,9 @@ def dispatch(g, line):
         "unslot": lambda: g.unslot(arg(0, "")), "learn": lambda: g.learn(arg(0, "")),
         "teach": lambda: g.teach(name(), num(len(a) - 1, None) if a and a[-1].isdigit() else None), "fuse": lambda: g.fuse(arg(0, ""), arg(1, "")),
         "recap": lambda: g.recap(),
+        "steal": lambda: g.steal(" ".join(a)), "burgle": lambda: g.burgle(name()),
+        "return": lambda: g.caught_act("return"), "bribe": lambda: g.caught_act("bribe", num(0, 0)),
+        "run": lambda: g.caught_act("run"), "fight": lambda: g.caught_act("fight"),
         "show": lambda: g.show_quote(arg(0, "")), "craft": lambda: g.craft(arg(0, ""), num(1, 1)), "repair": lambda: g.repair(arg(0, "")),
         "inspect": lambda: g.inspect(arg(0, "")), "forge": lambda: g.forge(arg(0, ""), line.strip().split(None, 2)[2] if len(line.strip().split(None, 2)) > 2 else ""), "haggle": lambda: g.haggle(arg(0, ""), arg(1, "")), "identify": lambda: g.identify(arg(0, "")), "appraise": lambda: g.appraise(arg(0, "")), "store": lambda: g.store(arg(0, ""), arg(1)), "take": lambda: g.take(arg(0, "")),
         "rolls": lambda: g.set_show_rolls(a[0] == "on") if a and a[0] in ("on", "off") else g.last_rolls(),

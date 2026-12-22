@@ -148,3 +148,16 @@ A character does not magically know what a pill or herb does.
 - Once written a card is fixed for good. Skipped cards keep their generated names.
 
 **Opening scene order (v1.0.1):** the character wakes, memories of this body flood their mind (a `[memories]` line: years in the village, the innkeeper's face, what a mending pill is for), then the engine lists the body, pack, village, nearby folk, overheard talk and the great powers.
+
+
+## Stealing and crime (v1.1)
+Commands: `steal <person>` (pickpocket), `steal <item_id>` (an item on a shop or caravan shelf), `burgle <building>` (a night job: shops, the inn, the shrine, the magistrate's office, sect halls). The engine alone decides the outcome; the chatbot only narrates.
+
+- **The contest:** your Haste + Will×0.5 + Insight×0.2 against the sharpest eyes that could see you (the victim, caravan guards, sometimes a street guard, two bystanders), times the lock (rarer, heavier goods are harder), a small crowd factor, and the district's heat. At night only the sleeping owner (×0.4) and patrolling guards count. Result: clean (ratio ≥ 1.2), narrow (≥ 0.95, a watcher gets suspicious), caught (≥ 0.75), or caught badly (the watch is called).
+- **Caught:** someone has hold of your wrist and nothing else can happen until you choose `return` (give it back and pay a fine), `bribe <copper>` (odds depend on their greed and righteousness; guards cost double and the coin is lost if it fails), `run` (Haste/Will contest; failing lands you in the watch's hands: goods taken, fine, a beating, a bounty) or `fight` (a crime, and a real combat).
+- **Found later:** a clean theft is discovered 0–4 days on. The victim may point at you (more likely if someone saw you, or after a shelf theft); if you are in town you are stopped on the spot, otherwise a bounty waits. Bounties draw bounty hunters through the existing visitor system.
+- **Heat:** each district remembers a thief (fades 0.5/day). Honest people think less of you there, `look` hints in words ("wary eyes follow you", "the watch has been told"), and at high heat the watch stops you. Cheats, demonic folk and beasts don't care. Heat is never shown as a number.
+- **Karma and factions:** theft adds hidden sin (poor victims and shrines weigh more, outlaws and cheats far less; handing the goods back forgives half). Stealing from sect members costs sect and faction standing.
+- **Fencing:** stolen goods are marked (`inspect` says so). Honest shopkeepers pay about 60% and refuse goods taken in their own district within 60 days (goodwill drops, heat rises). Cheats and demonic or low-righteousness traders pay about 75% and don't ask.
+- **Being robbed:** in settlements a persistent greedy, unrighteous resident may try to lift your purse. If you notice, you catch the hand and may recover some coins; the thief is marked `[known thief]` and remembers.
+- **Not built:** looting corpses needs no command (kills already drop their spoils), and sleeping victims are covered by burgling the inn.

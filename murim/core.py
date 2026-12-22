@@ -75,6 +75,7 @@ class Core:
         sect = p["sect_aff"].get(npc.get("sect") or "", 0)
         fac = p["fac_aff"].get(npc["allegiance"], 0)
         score = npc["affinity"] + 0.5 * sect + 0.25 * fac
+        score -= self._heat_pen(npc)                        # known as a thief here
         if npc["has_blacklisted_player"]:
             score = min(score, -80)
         return max(-100, min(100, score))
@@ -201,6 +202,7 @@ class Core:
             self._expire_quests()
             self._visitor_tick()
             self._hunt_tick()
+            self._theft_tick()
         return passed
 
     def _daily_upkeep(self):

@@ -180,6 +180,9 @@ class SocialMixin:
         if it["kind"] == "container" and any(self.item(i).get("stored_in") == item_id for i in p["inventory"]):
             return self._fail("Take the pills out of that vial first.")
         owner = self._open_owner()
+        refusal = self._fence_refusal(owner, it)
+        if refusal:
+            return self._finish(False, refusal, kind="sell", result="refused")
         gain = self._current_bid(owner, it) * qty
         self._remove_item(item_id, qty)
         p["money"] += gain

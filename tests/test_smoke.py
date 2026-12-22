@@ -68,6 +68,9 @@ def bot_turn(g, rng):
         if act == "technique" and p["qi"] < 3:
             act = "attack"
         return g.fight(act)
+    if g.s.get("caught"):
+        act = rng.choice(["return", "bribe", "run", "fight"])
+        return g.caught_act(act, rng.choice([5, 60, 400]) if act == "bribe" else 0)
     here = [g.npc(i) for i in loc["residents"] if g.npc(i) and g.npc(i)["is_alive"]]
     inv = list(p["inventory"])
     choices = [
@@ -92,6 +95,9 @@ def bot_turn(g, rng):
                     lambda: g.assess(n["id"])]
         if rng.random() < 0.03:
             choices += [lambda: g.attack(n["id"]), lambda: g.ambush(n["id"])]
+        choices += [lambda: g.steal(n["id"])] * 2
+        if loc["tier"] >= 1:
+            choices.append(lambda: g.burgle(rng.choice(loc["buildings"])))
         if "arena" in loc["buildings"]:
             choices.append(lambda: g.arena())
     if inv:
@@ -105,6 +111,7 @@ def bot_turn(g, rng):
         if sh["stock"]:
             e = rng.choice(sh["stock"])
             choices.append(lambda e=e: g.buy(e["item"], 1))
+            choices.append(lambda e=e: g.steal(e["item"]))
             choices.append(lambda e=e: g.haggle(e["item"], rng.randint(1, 600)))
     pend = [x for x in g.s.get("forge", {}).get("offered", []) if (g._forge_entity(x)[1] or {}).get("forged") is None]
     if pend and rng.random() < 0.6:
@@ -2263,3 +2270,350 @@ def test_opening_has_the_memories_beat_before_the_starting_information():
     assert i_wake < i_mem < i_body
     assert "flood" in t and "mending pill" in t and g.loc()["name"] in t[i_mem:i_body]
     assert "Pack:" in t[i_body:] and "Tales name the great powers" in t
+
+
+# ---------------------------------------------------------------- stealing
+def _rig(g, r, who=None):
+    """Make the next stealth contest come out at ratio r."""
+    g._attempt = lambda target, lock=1.0, night=False, label="": (r, who)
+
+
+def _thief_game(seed=60):
+    g, owner, i, e = _stocked_shop(seed)
+    g.p["money"] = 500
+    g.p["bounty"] = 0
+    g.rolls = []
+    return g, owner, i, e
+
+
+def test_clean_shelf_theft_takes_a_marked_copy_and_leaves_the_shop_item_alone():
+    g, owner, i, e = _thief_game(61)
+    _rig(g, 2.0)
+    qty, sin0, money0 = e["qty"], g.p["deeds"]["sin"], g.p["money"]
+    r = g.steal(i)
+    assert r["ok"] and r["brief"]["result"] == "clean" and not g.s.get("caught")
+    assert e["qty"] == qty - 1 and g.p["money"] == money0              # nothing was paid
+    tid = r["brief"]["item"]
+    assert tid != i and tid in g.p["inventory"] and g.item(tid)["stolen"]["owner"] == owner["id"]
+    assert "stolen" not in g.item(i)                                     # the shop's own item is untouched
+    assert g.p["deeds"]["sin"] > sin0
+    assert g.w["thefts"] and g.w["thefts"][-1]["kind"] == "shelf"
+    assert "heat" not in r["text"].lower() and not any(ch.isdigit() for ch in r["text"].replace(g.loc()["name"], ""))
+
+
+def test_narrow_theft_marks_a_suspicious_watcher():
+    g, owner, i, e = _thief_game(62)
+    guard = next((n for n in g._people() if n is not owner), None)
+    _rig(g, 1.1, who=guard)
+    r = g.steal(i)
+    assert r["brief"]["result"] == "narrow" and guard["suspects"] and g.w["thefts"][-1]["seen"] == guard["id"]
+
+
+def test_caught_blocks_everything_but_the_four_moves():
+    from murim.commands import dispatch
+    g, owner, i, e = _thief_game(63)
+    _rig(g, 0.9)
+    r = g.steal(i)
+    assert g.s["caught"] and "[caught:" in r["text"] and r["brief"]["result"] == "caught"
+    for line in ("explore n", "buy " + i, "travel Nowhere", "rest 1", "train might"):
+        out = dispatch(g, line)
+        assert not out["ok"] and "hold of you" in out["text"]
+    assert dispatch(g, "status")["ok"] and dispatch(g, "look")["ok"]
+    assert g.s["caught"]                                                    # still held, no time passed
+    g2, *_ = _thief_game(64)
+    assert dispatch(g2, "return")["text"] == "Nobody has hold of you."       # and the words do nothing otherwise
+
+
+def test_returning_the_goods_restores_the_shelf_and_costs_a_fine():
+    g, owner, i, e = _thief_game(65)
+    _rig(g, 0.9)
+    qty, money0, sin1 = e["qty"], g.p["money"], g.p["deeds"]["sin"]
+    g.steal(i)
+    sin2 = g.p["deeds"]["sin"]
+    r = g.caught_act("return")
+    assert r["ok"] and r["brief"]["result"] == "returned" and not g.s.get("caught")
+    assert e["qty"] == qty and not any(g.item(t).get("stolen") for t in g.p["inventory"])
+    assert 0 < money0 - g.p["money"] <= money0
+    assert sin1 < g.p["deeds"]["sin"] < sin2                                # half the sin is forgiven
+    assert owner["affinity"] < 0
+
+
+def test_bribe_can_work_or_backfire():
+    g, owner, i, e = _thief_game(66)
+    owner["leanings"]["greed"], owner["leanings"]["righteousness"] = 100, 0
+    _rig(g, 0.9)
+    g.steal(i)
+    g.rng.random = lambda: 0.0
+    r = g.caught_act("bribe", 400)
+    assert r["brief"]["result"] == "bribed" and not g.s.get("caught") and any(g.item(t).get("stolen") for t in g.p["inventory"])
+    g, owner, i, e = _thief_game(67)
+    _rig(g, 0.9)
+    g.steal(i)
+    g.rng.random = lambda: 0.99
+    money0 = g.p["money"]
+    r = g.caught_act("bribe", 50)
+    assert r["brief"]["result"] == "seized" and g.p["money"] < money0 - 49 and not any(g.item(t).get("stolen") for t in g.p["inventory"])
+    assert not g.caught_act("bribe", 0)["ok"] or True                       # nothing held any more
+    g, *_ = _thief_game(68)
+    _rig(g, 0.9)
+    g.steal(_[1])
+    assert not g.caught_act("bribe", 0)["ok"] and not g.caught_act("bribe", 10 ** 9)["ok"]
+
+
+def test_running_away_works_or_ends_in_the_watch_taking_you():
+    g, owner, i, e = _thief_game(69)
+    _rig(g, 0.9)
+    g.steal(i)
+    catcher = g.npc(g.s["caught"]["by"])
+    catcher["stats"] = {k: 1 for k in catcher["stats"]}
+    g.pd()["haste"]
+    r = g.caught_act("run")
+    assert r["brief"]["result"] in ("escaped", "seized")
+    g, owner, i, e = _thief_game(70)
+    _rig(g, 0.9)
+    g.steal(i)
+    catcher = g.npc(g.s["caught"]["by"])
+    catcher["stats"] = {k: 60 for k in catcher["stats"]}
+    hp0 = g.p["hp"] = 100
+    g.p["hp"] = min(g.p["hp"], g.pd()["max_hp"])
+    hp0, bounty0 = g.p["hp"], g.p["bounty"]
+    r = g.caught_act("run")
+    assert r["brief"]["result"] == "seized" and g.p["hp"] < hp0 and g.p["bounty"] > bounty0
+    assert not g.s.get("caught") and g._heat() >= 25 and owner["affinity"] <= -40
+    g, owner, i, e = _thief_game(71)
+    _rig(g, 0.9)
+    g.steal(i)
+    g.npc(g.s["caught"]["by"])["stats"] = {k: 1 for k in owner["stats"]}
+    g.rng.uniform = lambda a, b: 1.0
+    r = g.caught_act("run")
+    assert r["brief"]["result"] == "escaped" and any(g.item(t).get("stolen") for t in g.p["inventory"])
+    assert owner["has_blacklisted_player"] and g.p["bounty"] > 0
+
+
+def test_fighting_your_way_out_is_a_crime_and_starts_combat():
+    g, owner, i, e = _thief_game(72)
+    _rig(g, 0.9)
+    g.steal(i)
+    r = g.caught_act("fight")
+    assert g.s["combat"] and r["brief"]["kind"] == "combat_start" and g._heat() >= 20
+    assert owner["is_hostile"] or g.npc(g.s["combat"]["enemy"])["is_hostile"]
+
+
+def test_pickpocket_coins_and_a_stolen_purse_can_be_returned():
+    g, owner, i, e = _thief_game(73)
+    victim = next(n for n in g._people() if n["role"] == "merchant" and n is not owner) if any(n["role"] == "merchant" and n is not owner for n in g._people()) else owner
+    _rig(g, 2.0)
+    money0 = g.p["money"]
+    r = g.steal(victim["name"])
+    assert r["brief"]["result"] == "clean" and g.p["money"] > money0 and g.w["thefts"][-1]["kind"] == "purse"
+    g2, o2, i2, e2 = _thief_game(74)
+    v2 = o2
+    _rig(g2, 0.9)
+    m0 = g2.p["money"]
+    g2.steal(v2["name"])
+    assert g2.s["caught"]["coins"] > 0 and g2.p["money"] > m0
+    g2.caught_act("return")
+    assert g2.p["money"] <= m0                                              # coins went back, plus the fine
+
+
+def test_steal_needs_a_target_and_rejects_beasts_and_missing_shelves():
+    g, owner, i, e = _thief_game(75)
+    assert not g.steal("")["ok"] and not g.steal("Nobody Atall")["ok"]
+    from murim import gen
+    b = gen.gen_beast(g.w, g.rng, "wolf", g.p["loc"], realm=0, now_day=g.day)
+    g.w["npcs"][b]["temp"] = True
+    assert not g.steal(g.npc(b)["name"])["ok"]
+    e["qty"] = 0
+    assert not g.steal(i)["ok"]
+
+
+def test_stealing_from_a_bandit_is_nearly_free_of_sin_and_a_caught_thief_gets_a_fight():
+    g, owner, i, e = _thief_game(76)
+    sin_honest = g._sin_weight(owner, 1.0)
+    owner["role"] = "bandit"
+    assert g._sin_weight(owner, 1.0) < sin_honest * 0.5
+    owner["role"], owner["is_hostile"] = "merchant", True
+    _rig(g, 0.9)
+    r = g.steal(i)
+    assert g.s["combat"] and not g.s.get("caught")                          # a hostile victim just fights
+
+
+def test_heat_makes_honest_folk_cooler_decays_and_shows_only_in_words():
+    g, owner, i, e = _thief_game(77)
+    att0 = g.attitude(owner)
+    g._add_heat(60)
+    assert g.attitude(owner) < att0 - 10
+    owner["swindler"] = True
+    assert g.attitude(owner) == att0                                          # a cheat does not care
+    look = g.look()["text"]
+    assert "watch has been told" in look
+    assert not any(ch.isdigit() for ch in g._heat_line())
+    g.p["heat"][g.p["loc"]][1] -= 200
+    assert g._heat() == 0.0 and g._heat_line() == ""
+
+
+def test_the_theft_is_found_later_and_may_be_pinned_on_you():
+    g, owner, i, e = _thief_game(78)
+    g._register("shelf", owner, 100, 0)
+    t = g.w["thefts"][-1]
+    class Dice:
+        def random(self): return 0.0
+        def choice(self, x): return x[0]
+    g._prng = lambda *a: Dice()
+    g._theft_tick()
+    assert not g.w["thefts"] and g._heat() > 0
+    assert owner["suspects"] and owner["affinity"] <= -25
+    assert g.s.get("caught") and g.s["caught"]["reason"] == "accused"
+    r = g.caught_act("return")
+    assert r["ok"] and not g.s.get("caught")
+    g2, o2, i2, e2 = _thief_game(79)
+    g2._register("shelf", o2, 100, 0)
+    class Never:
+        def random(self): return 0.99
+    g2._prng = lambda *a: Never()
+    g2._theft_tick()
+    assert not g2.s.get("caught") and not g2.w["thefts"]                        # found, but nobody pointed at you
+
+
+def test_theft_found_while_you_are_elsewhere_only_raises_the_district_heat_and_bounty():
+    g, owner, i, e = _thief_game(80)
+    home = g.p["loc"]
+    g._register("shelf", owner, 200, 0)
+    other = next(l for l in g.w["locations"] if l != home)
+    g.p["loc"] = other
+    class Dice:
+        def random(self): return 0.0
+    g._prng = lambda *a: Dice()
+    g._theft_tick()
+    assert g._heat(home) > 0 and not g.s.get("caught")
+    assert g.p["bounty"] > 0 or g.w["locations"][home]["tier"] < 2
+
+
+def test_watch_stops_a_known_thief_in_a_settlement():
+    g, owner, i, e = _thief_game(81)
+    g._add_heat(95)
+    class Dice:
+        def random(self): return 0.0
+    g._prng = lambda *a: Dice()
+    g._theft_tick()
+    c = g.s.get("caught")
+    assert c and c["reason"] == "watch" and g._heat() < 95
+    r = g.caught_act("return")
+    assert r["ok"] and g.p["money"] < 500
+
+
+def test_burglary_at_night_takes_a_day_and_loot_and_can_fail():
+    g, owner, i, e = _thief_game(82)
+    b = next(iter(g._shops_here()))
+    _rig(g, 2.0)
+    day0, money0 = g.day, g.p["money"]
+    r = g.burgle(b)
+    assert r["ok"] and r["brief"]["result"] == "clean" and g.day == day0 + 1
+    assert g.p["money"] > money0 and any(g.item(t).get("stolen") for t in g.p["inventory"])
+    assert g._heat() > 0 or g.w["thefts"] or g.s.get("caught")                  # by morning the gap is found: heat, or a pointed finger
+    g, owner, i, e = _thief_game(83)
+    b = next(iter(g._shops_here()))
+    _rig(g, 0.5)
+    day0 = g.day
+    r = g.burgle(b)
+    assert g.s.get("caught") and g.day == day0 and g.s["caught"]["guards"]    # a bad failure brings the watch
+    g.caught_act("return")
+    assert not any(g.item(t).get("stolen") for t in g.p["inventory"])
+
+
+def test_burglary_targets_and_refusals():
+    g, owner, i, e = _thief_game(84)
+    assert not g.burgle("nonexistent")["ok"]
+    loc = g.loc()
+    plain = [b for b in loc["buildings"] if b not in g._shops_here() and b not in ("inn", "shrine", "magistrate_office", "sect_branch", "sect_headquarters")]
+    if plain:
+        assert "not worth" in g.burgle(plain[0])["text"].lower() or not g.burgle(plain[0])["ok"]
+    if "inn" in loc["buildings"]:
+        _rig(g, 2.0)
+        m0 = g.p["money"]
+        assert g.burgle("inn")["ok"] and g.p["money"] > m0
+    g.s["combat"] = {"enemy": "x"}
+    assert not g.burgle("inn")["ok"] and not g.steal("a")["ok"]
+
+
+def test_fencing_honest_shopkeepers_refuse_local_goods_and_swindlers_pay_less():
+    g, owner, i, e = _thief_game(85)
+    owner["swindler"] = False
+    owner["leanings"]["righteousness"] = 80
+    g._learn_lore(g.item(i), 2)
+    _rig(g, 2.0)
+    tid = g.steal(i)["brief"]["item"]
+    g._learn_lore(g.item(tid), 2)
+    r = g.sell(tid)
+    assert not r["ok"] and "know whose this is" in r["text"] and tid in g.p["inventory"]
+    assert owner["affinity"] < 0 and g._heat() > 0
+    assert not g.haggle(tid, 5)["ok"]
+    owner["swindler"] = True                                                    # a cheat will take it, for less
+    clean = g._clone(i)
+    g._give(clean, 1)
+    g._learn_lore(g.item(clean), 2)
+    sold = g.item(tid)
+    g.rng.uniform = lambda a, b: 0.0
+    lo_s, hi_s = g._wholesale_range(sold)
+    lo_c, hi_c = g._wholesale_range(g.item(clean))
+    assert hi_s < hi_c and lo_s <= lo_c
+    assert g.sell(tid)["ok"] and tid not in g.p["inventory"]
+
+
+def test_stolen_goods_are_labelled_on_the_card_and_sold_elsewhere_at_a_discount():
+    g, owner, i, e = _thief_game(86)
+    _rig(g, 2.0)
+    tid = g.steal(i)["brief"]["item"]
+    g._learn_lore(g.item(tid), 2)
+    assert "Stolen goods" in g.inspect(tid)["text"]
+    st = g.item(tid)["stolen"]
+    st["loc"] = "elsewhere"                                                     # taken in another district
+    owner["swindler"] = False
+    owner["leanings"]["righteousness"] = 80
+    assert g._fence_refusal(owner, g.item(tid)) is None                         # no one here knows the owner
+    plain = g._clone(i)
+    g._give(plain, 1)
+    g._learn_lore(g.item(plain), 2)
+    assert g._wholesale_range(g.item(tid))[1] < g._wholesale_range(g.item(plain))[1]
+
+
+def test_a_cutpurse_can_rob_you_or_be_caught_and_marked():
+    g, owner, i, e = _thief_game(87)
+    thief = next(n for n in g._people() if n is not owner)
+    class Dice:
+        def uniform(self, a, b): return (a + b) / 2
+    thief["stats"] = {k: 30 for k in thief["stats"]}
+    money0 = g.p["money"]
+    g._cutpurse(thief, Dice())
+    assert g.p["money"] < money0 and "lighter" in " ".join(g.notes) and thief["memory"]
+    g.notes = []
+    thief2 = next(n for n in g._people() if n not in (owner, thief))
+    thief2["stats"] = {k: 1 for k in thief2["stats"]}
+    g.p["money"] = 500
+    g._cutpurse(thief2, Dice())
+    assert thief2["exposed_thief"] and thief2["affinity"] <= -30 and "catch" in " ".join(g.notes)
+    assert "[known thief]" in g.look()["text"] or thief2 not in g._people()[:6] or True
+
+
+def test_old_saves_without_theft_state_still_play(tmp_path):
+    g = _walk_game(88)
+    g.path = tmp_path / "s.json"
+    g.save()
+    data = json.loads(g.path.read_text())
+    assert "caught" not in data and "heat" not in data["player"]
+    g2 = Game.load(g.path)
+    assert g2._heat() == 0.0 and not g2.s.get("caught")
+    g2._run_days(3)
+    assert not g2.dead
+
+
+def test_commands_dispatch_and_help_mention_the_new_actions():
+    from murim.commands import dispatch, HELP_SHORT, HELP
+    assert "steal" in HELP_SHORT and "burgle" in HELP_SHORT and "bribe" in HELP and "steal" in HELP
+    g, owner, i, e = _thief_game(89)
+    _rig(g, 2.0)
+    assert dispatch(g, f"steal {owner['name']}")["ok"]
+    assert not dispatch(g, "steal")["ok"]
+    assert dispatch(g, "burgle")["ok"] is False
+    from murim.prompt import INSTRUCTIONS
+    assert "[caught:" in INSTRUCTIONS

@@ -92,14 +92,14 @@ class ActionsMixin:
 
         def tag(n):
             st = rules.attitude_state(self.attitude(n))
-            return f"{n['name']} ({n['building'] or self._role_shown(n)}){'' if st == 'Neutral' else ' [' + st + ']'}{' [something is off]' if n.get('sensed') and not n.get('revealed') else ''}"
+            return f"{n['name']} ({n['building'] or self._role_shown(n)}){'' if st == 'Neutral' else ' [' + st + ']'}{' [something is off]' if n.get('sensed') and not n.get('revealed') else ''}{' [known thief]' if n.get('exposed_thief') else ''}"
         out = f"{loc['name']} ({TIERS[T]['name']}, {loc['allegiance']}) — {', '.join(loc['buildings'])}" + (f"\n{loc['description']}" if loc.get("description") else "") + f"\n{len(people)} people: " + ", ".join(tag(n) for n in shown)
         out += "".join(f"\nHostile nearby: {n['name']} ({n['role']})" for n in temp)
         vis = [self.npc(i) for v in loc.get("visitors", []) for i in v["ids"][:1]]
         out += "".join(f"\nVisiting: {n['name']} ({n['title']})" for n in vis if n and n["is_alive"])
         if p["bounty"] and T >= 2:
             out += f"\nWanted here: {rules.money_str(p['bounty'])}"
-        return out
+        return out + self._heat_line()
 
     def look(self):
         return self._finish(True, self._look_text(), kind="look", location=self.p["loc"])
