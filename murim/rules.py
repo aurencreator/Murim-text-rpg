@@ -35,6 +35,14 @@ def tech_power(realm: int) -> float:
     return 3.0 * TIER_SCALE[realm]
 
 
+def roll_start_stats(r) -> dict:
+    """Random starting stats: a total in START_TOTAL spread over the six stats, each between START_STAT_MIN and START_STAT_MAX."""
+    stats = {k: START_STAT_MIN for k in STATS}
+    for _ in range(r.randint(*START_TOTAL) - START_STAT_MIN * len(STATS)):
+        stats[r.choice([k for k in STATS if stats[k] < START_STAT_MAX])] += 1
+    return stats
+
+
 def stat_need(base: int) -> float:
     """Training xp needed to raise a base stat from `base` to `base+1`."""
     return 10 + 4 * max(0, base - 5) ** 1.25

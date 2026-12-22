@@ -9,6 +9,9 @@ LAYERS = ["Early", "Middle", "Late", "Peak"]
 LAYER_MULT = [1.0, 1.0, 1.0, 1.0]                            # layers no longer multiply; each unlocks a quarter of the realm's stat pool
 START_POOL = 30                                              # total of the six trainable stats at creation (6 x 5)
 STAT_POOL = [54, 78, 108, 144, 186, 234, 290, 350]           # total at the Peak of each realm
+START_STAT_MIN, START_STAT_MAX = 3, 9                        # a newborn character's stats are rolled between these
+START_TOTAL = (28, 33)                                       # inclusive range of the six stats' starting sum (the old fixed 5s summed to 30)
+MINOR_EVENT_DAYS, MAJOR_EVENT_DAYS = 10, 50                  # karma events: a small luck/misfortune roll and a big one
 STAT_SINGLE_SHARE = 1 / 3                                    # one stat may hold at most a third of the pool (2x the average)
 # one gentle curve for everything that is "tier N": weapon/armor power, potion potency, qi pool and costs, technique power
 TIER_SCALE = [1.0, 2.0, 3.5, 5.5, 8.0, 12.0, 18.0, 27.0]

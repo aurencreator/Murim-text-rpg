@@ -39,7 +39,8 @@ class Game(TheftMixin, ForgeMixin, TradeMixin, CardMixin, LoreMixin, StoryMixin,
         legacy = cls._load_legacy(path)
         con_key = rules.roll_constitution(rng, legacy["virtue"], legacy["sin"])
         con = CONSTITUTIONS[con_key]
-        stats = {k: 5 + con["mods"].get(k, 0) for k in STATS}
+        base = rules.roll_start_stats(random.Random(f"{seed}:stats"))                 # private dice: the rest of the seed's world is unchanged
+        stats = {k: max(2, base[k] + con["mods"].get(k, 0)) for k in STATS}
         destiny, insight = rng.randint(1, 20), rng.randint(1, 20)
         affinity = rules.roll_affinity(rng, con["elem"])
         elem = affinity[0]

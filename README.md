@@ -161,3 +161,9 @@ Commands: `steal <person>` (pickpocket), `steal <item_id>` (an item on a shop or
 - **Fencing:** stolen goods are marked (`inspect` says so). Honest shopkeepers pay about 60% and refuse goods taken in their own district within 60 days (goodwill drops, heat rises). Cheats and demonic or low-righteousness traders pay about 75% and don't ask.
 - **Being robbed:** in settlements a persistent greedy, unrighteous resident may try to lift your purse. If you notice, you catch the hand and may recover some coins; the thief is marked `[known thief]` and remembers.
 - **Not built:** looting corpses needs no command (kills already drop their spoils), and sleeping victims are covered by burgling the inn.
+
+
+## Random starting stats and announced luck (v1.2)
+- **Starting body:** the six stats are rolled at the start of every life: a total of 28–33 points (before a special constitution's bonus) spread at random, each stat between 3 and 9. The same seed always gives the same body, and rolling it does not change the seed's world. Bodies range from frail (HP in the 30s) to sturdy (HP near 100); the layer-0 stat pool still leaves room to train.
+- **Luck and misfortune timers:** a small roll every `MINOR_EVENT_DAYS` = 10 days and a big one every `MAJOR_EVENT_DAYS` = 50 days (both in `data.py`). Half of the small rolls are quiet days.
+- **Nothing changes off-screen:** every karma effect that changes your pack, purse or body is printed with its source (e.g. "picked up an unidentified … growing by the roadside (it is in your pack)", "lost … somewhere along the road", "lost 15c through a hole in your purse"). Earlier, mild events could add or remove things silently, which made herbs appear unexplained. The narrator is told never to mention an item or event the engine did not print.

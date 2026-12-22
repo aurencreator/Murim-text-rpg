@@ -16,7 +16,7 @@ from murim import rules, sheets
 def check_invariants(g):
     p, w = g.p, g.w
     for k in STATS:
-        assert p["stats"][k] >= 5, f"stat {k} fell below baseline"
+        assert p["stats"][k] >= 2, f"stat {k} fell below the lowest a newborn can have"
     assert 0 <= p["deviation"] <= 100
     assert 0 <= p["realm"] < len(REALMS) and 0 <= p["layer"] <= 3
     assert p["money"] >= 0, "negative money"
@@ -1492,7 +1492,7 @@ def test_paid_rumour_can_be_a_lead_and_intro_is_a_scene():
     assert got > 5
     g2 = Game.new("Scene", seed=3)
     t = g2.intro()
-    assert t.startswith("[OPENING SCENE") and "Body:" in t and "MIG 5" in t and g2.loc()["name"] in t
+    assert t.startswith("[OPENING SCENE") and "Body:" in t and f"MIG {g2.p['stats']['might']}" in t and g2.loc()["name"] in t
 
 
 def test_one_shot_cli_persists_state(tmp_path, monkeypatch, capsys):
@@ -2617,3 +2617,99 @@ def test_commands_dispatch_and_help_mention_the_new_actions():
     assert dispatch(g, "burgle")["ok"] is False
     from murim.prompt import INSTRUCTIONS
     assert "[caught:" in INSTRUCTIONS
+
+
+# ---------------------------------------------------------------- random starting stats, announced karma events
+def test_starting_stats_are_random_bounded_and_stable_per_seed():
+    seen, totals = set(), []
+    for seed in range(150):
+        g = Game.new("Roll", seed=seed)
+        s = g.p["stats"]
+        con = CONSTITUTIONS[g.p["con"]]
+        raw = {k: s[k] - con["mods"].get(k, 0) for k in STATS}
+        assert all(START_STAT_MIN <= v <= START_STAT_MAX for v in raw.values()), raw
+        assert START_TOTAL[0] <= sum(raw.values()) <= START_TOTAL[1], raw
+        assert sum(s.values()) <= rules.pool_cap(0, 0), "must leave the character room to train"
+        assert Game.new("Roll", seed=seed).p["stats"] == s                      # same seed, same body
+        seen.add(tuple(s[k] for k in STATS))
+        totals.append(sum(raw.values()))
+    assert len(seen) > 120 and min(totals) == START_TOTAL[0] and max(totals) == START_TOTAL[1]
+    assert len({k for g_stats in seen for k in g_stats}) > 3                  # a real spread of values, not all fives
+    g = Game.new("Roll", seed=11)
+    assert " ".join(f"{k[:3].upper()} {g.p['stats'][k]}" for k in STATS) in g.intro()
+
+
+def test_the_new_stat_roll_does_not_change_the_rest_of_the_seeds_world():
+    a, b = Game.new("A", seed=21), Game.new("B", seed=21)
+    assert a.loc()["name"] == b.loc()["name"] and a.p["destiny"] == b.p["destiny"] and a.p["insight"] == b.p["insight"]
+
+
+def test_low_rolled_bodies_still_play():
+    for seed in range(40):
+        g = Game.new("Weak", seed=seed)
+        g.p["lifespan_days"] = 10 ** 9
+        assert g.pd()["max_hp"] > 0 and g.pd()["max_qi"] > 0
+        g.train("might", 5)
+        g.rest(2)
+        assert not g.dead
+
+
+def test_karma_timers_are_ten_and_fifty_days():
+    assert (MINOR_EVENT_DAYS, MAJOR_EVENT_DAYS) == (10, 50)
+    g = _walk_game(30)
+    calls = []
+    g._karma_event = lambda major: calls.append((g.day, major))
+    g._run_days(100)
+    assert [d for d, m in calls if m] == [50, 100]
+    assert [d for d, m in calls if not m] == [10, 20, 30, 40, 60, 70, 80, 90]
+
+
+def test_small_karma_rolls_are_mostly_quiet():
+    from murim import events
+    r = random.Random(5)
+    rolls = [events.roll_severity(r, False, 10) for _ in range(20000)]
+    quiet = sum(1 for s in rolls if s == 0) / len(rolls)
+    sharp = sum(1 for s in rolls if abs(s) >= 3) / len(rolls)
+    assert 0.40 <= quiet <= 0.58 and sharp < 0.20
+
+
+@pytest.mark.parametrize("sev", list(range(-10, 11)))
+def test_every_karma_effect_is_announced_with_its_source(sev, monkeypatch):
+    from murim import events
+    changed_total = 0
+    for seed in range(25):
+        g = _walk_game(100 + seed)
+        g.p["money"] = 5000
+        for _ in range(2):
+            _pill(g, "restore_qi")                                              # something that could be lost
+        monkeypatch.setattr(events, "roll_severity", lambda rng, major, destiny=10, s=sev: s)
+        before = (dict(g.p["inventory"]), g.p["money"], g.p["hp"], g.p["lifespan_days"], g.p["inner_qi"], g.p["deviation"], len(g.s["combat"] or {}))
+        g.notes = []
+        g._karma_event(False)
+        after = (dict(g.p["inventory"]), g.p["money"], g.p["hp"], g.p["lifespan_days"], g.p["inner_qi"], g.p["deviation"], len(g.s["combat"] or {}))
+        text = " ".join(g.notes)
+        if before != after or g.s["combat"]:
+            changed_total += 1
+            assert text and f"[Day {g.day}" in text, f"silent change at severity {sev}: {before} -> {after}"
+        for iid, n in g.p["inventory"].items():
+            if iid not in before[0]:
+                assert "in your pack" in text, text                                # a new item always says where it came from
+        if before[1] > after[1]:
+            assert "lost" in text and ("c" in text or "s" in text)
+        if before[0] != after[0] and len(before[0]) > len(after[0]):
+            assert "lost" in text and "along the road" in text
+    if sev == 0:
+        assert changed_total == 0
+
+
+def test_found_herb_is_in_the_pack_and_named_by_what_you_know():
+    from murim import events
+    for seed in range(30):
+        g = _walk_game(200 + seed)
+        before = set(g.p["inventory"])
+        g.notes = []
+        g._effect("gain_herb", 1)
+        new = set(g.p["inventory"]) - before
+        assert len(new) == 1
+        it = g.item(next(iter(new)))
+        assert it["kind"] == "herb" and g._fresh(it) > 0.95                      # picked now, so it is fresh now

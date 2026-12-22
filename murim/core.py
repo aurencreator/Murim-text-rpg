@@ -195,9 +195,9 @@ class Core:
             d = self.day
             if d % 365 == 0:
                 self._yearly_tick()
-            if d % 50 == 0:
+            if d % MAJOR_EVENT_DAYS == 0:
                 self._karma_event(major=True)
-            elif d % 10 == 0:
+            elif d % MINOR_EVENT_DAYS == 0:
                 self._karma_event(major=False)
             self._expire_quests()
             self._visitor_tick()
@@ -314,7 +314,7 @@ class Core:
         facts = self._effect(eid, sev) if eid else []
         self.s.setdefault("event_log", []).append({"day": self.day, "major": major, "sev": sev, "band": band, "effect": eid})
         self.s["event_log"] = self.s["event_log"][-30:]
-        if abs(sev) >= 3 or major:
+        if facts or abs(sev) >= 3 or major:                    # nothing the character gains or loses ever happens off-screen
             tag = "MAJOR" if major else "event"
             self._note(f"[Day {self.day} · {tag} · {band}] " + self.narr.event(band, sev, facts, self.rng))
 
@@ -337,7 +337,7 @@ class Core:
             self._spawn_fight("assassin", p["realm"] + (1 if sev <= -8 else 0), "a hired killer")
             f.append("a bounty hunter attacks")
         elif eid == "big_loss":
-            loss = int(p["money"] * 0.4); p["money"] -= loss; f.append(f"lost {rules.money_str(loss)}")
+            loss = int(p["money"] * 0.4); p["money"] -= loss; f.append(f"lost {rules.money_str(loss)} to a swindle or a robbery")
         elif eid == "injury":
             p["injured_until"] = self.day + rng.randint(20, 40); f.append("injured for weeks (max HP -30%)")
         elif eid == "deviation_spike":
@@ -346,26 +346,26 @@ class Core:
             self._spawn_fight("bandit", p["realm"], "bandits")
             f.append("bandits ambush you")
         elif eid == "lose_silver":
-            loss = int(p["money"] * rng.uniform(0.1, 0.25)); p["money"] -= loss; f.append(f"lost {rules.money_str(loss)}")
+            loss = int(p["money"] * rng.uniform(0.1, 0.25)); p["money"] -= loss; f.append(f"lost {rules.money_str(loss)} to a cutpurse or a bad bargain")
         elif eid == "deviation_small":
             self.add_deviation(5); f.append("qi deviation +5%")
         elif eid == "lose_silver_small":
-            loss = int(p["money"] * 0.05); p["money"] -= loss; f.append(f"lost {rules.money_str(loss)}")
+            loss = int(p["money"] * 0.05); p["money"] -= loss; f.append(f"lost {rules.money_str(loss)} through a hole in your purse")
         elif eid == "lose_hp_small":
             p["hp"] = max(1, p["hp"] - int(d["max_hp"] * 0.2)); f.append("lost some health")
         elif eid == "lose_item_random":
             held = [i for i in p["inventory"] if i not in p["equipped"].values()]
             if held:
-                i = rng.choice(held); self._remove_item(i, 1); f.append(f"lost {self.iname(i)}")
+                i = rng.choice(held); nm = self.iname(i); self._remove_item(i, 1); f.append(f"lost {nm} somewhere along the road")
         elif eid == "gain_silver":
-            g = int(60 * mag * (2.2 ** p["realm"]) * rng.uniform(0.7, 1.3)); p["money"] += g; f.append(f"found {rules.money_str(g)}")
+            g = int(60 * mag * (2.2 ** p["realm"]) * rng.uniform(0.7, 1.3)); p["money"] += g; f.append(f"found {rules.money_str(g)} lying in the road")
         elif eid == "gain_herb":
-            i = gen.gen_item(self.w, rng, tier, kind="herb"); self._give(i, 1); f.append(f"found {self.iname(i)}")
+            i = gen.gen_item(self.w, rng, tier, kind="herb"); self._give(i, 1); f.append(f"picked up {self.iname(i)} growing by the roadside (it is in your pack)")
         elif eid in ("stat_xp", "stat_xp_big"):
             st = rng.choice(STATS); amt = rules.stat_need(p["stats"][st]) * (0.35 if eid == "stat_xp" else 1.0)
             self._add_stat_xp(st, amt); f.append(f"{st} improved by chance")
         elif eid == "gain_medicine":
-            i = gen.gen_item(self.w, rng, tier, kind="medicine"); self._give(i, 1); f.append(f"gained {self.iname(i)}")
+            i = gen.gen_item(self.w, rng, tier, kind="medicine"); self._give(i, 1); f.append(f"a grateful stranger pressed {self.iname(i)} into your hand (it is in your pack)")
         elif eid == "gain_qi":
             y = round(0.6 * sc * mag * 0.3, 2); p["inner_qi"] += y; f.append(f"inner qi +{y} years")
         elif eid == "deviation_cure":
@@ -375,7 +375,7 @@ class Core:
         elif eid == "gain_qi_big":
             y = round(3 * sc, 2); p["inner_qi"] += y; f.append(f"inner qi +{y} years")
         elif eid == "gain_rare_item":
-            i = gen.gen_item(self.w, rng, tier, rarity="rare"); self._give(i, 1); f.append(f"gained {self.iname(i)}")
+            i = gen.gen_item(self.w, rng, tier, rarity="rare"); self._give(i, 1); f.append(f"came across {self.iname(i)} half-buried by a stream (it is in your pack)")
         elif eid == "lifespan_small":
             p["lifespan_days"] += 365 * 2; f.append("a vague sense of more time")
         elif eid == "miracle":

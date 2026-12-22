@@ -28,7 +28,7 @@ def roll_severity(rng, major: bool, destiny: int = 10) -> int:
             return rng.choices(range(-5, 6), [3, 4, 6, 8, 10, 10, 10, 8, 6, 4, 3])[0]
         if rng.random() < 0.02:                          # rare spike out of the safe cluster
             return rng.choice([-1, 1]) * rng.randint(5, 10)
-        return rng.choices(range(-4, 5), [2, 4, 7, 10, 12, 10, 7, 4, 2])[0]
+        return rng.choices(range(-4, 5), [2, 3, 5, 8, 36, 8, 5, 3, 2])[0]      # half of the small rolls are quiet days
 
     s = once()
     if destiny >= 15 and rng.random() < 0.3:             # fortune favours the lucky: reroll, keep better
