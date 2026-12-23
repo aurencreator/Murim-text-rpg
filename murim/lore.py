@@ -22,6 +22,7 @@ HINTS = {
     "extend_lifespan": "it feels dense and impossibly old, heavier than it should be",
     "stat_xp": "it is heavy and bracing, the kind of thing meant to temper flesh or mind",
     "conceal": "strangely, it smells of nothing at all",
+    "cure_status": "it smells sharp and clean, like something meant to draw a poison out",
     "herb": "it has the dry, resinous smell of something a physician would grind",
 }
 GENERAL = {
@@ -32,6 +33,7 @@ GENERAL = {
     "extend_lifespan": "a longevity pill: it adds years to your life",
     "stat_xp": "a tempering pill: it builds one stat",
     "conceal": "a breath-sealing pill: it hides you from those who hunt your kind of body",
+    "cure_status": "an antidote pill: it clears poisons, burns and other afflictions",
     "herb": "a reagent herb: alchemists brew it into pills, and it works best fresh",
 }
 # hidden extras: (code, weight, text, applies to). "toxic" is a danger for the careless.
@@ -223,8 +225,8 @@ class LoreMixin:
             p["meter"] = min(100.0, p["meter"] + 3)
             t = "your cultivation nudges forward"
         else:
-            p["hp"] = max(1, p["hp"] - int(0.12 * d["max_hp"]))
-            t = "a bitter toxin burns through you"
+            self._fx_add(p["fx"], "poison", it["tier"], d["max_hp"] * 0.25, "You")
+            t = "a bitter toxin burns through you (you are poisoned)"
         self._learn_lore(it, 3)
         return f" Something else lurks in it: {t}."
 

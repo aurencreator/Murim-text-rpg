@@ -85,10 +85,10 @@ STYLE_LOOT = {   # human drops by fighting style: (item kind, weight)
     "elemental_adept": [("medicine", 70), ("herb", 30)], "berserker": [("weapon", 60), ("armor", 30), ("medicine", 10)],
     "guard_drill": [("weapon", 50), ("armor", 40), ("medicine", 10)], "brawler": [("medicine", 50), ("herb", 30), ("armor", 20)],
 }
-MED_EFFECTS = ["heal_hp", "restore_qi", "boost_meter", "cure_deviation", "extend_lifespan", "stat_xp"]
+MED_EFFECTS = ["heal_hp", "restore_qi", "boost_meter", "cure_deviation", "extend_lifespan", "stat_xp", "cure_status"]
 MED_NAMES = {"conceal": "Breath-Sealing Pill", "heal_hp": "Mending Pill", "restore_qi": "Qi Replenishing Pill",
              "boost_meter": "Meridian Opening Pill", "cure_deviation": "Calming Heart Pill",
-             "extend_lifespan": "Longevity Pill", "stat_xp": "Marrow Tempering Pill"}
+             "extend_lifespan": "Longevity Pill", "stat_xp": "Marrow Tempering Pill", "cure_status": "Antidote Pill"}
 HERBS = ["Frostlotus", "Wild Ginseng", "Snow Orchid", "Dragon Bone Moss", "Red Sage",
          "Thunder Root", "Jade Mushroom", "Night Bamboo"]
 ARMOR_NAMES = ["Padded Vest", "Leather Jerkin", "Scale Coat", "Iron Mail", "Silk Guard Robe"]
@@ -256,6 +256,49 @@ TECH_NAMES = {
 }
 TECH_RARITY_F = {"common": 1.0, "uncommon": 1.2, "rare": 1.45, "legendary": 1.8}
 FORBIDDEN_MULT = 1.35
+
+# ---------------------------------------------------------------- statuses (tiered: the same status of different tiers stack)
+# kind: dot = damage each round, control = lose the action / slowed, debuff = a lasting handicap.  res = the defender's resisting stat.
+STATUS_LIB = {
+    "burn":   dict(kind="dot", res="spirit", coef=0.30, rounds=3, base=0.45),
+    "poison": dict(kind="dot", res="fortitude", coef=0.20, rounds=4, base=0.45),
+    "bleed":  dict(kind="dot", res="fortitude", coef=0.25, rounds=3, base=0.45),
+    "freeze": dict(kind="control", res="will", rounds=2, base=0.40),
+    "stun":   dict(kind="control", res="will", rounds=1, base=0.35),
+    "shock":  dict(kind="debuff", res="spirit", rounds=2, base=0.45),
+    "soak":   dict(kind="debuff", res="fortitude", rounds=3, base=0.50),
+    "sap":    dict(kind="debuff", res="will", rounds=3, base=0.40),
+}
+STATUS_DESC = {"burn": "burning damage each round", "poison": "poison damage each round", "bleed": "bleeding damage each round",
+               "freeze": "slows Haste (initiative and ducking)", "stun": "loses the next action",
+               "shock": "qi coat cancelled, arts cost 1.5x qi", "soak": "Lightning and Ice hit harder",
+               "sap": "qi drained, damage dealt reduced"}
+ELEM_STATUS = {"Fire": "burn", "Ice": "freeze", "Lightning": "shock", "Water": "soak", "Void": "sap"}
+STATUS_ELEM_ATTACK = ("burn", "poison", "bleed", "freeze", "stun", "shock", "soak", "sap")
+WEAPON_STATUS = {"Fists": ["stun"], "Sword": ["bleed"], "Blade": ["bleed", "stun"], "Dagger": ["poison", "bleed"], "Mace": ["stun"]}
+STYLE_STATUS = {"venom_hand": "poison", "venom_fang": "poison", "pounce": "bleed", "berserker": "bleed", "brute": "stun", "iron_body": "stun"}
+ELEM_SCALES = {"Fire": {"spirit": 0.6, "might": 0.4}, "Ice": {"spirit": 0.6, "will": 0.4}, "Lightning": {"spirit": 0.5, "haste": 0.5},
+               "Water": {"spirit": 0.7, "poise": 0.3}, "Void": {"spirit": 0.6, "will": 0.4}, None: {"spirit": 0.5, "might": 0.5}}
+STATUS_ENEMY_CHANCE = 0.4
+MAX_STATUS_TIERS = 3
+OVER_REALM_POWER = 0.5          # an art one realm above yours runs at half power
+OVER_REALM_QI = 1.5
+
+# ---------------------------------------------------------------- training: which stats each kind of practice builds (weights sum to 100)
+PRACTICE_XP = 0.4               # of a normal training day's xp
+PRACTICE_STATS = {
+    "Fists": {"might": 35, "fortitude": 35, "poise": 20, "haste": 10},
+    "Sword": {"poise": 35, "might": 30, "haste": 20, "fortitude": 15},
+    "Blade": {"might": 40, "fortitude": 30, "poise": 15, "will": 15},
+    "Dagger": {"haste": 45, "poise": 30, "will": 25},
+    "Mace": {"might": 50, "fortitude": 40, "poise": 10},
+    "movement": {"haste": 50, "poise": 30, "will": 10, "fortitude": 10},
+    "body": {"fortitude": 50, "might": 20, "will": 20, "poise": 10},
+    "strike": {"spirit": 45, "will": 25, "might": 15, "poise": 15},
+    "support": {"spirit": 50, "will": 30, "fortitude": 20},
+    "element": {"spirit": 60, "will": 40},
+}
+PRACTICE_ALIASES = {"qingong": "movement", "movement": "movement", "body": "body", "strike": "strike", "support": "support"}
 TEACH_ROLES = ("instructor", "elder", "disciple", "wandering swordsman", "mercenary", "hidden master")
 WILD_KINDS = ["mountain pass", "dense forest", "hidden cave", "ruined temple", "misty valley",
               "old battlefield", "river gorge", "bandit camp", "bamboo forest"]

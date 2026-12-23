@@ -24,6 +24,8 @@ class CardMixin:
             return f"eases about {span(lambda x: round(max(3, 10 * ratio(x))))}% of qi deviation"
         if effect == "extend_lifespan":
             return f"adds about {span(lambda x: int(180 * x))} days to your life"
+        if effect == "cure_status":
+            return "clears poisons, burns, bleeding and other afflictions (up to its own tier)"
         if effect == "conceal":
             return f"seals your breath and pulse for about {span(lambda x: int(20 + 10 * x))} days"
         return f"tempers your {stat or 'might'} (about {span(lambda x: round(ratio(x) * 60))}% of the next point)"

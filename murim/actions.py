@@ -21,6 +21,8 @@ class ActionsMixin:
                  + f" · {self.item(w)['name'] if w else 'Fists'}/{self.item(ar)['name'] if ar else 'no armour'} · at {self.loc()['name']}"
                  + (f" · sect {self.w['sects'][p['sect']]['name']}" if p["sect"] else "") + (f" · bounty {rules.money_str(p['bounty'])}" if p["bounty"] else ""),
                  f"{con['name']}, affinity {'/'.join(p['affinity'])}" + ("; mastery " + ", ".join(f"{k} {v * 100:.0f}%" for k, v in prof) if prof else "")]
+        if p.get("fx"):
+            lines.append("Afflicted: " + self._fx_text(p["fx"]))
         if self.s.get("show_rolls"):
             P = self._cb_player()
             lo, hi = rules.damage_range(P["d"]["might"] * 2 + P["weapon_power"], P["mw"])
@@ -166,7 +168,7 @@ class ActionsMixin:
             self._add_stat_xp(stat, xp, scale=True)
             if dev:
                 p["hard_today"] = True
-                self.add_deviation(dev * 0.8 * sfac * CONSTITUTIONS[p["con"]].get("dev", 1.0))
+                self.add_deviation(dev * 0.8 * sfac * CONSTITUTIONS[p["con"]].get("dev", 1.0) * (1 - self._body_dev_cut()))
 
         n = self._run_days(days, day)
         extra = f" {self._limit_text(stat)}" if self.stat_room(stat) <= 0 else ""
@@ -199,25 +201,53 @@ class ActionsMixin:
         return self._finish(True, f"You haul, dig and carry for {n} day(s) and earn {rules.money_str(earned)}.", kind="labor", days=n)
 
     def practice(self, target, days=10):
+        """Drill a weapon, an element, an art, or a kind of art (qingong, body, strike, support). Builds mastery, and a little of the
+        stats that kind of practice trains."""
         if self.s["combat"]:
             return self._fail("Not while fighting.")
-        t = str(target).strip().title()
-        art = self._known_tech(str(target).strip().lower())
+        p = self.p
+        raw = str(target).strip()
+        low = raw.lower()
+        art = self._known_tech(low)
+        kind = PRACTICE_ALIASES.get(low)
+        if kind and not art:                                         # "qingong", "body", ...: the first art of that kind you know (slotted first)
+            ids = list(p["slots"]) + [i for i in p["techniques"] if i not in p["slots"]]
+            art = next((self._tech(i) for i in ids if self._tech(i) and self._tech(i)["ttype"] == kind), None)
+            if not art:
+                return self._fail(f"You know no {kind} art to practise yet.")
+        t = raw.title()
         if art:
             t = art["id"]
-            rate = 3 * (1 + self.p["insight"] / 80) * (1.2 if art["element"] in self.p["affinity"] else 0.85 if art["element"] else 1.0)
+            rate = 3 * (1 + p["insight"] / 80) * (1.2 if art["element"] in p["affinity"] else 0.85 if art["element"] else 1.0)
+            profile = art["weapon"] if art["ttype"] == "weapon" else art["ttype"]
         elif t not in WEAPONS and t not in ELEMENTS:
-            return self._fail(f"Practise one of: {', '.join(WEAPONS + ELEMENTS)} or an art id.")
+            return self._fail(f"Practise one of: {', '.join(WEAPONS + ELEMENTS)}, an art id, or qingong / body / strike / support.")
         else:
-            con = CONSTITUTIONS[self.p["con"]]
-            rate = 4 * con["prof"].get(t, 1.0) * (1 + self.p["insight"] / 80)
+            con = CONSTITUTIONS[p["con"]]
+            rate = 4 * con["prof"].get(t, 1.0) * (1 + p["insight"] / 80)
+            profile = t if t in WEAPONS else "element"
+        weights = PRACTICE_STATS[profile]
+        before = dict(p["stats"])
 
         def day():
-            self.p["mastery"][t] = self.p["mastery"].get(t, 0) + rate * (0.6 if self.injured() else 1.0)
+            hurt = 0.6 if self.injured() else 1.0
+            p["mastery"][t] = p["mastery"].get(t, 0) + rate * hurt
+            for st, wt in weights.items():
+                self._add_stat_xp(st, PRACTICE_XP * wt / 100 * hurt, scale=True)
 
         n = self._run_days(max(1, min(400, int(days))), day)
-        return self._finish(True, f"You drill {t} for {n} day(s). Mastery: {rules.mastery_frac(self.p['mastery'].get(t, 0)) * 100:.1f}%.",
-                            kind="practice", target=t, days=n)
+        name = art["name"] if art else t
+        trained = [st for st in weights if self.stat_room(st) > 0 or p["stats"][st] > before[st]]
+        capped = [st for st in weights if st not in trained]
+        rose = [st for st in weights if p["stats"][st] > before[st]]
+        txt = f"You drill {name} for {n} day(s). Mastery: {rules.mastery_frac(p['mastery'].get(t, 0)) * 100:.1f}%."
+        if rose:
+            txt += " " + ", ".join(f"{st.title()} {before[st]}→{p['stats'][st]}" for st in rose) + "."
+        elif trained:
+            txt += f" {' and '.join(st.title() for st in trained[:2])} gained a little."
+        if capped:
+            txt += f" ({', '.join(st.title() for st in capped)} cannot grow further at this stage.)"
+        return self._finish(True, txt, kind="practice", target=t, days=n)
 
     def meditate(self, days=10, intensity="normal"):
         if intensity not in INTENSITY:
@@ -245,7 +275,7 @@ class ActionsMixin:
                         self._note("✦ Your meter is full at the Peak. You are ready to attempt a breakthrough.")
             if dev:
                 p["hard_today"] = True
-                self.add_deviation(dev * sfac * con.get("dev", 1.0))
+                self.add_deviation(dev * sfac * con.get("dev", 1.0) * (1 - self._body_dev_cut()))
 
         n = self._run_days(max(1, min(400, int(days))), day)
         txt = f"You meditate ({intensity}) for {n} day(s). Inner qi +{p['inner_qi'] - start_q:.2f} years (now {p['inner_qi']:.1f})."
@@ -302,7 +332,7 @@ class ActionsMixin:
 
     # ------------------------------------------------------------ movement
     def _speed_ratio(self):
-        return self.pd()["haste"] / 5.0
+        return self.pd()["haste"] / 5.0 * (1 + self._passives()[0])
 
     def _arrive(self, lid):
         p = self.p

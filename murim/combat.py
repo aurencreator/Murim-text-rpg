@@ -86,15 +86,20 @@ class CombatMixin:
     def _hit(self, a, b, kind, defending=False, coat=0.0, force_crit=False):
         rng = self.rng
         T = a.get("tech") if kind == "technique" else None
-        if T and T["ttype"] == "weapon":                                  # a weapon art is a physical blow, amplified
-            base = (a["d"]["might"] * 2 + a["weapon_power"] + coat) * T["power_mult"] * (FORBIDDEN_MULT if T["forbidden"] else 1.0)
+        fa, fb = a.get("fxm") or {}, b.get("fxm") or {}
+        if T and T["ttype"] == "weapon":                                  # a weapon art is a physical blow, amplified; its tier adds raw power
+            base = (a["d"]["might"] * 2 + a["weapon_power"] + coat + a.get("tpow", 0.0) * 0.5) * T["power_mult"] * (FORBIDDEN_MULT if T["forbidden"] else 1.0)
             m = a["tm"]
             mit = b["d"]["poise_total"]
         elif kind == "technique":
             el = T["element"] if T else a["elem"]
             em = rules.elem_matchup(el, b["elem"]) * (a["tbonus"] if T else a["elem_bonus"])
-            pw = rules.tech_power(a["realm"]) * (T["power_mult"] if T else 1.0)
-            base = (a["d"]["spirit"] * 2.5 + pw) * em * (FORBIDDEN_MULT if T and T["forbidden"] else 1.0)
+            if el in ("Lightning", "Ice") and fb.get("soak", 1.0) > 1.0:
+                em *= fb["soak"]                                          # a drenched target conducts and chills badly
+            sc = (T.get("scales") if T else None) or ELEM_SCALES.get(el, ELEM_SCALES[None])
+            stat = sum(wt * a["d"][k] for k, wt in sc.items())
+            pw = (a.get("tpow", 0.0) if T else rules.tech_power(a["realm"])) * (T["power_mult"] if T else 1.0)
+            base = (stat * 2.5 + pw) * em * (FORBIDDEN_MULT if T and T["forbidden"] else 1.0)
             m = a["tm"] if T else a["me"]
             mit = b["d"]["spirit"] * 0.6 + b["d"]["poise_total"] * 0.15
         else:
@@ -102,7 +107,7 @@ class CombatMixin:
             m = a["mw"]
             mit = b["d"]["poise_total"]
         lo, hi = rules.damage_range(base, m)
-        raw = rng.uniform(lo, hi)
+        raw = rng.uniform(lo, hi) * fa.get("dmg", 1.0)
         cc = rules.crit_chance(a["d"]["will"], b["d"]["will"])
         cr = rng.random()
         crit = force_crit or cr < cc
@@ -165,7 +170,7 @@ class CombatMixin:
     def _start_combat(self, npc_id, lethal=True, ambush_text="", disrupted=False):
         n = self.npc(npc_id)
         E = self._cb_npc(n)
-        self.s["combat"] = {"enemy": npc_id, "round": 0, "lethal": lethal, "e_qi": E["d"]["max_qi"]}
+        self.s["combat"] = {"enemy": npc_id, "round": 0, "lethal": lethal, "e_qi": E["d"]["max_qi"], "fx_e": [], "cd": {}}
         if self.loc()["tier"] >= 1 and not n.get("temp"):
             self._expose(3, witnesses=2)
         g = self._group_of(n) if lethal else None
@@ -309,6 +314,14 @@ class CombatMixin:
         n = self.npc(c["enemy"])
         st = STYLES[n["style"]]
         P, E = self._cb_player(), self._cb_npc(n)
+        c.setdefault("fx_e", [])
+        c.setdefault("cd", {})
+        p.setdefault("fx", [])
+        P["fxm"], E["fxm"] = self._fx_mods(p["fx"]), self._fx_mods(c["fx_e"])
+        for X in (P, E):
+            if X["fxm"]["haste"] < 1.0:
+                X["d"] = dict(X["d"])
+                X["d"]["haste"] *= X["fxm"]["haste"]
         S, hp_mult, s_parts = self._group_scale(n, c)
         if S > 1:
             E["d"] = dict(E["d"])
@@ -331,22 +344,36 @@ class CombatMixin:
                 T = self._default_tech()
             if T and T["ttype"] == "weapon" and P["cat"] != T["weapon"]:
                 return self._fail(f"The {T['name']} needs a {T['weapon'].lower()} in hand.")
+        if action == "technique" and T and c["cd"].get(T["id"], 0) > 0:
+            k = c["cd"][T["id"]]
+            return self._fail(f"The {T['name']} is still cooling down ({k} more round{'s' if k > 1 else ''}).")
         tcost = self._tech_qi(T)
+        if action == "technique" and P["fxm"]["shock"]:
+            tcost = int(tcost * 1.5)
         is_support = bool(T and T["ttype"] == "support")
         P["tech"] = T
         if T:
             P["tbonus"] = self._tech_bonus(T["element"])
             P["tm"] = self._tech_mastery(T)
+            P["tpow"] = self._art_power(T)
         if action == "technique" and p["qi"] < tcost:
             return self._fail(f"Not enough qi for that art (need {tcost}, have {p['qi']}).")
         if action == "item" and (item not in p["inventory"] or self.item(item)["kind"] != "medicine"):
             return self._fail("You can't use that now.")
         if dodge and action not in ("attack", "technique"):
             return self._fail("Duck together with an attack or technique (e.g. 'a dodge').")
+        if infuse and action == "attack" and P["fxm"]["shock"]:
+            infuse = False
+            lines.append("Shock scrambles your qi; you cannot coat your weapon.")
         if infuse and action == "attack" and c.get("coat", 0) <= 0:
             if p["qi"] < cost:
                 return self._fail(f"Not enough qi to coat your weapon (need {cost}, have {p['qi']}).")
         c["round"] += 1
+        if P["fxm"]["stun"]:
+            action, dodge, infuse, is_support = "stunned", False, False, False
+            lines.append("You are stunned and lose your action.")
+        elif action == "technique" and T and T.get("cooldown", 0) > 0:
+            c["cd"][T["id"]] = T["cooldown"] + 1
         # --- qi coat (lasts 3 rounds, paid once)
         if infuse and action == "attack" and c.get("coat", 0) <= 0:
             p["qi"] -= cost
@@ -355,11 +382,10 @@ class CombatMixin:
         elif infuse and action != "attack":
             lines.append("(Qi coating only works with a physical attack.)")
         e_act = self._enemy_action(n, E)
-        if c.get("e_stun", 0) > 0:
-            c["e_stun"] -= 1
+        if E["fxm"]["stun"]:
             e_act = "stunned"
             lines.append(f"{n['name']} is reeling and cannot act.")
-        if c.get("e_coat", 0) <= 0 and st.get("coat") and c["e_qi"] >= ecost and e_act == "attack" and rng.random() < st["coat"]:
+        if c.get("e_coat", 0) <= 0 and not E["fxm"]["shock"] and st.get("coat") and c["e_qi"] >= ecost and e_act == "attack" and rng.random() < st["coat"]:
             c["e_qi"] -= ecost
             c["e_coat"], c["e_coat_bonus"] = 3, E["d"]["spirit"] * 1.0
             lines.append(f"{n['name']}'s weapon glimmers with qi.")
@@ -372,6 +398,7 @@ class CombatMixin:
 
         def p_strike(force=False):
             nonlocal outcome
+            fx_lines = []
             kind = "technique" if action == "technique" else "attack"
             if kind == "technique":
                 p["qi"] -= tcost
@@ -387,18 +414,19 @@ class CombatMixin:
                     self.add_deviation(1.0 + 0.5 * T["tier"])
                     if T["align"] == "demonic":
                         self._deed("sin", 0.5)
-                eff = T.get("effect")
-                if eff in ("stun", "bleed", "poison") and rng.random() < 0.35 and n["hp"] - dealt > 0:
-                    if eff == "stun":
-                        c["e_stun"] = 1
-                        lines.append(f"{n['name']} is stunned!")
-                    else:
-                        c[eff] = {"dmg": max(1, int(dealt * (0.25 if eff == "bleed" else 0.2))), "rounds": 3 if eff == "bleed" else 4}
-                        lines.append(f"{n['name']} is afflicted ({eff}).")
+                for ef in T.get("effects", []):
+                    if n["hp"] > 0:
+                        res = E["d"][STATUS_LIB[ef["status"]]["res"]]
+                        txt = self._fx_apply(c["fx_e"], ef["status"], T["tier"], ef["chance"], dealt, P["tpow"], res, n["name"], T["name"])
+                        if txt:
+                            fx_lines.append(txt)
+                            if ef["status"] == "shock":
+                                c["e_coat"] = 0
             if kind == "attack" and p["equipped"].get("weapon"):
                 self._wear(p["equipped"]["weapon"], (2 if crit else 1) * (0.5 if cv else 1))     # a qi coat spares the blade
             art = (T["name"] if T else f"{p['element']} palm") if kind == "technique" else None
             lines.append(f"You {'unleash the ' + art if kind == 'technique' else 'slash'} for {dealt} damage{' (CRIT)' if crit else ''}.")
+            lines.extend(fx_lines)
             if n["hp"] <= 0:
                 outcome = "win"
 
@@ -417,6 +445,15 @@ class CombatMixin:
             if kind == "attack" and p["equipped"].get("armor"):
                 self._wear(p["equipped"]["armor"], (2 if crit else 1) * (0.5 if action == "defend" else 1))
             lines.append(f"{n['name']} {'hurls a technique' if kind == 'technique' else 'hits you'} for {dmg} damage{' (CRIT)' if crit else ''}.")
+            if p["hp"] > 0:
+                sx, base_ch = self._enemy_status(n, kind)
+                if sx:
+                    tier = min(8, n["realm"] + 1)
+                    txt = self._fx_apply(p["fx"], sx, tier, base_ch, dmg, rules.tech_power(tier - 1), P["d"][STATUS_LIB[sx]["res"]], "You", n["name"])
+                    if txt:
+                        lines.append(txt)
+                        if sx == "shock":
+                            c["coat"] = 0
             if p["hp"] <= 0:
                 outcome = "lose"
 
@@ -457,14 +494,18 @@ class CombatMixin:
                 if who == "p":
                     if is_support:
                         p["qi"] -= tcost
+                        spw = T["power_mult"] * (OVER_REALM_POWER if self._art_over(T) else 1.0)
                         if T["effect"] == "qi":
-                            gain = int(P["d"]["max_qi"] * 0.22 * T["power_mult"])
+                            gain = int(P["d"]["max_qi"] * 0.22 * spw)
                             p["qi"] = min(P["d"]["max_qi"], p["qi"] + gain)
                             lines.append(f"{T['name']} steadies your breath (+{gain} qi).")
                         else:
-                            heal = int(P["d"]["max_hp"] * 0.12 * T["power_mult"] * (1 + 0.08 * T["tier"]))
+                            heal = int(P["d"]["max_hp"] * 0.12 * spw * (1 + 0.08 * T["tier"]))
                             p["hp"] = min(P["d"]["max_hp"], p["hp"] + heal)
                             lines.append(f"{T['name']} mends you (+{heal} HP).")
+                        cured = self._fx_clear(p["fx"], T["tier"])
+                        if cured:
+                            lines.append(f"It also draws out {cured} affliction{'s' if cured > 1 else ''}.")
                         p["mastery"][T["id"]] = p["mastery"].get(T["id"], 0) + 1.0
                     elif p_att:
                         p_strike()
@@ -489,16 +530,26 @@ class CombatMixin:
                         lines.append(f"{n['name']} guards.")
                     else:
                         e_strike()
-        for dk in ("bleed", "poison"):
-            d_ = c.get(dk)
-            if d_ and not outcome and n["hp"] > 0:
-                n["hp"] -= d_["dmg"]
-                d_["rounds"] -= 1
-                lines.append(f"{n['name']} suffers {dk} ({d_['dmg']}).")
-                if d_["rounds"] <= 0:
-                    c.pop(dk)
-                if n["hp"] <= 0:
-                    outcome = "win"
+        if not outcome:
+            ed, edrain, el_ = self._fx_round_end(c["fx_e"], n["name"], E["d"]["max_qi"])
+            if ed:
+                n["hp"] -= ed
+            lines += el_
+            c["e_qi"] = max(0, c["e_qi"] - edrain)
+            if n["hp"] <= 0:
+                outcome = "win"
+            else:
+                pdm, pdrain, pl_ = self._fx_round_end(p["fx"], "You", P["d"]["max_qi"])
+                if pdm:
+                    p["hp"] -= pdm
+                lines += pl_
+                p["qi"] = max(0, p["qi"] - pdrain)
+                if p["hp"] <= 0:
+                    outcome = "lose"
+        for k in list(c["cd"]):
+            c["cd"][k] -= 1
+            if c["cd"][k] <= 0:
+                del c["cd"][k]
         for k in ("coat", "e_coat"):
             if c.get(k, 0) > 0:
                 c[k] -= 1
@@ -517,9 +568,16 @@ class CombatMixin:
             if n.get("group"):
                 self._mark_fled(n)
                 text += self._next_in_queue(c)
+        if not self.s["combat"]:
+            self._fx_settle()
         if not self.dead:
             self.clamp_vitals()
-        status = f" [You {max(0, p['hp'])} HP · {n['name']} {max(0, n['hp'])} HP]" if self.s["combat"] else ""
+        aff = ""
+        if self.s["combat"]:
+            mine = ", ".join(f"{f['s']} T{f['t']}" for f in p["fx"])
+            theirs = ", ".join(f"{f['s']} T{f['t']}" for f in self.s["combat"].get("fx_e", []))
+            aff = (f" · you: {mine}" if mine else "") + (f" · {n['name']}: {theirs}" if theirs else "")
+        status = f" [You {max(0, p['hp'])} HP · {n['name']} {max(0, n['hp'])} HP{aff}]" if self.s["combat"] else ""
         return self._finish(True, text + status, kind="combat_round", round=c["round"], player_hp=max(0, p["hp"]),
                             enemy_hp=max(0, n["hp"]), outcome=outcome)
 

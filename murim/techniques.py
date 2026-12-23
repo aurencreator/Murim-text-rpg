@@ -18,6 +18,10 @@ class TechMixin:
             return t["ttype"] + (f" ({t['weapon']})" if t["weapon"] else "")
         return f"{t['ttype']} {e} x{AFF_DMG if e in self.p['affinity'] else NONAFF_DMG}"
 
+    def _tech_fx_text(self, t):
+        fx = ", ".join(f"{e['status']} {e['chance'] * 100:.0f}%" for e in t.get("effects", []))
+        return (fx or "") + (f" · cooldown {t['cooldown']}" if t.get("cooldown") else "")
+
     def _tech_mastery(self, t):
         return rules.mastery_frac(self.p["mastery"].get(t["id"], 0))
 
@@ -47,6 +51,15 @@ class TechMixin:
                 body += 0.5 * TIER_SCALE[t["tier"] - 1] * f
         return mv, body
 
+    def _body_dev_cut(self):
+        """Slotted body arts toughen the meridians: up to 25% less deviation from hard training."""
+        cut = 0.0
+        for tid in self.p.get("slots", []):
+            t = self._tech(tid)
+            if t and t["ttype"] == "body":
+                cut += (0.03 + 0.01 * t["tier"]) * TECH_RARITY_F[t["rarity"]] * (1 + 0.5 * self._tech_mastery(t))
+        return min(0.25, cut)
+
     def _default_tech(self):
         for tid in self.p.get("slots", []):
             t = self._tech(tid)
@@ -57,7 +70,7 @@ class TechMixin:
     def _tech_qi(self, t):
         if not t:
             return self._tech_cost()
-        base = rules.qi_cost(self.p["realm"]) * t["cost_mult"]
+        base = rules.qi_cost(t["tier"] - 1) * t["cost_mult"] * (OVER_REALM_QI if self._art_over(t) else 1.0)
         return max(1, int(base * rules.affinity_cost(self.p["affinity"], t["element"])))
 
     def _teach_stock(self, n):
@@ -82,7 +95,9 @@ class TechMixin:
             if not t:
                 return self._fail("No such art.")
             return self._finish(True, f"{t['id']} {t['name']}: T{t['tier']} {t['rarity']} {self._tech_tag(t)}, power x{t['power_mult']}, qi x{t['cost_mult']}"
-                                      f"{', ' + t['effect'] if t['effect'] else ''}{', FORBIDDEN (x1.35, deviation each use)' if t['forbidden'] else ''}"
+                                      f"{', ' + t['effect'] if t['effect'] else ''}{', inflicts ' + self._tech_fx_text(t) if self._tech_fx_text(t) else ''}"
+                                      f"{', runs at half power until you reach the ' + REALMS[t['tier'] - 1] + ' realm' if self._art_over(t) else ''}"
+                                      f"{', FORBIDDEN (x1.35, deviation each use)' if t['forbidden'] else ''}"
                                       f", {t['align']}{', of the ' + self.w['sects'][t['origin_sect']]['name'] if t.get('origin_sect') else ''}.", kind="techniques")
         known = p.get("techniques", {})
         if not known:
@@ -92,7 +107,8 @@ class TechMixin:
             t = self._tech(tid)
             slot = f" [slot {p['slots'].index(tid) + 1}]" if tid in p["slots"] else ""
             rows.append(f"{tid} {t['name']} T{t['tier']} {self._tech_tag(t)} · pow x{t['power_mult']} qi {self._tech_qi(t)}"
-                        f"{' · ' + t['effect'] if t['effect'] else ''}{' · FORBIDDEN' if t['forbidden'] else ''} · mastery {self._tech_mastery(t) * 100:.0f}%{slot}")
+                        f"{' · ' + t['effect'] if t['effect'] else ''}{' · ' + self._tech_fx_text(t) if self._tech_fx_text(t) else ''}"
+                        f"{' · HALF POWER (above your realm)' if self._art_over(t) else ''}{' · FORBIDDEN' if t['forbidden'] else ''} · mastery {self._tech_mastery(t) * 100:.0f}%{slot}")
         return self._finish(True, f"Slots {len(p['slots'])}/{self._slot_limit()}\n" + "\n".join(rows), kind="techniques")
 
     def slot(self, tid):
@@ -117,8 +133,8 @@ class TechMixin:
         p = self.p
         if t["id"] in p["techniques"]:
             return False, f"You already know the {t['name']}."
-        if p["realm"] < t["tier"] - 1:
-            return False, f"The {t['name']} needs the {REALMS[t['tier'] - 1]} realm."
+        if p["realm"] < t["tier"] - 2:
+            return False, f"The {t['name']} is too far above you (it needs at least the {REALMS[t['tier'] - 2]} realm to even begin)."
         days = self._learn_days(t)
         n = self._run_days(days)
         if self.dead:
@@ -133,6 +149,8 @@ class TechMixin:
             extra = f" (The {self.w['sects'][sid]['name']} guards this art; word may travel.)"
         if t["forbidden"]:
             extra += " It is a forbidden art: every use gnaws at your meridians."
+        if self._art_over(t):
+            extra += f" It is a realm above you, so it will run at half power until you reach the {REALMS[t['tier'] - 1]} realm."
         return True, f"After {n} day(s) you have learned the {t['name']} ({self._tech_tag(t)}).{extra}"
 
     def learn(self, item_id):
@@ -164,7 +182,7 @@ class TechMixin:
         sid = npc.get("sect")
         sect_ok = (not sid) or p["sect"] == sid or p["sect_aff"].get(sid, 0) >= 20
         if n is None:
-            rows = [f"{i + 1}) {t['name']} T{t['tier']} {self._tech_tag(t)}{' [needs ' + REALMS[t['tier'] - 1] + ']' if p['realm'] < t['tier'] - 1 else ''} — "
+            rows = [f"{i + 1}) {t['name']} T{t['tier']} {self._tech_tag(t)}{' [half power until ' + REALMS[t['tier'] - 1] + ']' if p['realm'] < t['tier'] - 1 else ''}{' [too advanced]' if p['realm'] < t['tier'] - 2 else ''} — "
                     f"{rules.money_str(self._tech_price(t, mult))}, {self._learn_days(t)} days" for i, t in enumerate(stock) if t["id"] not in p["techniques"]]
             return self._finish(True, f"{npc['name']} can teach:\n" + ("\n".join(rows) if rows else "nothing you don't know.")
                                 + ("" if sect_ok else "\n(Their sect arts are closed to outsiders.)"), kind="teach")
@@ -215,6 +233,11 @@ class TechMixin:
                  cost_mult=round((ta["cost_mult"] + tb["cost_mult"]) / 2 * 1.1, 2), effect=ta["effect"] or tb["effect"],
                  forbidden=ta["forbidden"] or tb["forbidden"], origin_sect=None, learn_days=0)
         t["align"] = "demonic" if t["forbidden"] else ta["align"]
+        merged = {}
+        for e in ta.get("effects", []) + tb.get("effects", []):
+            merged[e["status"]] = max(merged.get(e["status"], 0), e["chance"])
+        t["effects"] = [{"status": s, "chance": c} for s, c in sorted(merged.items(), key=lambda kv: -kv[1])[:2]]
+        t["cooldown"] = max(ta.get("cooldown", 0), tb.get("cooldown", 0))
         gen.require_valid("technique", t)
         self.w["techniques"][t["id"]] = t
         p["mastery"][t["id"]] = (p["mastery"].get(a, 0) + p["mastery"].get(b, 0)) * 0.15

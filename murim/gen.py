@@ -39,20 +39,65 @@ def gen_technique(w, rng, tier, rarity=None, *, ttype=None, element="any", weapo
         names = TECH_NAMES[ttype]
     f = TECH_RARITY_F[rarity]
     pm = round(rng.uniform(0.9, 1.15) * f, 2)
-    effect = None
-    if ttype in ("strike", "weapon") and rng.random() < 0.4:
-        effect = rng.choice(["stun", "bleed", "poison"] if forbidden else ["stun", "bleed", "poison", "stun"])
-    elif ttype == "support":
-        effect = rng.choice(["heal", "heal", "qi"])
+    effect = rng.choice(["heal", "heal", "qi"]) if ttype == "support" else None
+    effects = _tech_effects(rng, ttype, elem, wep, rarity, forbidden)
     t = {"id": new_id(w, "tec"), "name": f"{ITEM_TIER_PREFIX[tier]} {rng.choice(names)}" + (f" {rng.choice(EPITHETS)}" if rarity in ("rare", "legendary") else ""),
          "tier": tier, "rarity": rarity, "ttype": ttype, "element": elem, "weapon": wep, "power_mult": pm,
          "cost_mult": round(max(0.5, pm * rng.uniform(0.75, 1.1)), 2), "effect": effect, "forbidden": bool(forbidden),
+         "scales": tech_scales(ttype, elem), "cooldown": tech_cooldown(tier, rarity), "effects": effects,
          "align": "demonic" if forbidden else rng.choices(["orthodox", "unorthodox"], [70, 30])[0],
          "learn_days": int(rng.uniform(8, 14) * tier * (1 + 0.25 * RARITIES.index(rarity))), "origin_sect": origin_sect,
          "description": f"{_a(rarity).capitalize()} {ttype} art" + (f" of {elem}" if elem else "") + (", forbidden" if forbidden else "") + "."}
     require_valid("technique", t)
     w.setdefault("techniques", {})[t["id"]] = t
     return t["id"]
+
+
+def tech_scales(ttype, elem):
+    """Which of your stats feed an art's damage (strikes by element; weapon arts are driven by Might)."""
+    if ttype == "strike":
+        return dict(ELEM_SCALES[elem])
+    return {"might": 1.0} if ttype == "weapon" else {}
+
+
+def tech_cooldown(tier, rarity):
+    return max(0, RARITIES.index(rarity) - 1) + (1 if tier >= 5 else 0)
+
+
+def _tech_effects(rng, ttype, elem, wep, rarity, forbidden):
+    """Secondary effects of an attack art: what it tends to inflict, and how often."""
+    if ttype not in ("strike", "weapon"):
+        return []
+    eff = []
+    if ttype == "strike":
+        if elem:
+            eff.append(ELEM_STATUS[elem])
+        elif rng.random() < 0.5:
+            eff.append(rng.choice(["bleed", "stun", "poison"]))
+    elif rng.random() < 0.75:
+        eff.append(rng.choice(WEAPON_STATUS[wep]))
+    if forbidden:
+        eff.append(rng.choice(["sap", "poison"]))
+    elif rarity in ("rare", "legendary") and rng.random() < (0.5 if rarity == "rare" else 0.85):
+        eff.append(rng.choice(STATUS_ELEM_ATTACK))
+    eff = list(dict.fromkeys(eff))[:2]
+    return [{"status": s, "chance": round(rng.uniform(0.40, 0.65), 2)} for s in eff]
+
+
+def upgrade_technique(t):
+    """Older saves: give an art its scales, cooldown and effect list (no dice, so a saved world stays the same)."""
+    if "effects" in t and "scales" in t and "cooldown" in t:
+        return
+    t.setdefault("scales", tech_scales(t["ttype"], t["element"]))
+    t.setdefault("cooldown", tech_cooldown(t["tier"], t["rarity"]))
+    if "effects" not in t:
+        eff = []
+        if t["ttype"] == "strike" and t["element"]:
+            eff.append({"status": ELEM_STATUS[t["element"]], "chance": 0.4})
+        if t.get("effect") in ("stun", "bleed", "poison"):
+            eff.append({"status": t["effect"], "chance": 0.35})
+            t["effect"] = None
+        t["effects"] = eff[:2]
 
 
 def _a(word):

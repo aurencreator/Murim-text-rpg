@@ -85,7 +85,7 @@ class TheftMixin:
         crowd = 1.0 if night else 1 + min(0.15, 0.01 * len(people))
         heat = 1 + self._heat() / 100
         alert0 = base * lock * crowd * heat
-        mine0 = d["haste"] + 0.5 * d["will"] + 0.2 * self.p["insight"]        # a feel for how people look and what they miss
+        mine0 = d["haste"] * (1 + self._passives()[0]) + 0.5 * d["will"] + 0.2 * self.p["insight"]        # a feel for how people look and what they miss
         rm, ra = self.rng.uniform(0.8, 1.2), self.rng.uniform(0.8, 1.2)
         mine, alert = mine0 * rm, alert0 * ra
         r = mine / max(0.1, alert)

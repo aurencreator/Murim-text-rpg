@@ -222,6 +222,8 @@ class Core:
             return
         p["hp"] = min(d["max_hp"], p["hp"] + max(1, int(d["max_hp"] * 0.04)))
         p["qi"] = min(d["max_qi"], p["qi"] + max(1, int(d["max_qi"] * 0.10)))
+        if p.get("fx"):
+            self._fx_day()
         left_y = (p["lifespan_days"] - self.age_days()) / 365
         for th, msg in ((20, "You notice the first grey in your hair."), (10, "Your joints ache in the cold; recovery is slower than it was."),
                         (5, "Old injuries whisper. You feel the shape of your remaining years."),

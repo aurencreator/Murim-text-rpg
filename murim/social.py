@@ -232,6 +232,9 @@ class SocialMixin:
             p["deviation"] = max(0.0, p["deviation"] - max(3, 10 * ratio)); msg = "your qi calms"
         elif e == "extend_lifespan":
             p["lifespan_days"] += int(180 * pot); msg = "a quiet vitality settles in your bones"
+        elif e == "cure_status":
+            k = self._fx_clear(p["fx"], it["tier"])
+            msg = f"{k} affliction{'s' if k != 1 else ''} ebb{'' if k != 1 else 's'} away" if k else "it finds nothing in you to cure and is wasted"
         elif e == "conceal":
             days = int(20 + 10 * pot)
             p["conceal_until"] = max(p.get("conceal_until", -1), self.day) + days
@@ -296,7 +299,8 @@ class SocialMixin:
         p["money"] -= cost
         if service == "heal":
             p["hp"], p["injured_until"] = d["max_hp"], -1
-            return self._finish(True, f"The healer restores you and clears your injuries ({rules.money_str(cost)}).", kind="heal")
+            p["fx"] = []
+            return self._finish(True, f"The healer restores you and clears your injuries and afflictions ({rules.money_str(cost)}).", kind="heal")
         if service == "calm":
             p["deviation"] = max(0.0, p["deviation"] - 25)
             return self._finish(True, f"Needles and herbs calm your qi. Deviation falls by 25% ({rules.money_str(cost)}).", kind="calm")

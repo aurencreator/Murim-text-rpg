@@ -13,6 +13,19 @@ from murim.data import *
 from murim import rules, sheets
 
 
+def _check_fx(lst, in_combat):
+    seen = {}
+    for f in lst:
+        lib = STATUS_LIB[f["s"]]
+        assert 1 <= f["t"] <= 8 and f["left"] > 0 and f["d"] >= 0, f
+        assert lib["kind"] != "dot" or f["d"] >= 1, f
+        assert in_combat or lib["kind"] == "dot", f"{f['s']} lingered outside a fight"
+        seen.setdefault(f["s"], []).append(f["t"])
+    for s, tiers in seen.items():
+        assert len(tiers) == len(set(tiers)) and len(tiers) <= MAX_STATUS_TIERS, (s, tiers)
+        assert STATUS_LIB[s]["kind"] != "control" or len(tiers) == 1, (s, tiers)
+
+
 def check_invariants(g):
     p, w = g.p, g.w
     for k in STATS:
@@ -36,6 +49,9 @@ def check_invariants(g):
     for slot, iid in p["equipped"].items():
         assert iid is None or iid in p["inventory"]
     assert set(p["slots"]) <= set(p["techniques"]) and len(set(p["slots"])) == len(p["slots"]) and len(p["slots"]) <= 3 + p["realm"] + 8
+    _check_fx(p["fx"], in_combat=bool(g.s["combat"]))
+    if g.s["combat"]:
+        _check_fx(g.s["combat"].get("fx_e", []), in_combat=True)
     for tid in p["techniques"]:
         assert not sheets.validate("technique", w["techniques"][tid])
     assert p["loc"] in w["locations"]
@@ -77,7 +93,8 @@ def bot_turn(g, rng):
         lambda: g.explore(rng.choice(list(DIRECTIONS))),
         lambda: g.train(rng.choice(STATS), rng.randint(1, 30), rng.choice(["normal", "normal", "hard"])),
         lambda: g.meditate(rng.randint(1, 40), rng.choice(["normal", "normal", "hard"])),
-        lambda: g.practice(rng.choice(WEAPONS + ELEMENTS), rng.randint(1, 30)),
+        lambda: g.practice(rng.choice(WEAPONS + ELEMENTS + ["qingong", "body", "strike", "support"]), rng.randint(1, 30)),
+        lambda: g.channel(rng.choice(list(p["techniques"]) or [""])),
         lambda: g.labor(rng.randint(1, 15)),
         lambda: g.rest(rng.randint(1, 10)),
         lambda: g.look(), lambda: g.status(), lambda: g.inventory(), lambda: g.map(),
@@ -1117,14 +1134,14 @@ def test_stun_poison_and_forbidden_cost():
     foe = _fight_with(g, role="berserker" if False else "bandit")
     foe["hp"] = 10 ** 6
     c = g.s["combat"]
-    c["e_stun"] = 1
+    c["fx_e"].append({"s": "stun", "t": 1, "d": 0, "left": 1, "fresh": False})
     r = g.fight("attack")
-    assert "cannot act" in r["text"] and c["e_stun"] == 0
-    c["poison"] = {"dmg": 7, "rounds": 2}
+    assert "cannot act" in r["text"] and not c["fx_e"]
+    c["fx_e"].append({"s": "poison", "t": 1, "d": 7, "left": 2, "fresh": False})
     hp = foe["hp"]
     g.p["hp"] = 10 ** 5
     g.fight("defend")
-    assert foe["hp"] <= hp - 7 and c["poison"]["rounds"] == 1
+    assert foe["hp"] <= hp - 7 and c["fx_e"][0]["left"] == 1
     # forbidden arts: stronger, and every use adds deviation
     tid = gen.gen_technique(g.w, g.rng, 1, "common", ttype="strike", element="Fire", forbidden=True)
     t = g.w["techniques"][tid]
@@ -1602,7 +1619,7 @@ def test_using_teaches_the_use_and_exposes_hidden_effects():
     g.p["qi"] = 0
     hp0 = g.p["hp"] = g.pd()["max_hp"]
     r = g.use(i)
-    assert r["ok"] and g.p["lore"]["restore_qi"] == 3 and "toxin" in r["text"] and g.p["hp"] < hp0 and g.p["qi"] > 0
+    assert r["ok"] and g.p["lore"]["restore_qi"] == 3 and "toxin" in r["text"] and any(f["s"] == "poison" for f in g.p["fx"]) and g.p["qi"] > 0
     j = _pill(g, "restore_qi", tier=1)
     assert "secret" in g._stat_line(g.item(j))                    # now known
     k = _pill(g, "cure_deviation", tier=1)
@@ -2713,3 +2730,369 @@ def test_found_herb_is_in_the_pack_and_named_by_what_you_know():
         assert len(new) == 1
         it = g.item(next(iter(new)))
         assert it["kind"] == "herb" and g._fresh(it) > 0.95                      # picked now, so it is fresh now
+
+
+# ======================================================================= tiers, statuses, training profiles (v1.3)
+def _art(g, tier, ttype="strike", element="Fire", weapon=None, rarity="common", effects=None, cooldown=None):
+    from murim import gen
+    tid = gen.gen_technique(g.w, g.rng, tier, rarity, ttype=ttype, element=element, weapon=weapon)
+    t = g.w["techniques"][tid]
+    if effects is not None:
+        t["effects"] = effects
+    if cooldown is not None:
+        t["cooldown"] = cooldown
+    g.p["techniques"][tid] = g.day
+    if tid not in g.p["slots"]:
+        g.p["slots"].append(tid)
+    return t
+
+
+def _hit_range(g, t, foe_realm=0):
+    foe = _fight_with(g, realm=foe_realm)
+    P, E = g._cb_player(), g._cb_npc(foe)
+    P["tech"], P["tbonus"], P["tm"], P["tpow"] = t, g._tech_bonus(t["element"]), 0.0, g._art_power(t)
+    P["fxm"], E["fxm"] = g._fx_mods(g.p["fx"]), g._fx_mods([])
+    return g._hit(P, E, "technique")[2], P, E
+
+
+def test_art_damage_follows_the_arts_own_tier():
+    g = _tech_game(3, realm=4)
+    g.p["stats"]["spirit"] = 9
+    lows = []
+    for tier in (1, 3, 5):
+        t = _art(g, tier)
+        t["power_mult"], t["scales"] = 1.0, {"spirit": 1.0}
+        info, _, _ = _hit_range(g, t)
+        lows.append(info["hi"])
+        g.s["combat"] = None
+    assert lows[0] < lows[1] < lows[2]
+
+
+def test_arts_above_your_realm_are_learnable_at_half_power_and_cost_more_qi():
+    g = _tech_game(4, realm=1)
+    ok_t, over_t, far_t = _art(g, 2), _art(g, 3), _art(g, 4)
+    for t in (ok_t, over_t, far_t):
+        g.p["techniques"].pop(t["id"]), g.p["slots"].remove(t["id"])
+    assert not g._art_over(ok_t) and g._art_over(over_t)
+    assert g._art_power(over_t) == pytest.approx(rules.tech_power(2) * 0.5)
+    ok, text = g._learn(over_t, "")
+    assert ok and "half power" in text
+    ok, text = g._learn(far_t, "")
+    assert not ok and "too far above" in text
+    over_t["cost_mult"] = ok_t["cost_mult"] = 1.0
+    over_t["element"] = ok_t["element"] = None
+    assert g._tech_qi(over_t) > g._tech_qi(ok_t)
+
+
+def test_same_tier_refreshes_and_different_tiers_stack():
+    g = _tech_game()
+    lst = []
+    g._fx_add(lst, "burn", 1, 100, "Foe")
+    g._fx_add(lst, "burn", 1, 100, "Foe")
+    assert len(lst) == 1
+    g._fx_add(lst, "burn", 3, 100, "Foe")
+    assert len(lst) == 2 and "stacking" in g._fx_add(lst, "burn", 2, 100, "Foe")
+    g._fx_add(lst, "burn", 4, 100, "Foe")
+    assert sorted(f["t"] for f in lst) == [2, 3, 4]                   # only three tiers at once; the weakest is dropped
+    assert max(f["d"] for f in lst) > min(f["d"] for f in lst)        # a higher tier burns harder
+
+
+def test_control_statuses_do_not_stack_the_highest_tier_holds():
+    g = _tech_game()
+    lst = []
+    g._fx_add(lst, "stun", 2, 0, "Foe")
+    g._fx_add(lst, "stun", 1, 0, "Foe")
+    g._fx_add(lst, "stun", 3, 0, "Foe")
+    assert len(lst) == 1 and lst[0]["t"] == 3
+
+
+def test_resistance_scales_with_the_targets_stat():
+    g = _tech_game()
+    hits = {}
+    for res in (1, 200):
+        n = 0
+        for _ in range(400):
+            n += bool(g._fx_apply([], "burn", 1, 0.5, 10, 3.0, res, "Foe"))
+        hits[res] = n
+    assert hits[1] > 100 > hits[200]
+
+
+def test_burn_runs_down_ticks_and_expires_in_a_fight():
+    g = _tech_game()
+    foe = _fight_with(g)
+    foe["hp"] = 10 ** 6
+    c = g.s["combat"]
+    g._fx_add(c["fx_e"], "burn", 1, 100, foe["name"])
+    d0 = c["fx_e"][0]["d"]
+    hp = foe["hp"]
+    g.p["hp"] = 10 ** 5
+    for _ in range(3):
+        g.fight("defend")
+    assert not c["fx_e"]
+    assert hp - foe["hp"] >= d0 * 3
+
+
+def test_stun_costs_exactly_one_action_after_it_lands():
+    g = _tech_game(5)
+    foe = _fight_with(g)
+    foe["hp"], g.p["hp"] = 10 ** 6, 10 ** 5
+    c = g.s["combat"]
+    g._fx_add(c["fx_e"], "stun", 1, 0, foe["name"])              # landed mid-round: it is fresh
+    g._fx_round_end(c["fx_e"], foe["name"])                       # ...that round ends; the stun has not been used yet
+    assert c["fx_e"] and c["fx_e"][0]["left"] == 1
+    r = g.fight("defend")
+    assert "cannot act" in r["text"] and not c["fx_e"]
+    r = g.fight("defend")
+    assert "cannot act" not in r["text"]
+
+
+def test_a_stunned_player_loses_the_action():
+    g = _tech_game()
+    foe = _fight_with(g)
+    foe["hp"], g.p["hp"] = 10 ** 6, 10 ** 5
+    g.p["fx"].append({"s": "stun", "t": 1, "d": 0, "left": 1, "fresh": False})
+    r = g.fight("attack")
+    assert "stunned and lose your action" in r["text"] and foe["hp"] == 10 ** 6
+    assert not any(f["s"] == "stun" for f in g.p["fx"])
+
+
+def test_soak_makes_lightning_and_ice_hit_harder_but_not_fire():
+    g = _tech_game(6, realm=2)
+    bolt, frost, flame = _art(g, 2, element="Lightning"), _art(g, 2, element="Ice"), _art(g, 2, element="Fire")
+    _, P, E = _hit_range(g, bolt)
+    dry, wet = g._fx_mods([]), g._fx_mods([{"s": "soak", "t": 2, "d": 0, "left": 2}])
+    his = {}
+    for name, t in (("bolt", bolt), ("frost", frost), ("flame", flame)):
+        P["tech"], P["tpow"], P["tbonus"] = t, g._art_power(t), 1.0
+        E["fxm"] = dry
+        a = g._hit(P, E, "technique")[2]["hi"]
+        E["fxm"] = wet
+        his[name] = (a, g._hit(P, E, "technique")[2]["hi"])
+    assert his["bolt"][1] > his["bolt"][0] * 1.15 and his["frost"][1] > his["frost"][0] * 1.15
+    assert his["flame"][1] == his["flame"][0]
+
+
+def test_shock_blocks_the_qi_coat_and_makes_arts_cost_more():
+    g = _tech_game(7)
+    t = _art(g, 1)
+    foe = _fight_with(g)
+    foe["hp"], g.p["hp"] = 10 ** 6, 10 ** 5
+    g.p["fx"].append({"s": "shock", "t": 1, "d": 0, "left": 3, "fresh": False})
+    r = g.fight("attack", infuse=True)
+    assert "cannot coat" in r["text"] and not g.s["combat"].get("coat")
+    qi = g.p["qi"]
+    g.fight("technique", tech=t["id"])
+    assert qi - g.p["qi"] >= int(g._tech_qi(t) * 1.5)
+
+
+def test_arts_with_a_cooldown_cannot_be_spammed():
+    g = _tech_game(8)
+    t = _art(g, 1, cooldown=2, effects=[])
+    foe = _fight_with(g)
+    foe["hp"], g.p["hp"] = 10 ** 6, 10 ** 5
+    assert g.fight("technique", tech=t["id"])["ok"]
+    r = g.fight("technique", tech=t["id"])
+    assert not r["ok"] and "cooling down" in r["text"]
+    g.fight("attack")
+    g.fight("attack")
+    assert g.fight("technique", tech=t["id"])["ok"]
+
+
+def test_an_art_inflicts_its_effect_on_the_enemy():
+    g = _tech_game(9, realm=2)
+    t = _art(g, 3, effects=[{"status": "poison", "chance": 1.0}])
+    g.p["stats"]["spirit"] = 9
+    seen = 0
+    for _ in range(12):
+        g.s["combat"] = None
+        foe = _fight_with(g)
+        foe["hp"], g.p["hp"], g.p["qi"] = 10 ** 6, 10 ** 5, g.pd()["max_qi"]
+        g.fight("technique", tech=t["id"])
+        seen += any(f["s"] == "poison" for f in g.s["combat"]["fx_e"])
+    assert seen >= 3
+
+
+def test_enemies_poison_and_bleed_you_by_their_style():
+    g = _tech_game(10)
+    for style, status in (("venom_hand", "poison"), ("pounce", "bleed"), ("brute", "stun")):
+        foe = _fight_with(g)
+        foe["style"] = style
+        assert g._enemy_status(foe, "attack")[0] == status
+        g.s["combat"] = None
+    foe = _fight_with(g)
+    foe["element"] = "Ice"
+    assert g._enemy_status(foe, "technique")[0] == "freeze"
+    foe["element"] = None
+    assert g._enemy_status(foe, "technique")[0] is None
+
+
+def test_poison_from_enemies_actually_lands_on_the_player():
+    g = _tech_game(11, realm=0)
+    landed = 0
+    for _ in range(40):
+        g.s["combat"] = None
+        g.p["fx"] = []
+        foe = _fight_with(g)
+        foe["style"] = "venom_hand"
+        foe["hp"], g.p["hp"] = 10 ** 6, 10 ** 6
+        g.fight("defend")
+        landed += any(f["s"] == "poison" for f in g.p["fx"])
+    assert landed >= 1
+
+
+def test_only_damage_over_time_lingers_after_a_fight():
+    g = _tech_game(12)
+    foe = _fight_with(g)
+    foe["hp"] = 1
+    g.p["fx"] = [{"s": "burn", "t": 1, "d": 3, "left": 4, "fresh": False}, {"s": "soak", "t": 1, "d": 0, "left": 3, "fresh": False},
+                 {"s": "freeze", "t": 1, "d": 0, "left": 3, "fresh": False}]
+    g.p["hp"] = 10 ** 5
+    for _ in range(6):
+        if not g.s["combat"]:
+            break
+        g.fight("attack")
+    assert g.s["combat"] is None
+    assert [f["s"] for f in g.p["fx"]] == ["burn"]
+
+
+def test_open_world_damage_over_time_ticks_but_never_kills():
+    g = _walk_game(13)
+    g.p["hp"] = 5
+    g.p["fx"] = [{"s": "poison", "t": 2, "d": 40, "left": 8, "fresh": False}]
+    for _ in range(6):
+        g._run_days(1)
+        assert g.p["hp"] >= 1 and not g.dead
+    assert not g.p["fx"]
+
+
+def test_healer_and_antidote_clear_afflictions():
+    g = _walk_game(14)
+    g.p["fx"] = [{"s": "poison", "t": 1, "d": 2, "left": 4, "fresh": False}, {"s": "burn", "t": 3, "d": 2, "left": 4, "fresh": False}]
+    cure = _pill(g, "cure_status", tier=2)
+    r = g.use(cure)
+    assert r["ok"] and [f["s"] for f in g.p["fx"]] == ["burn"]          # a tier-2 pill clears the tier-1 poison, not the tier-3 burn
+    g.p["realm"] = 1
+    big = _pill(g, "cure_status", tier=3)
+    assert g.use(big)["ok"] and g.p["fx"] == []
+    assert "clears" in g._effect_text("cure_status", 1.0)
+    g.p["fx"] = [{"s": "burn", "t": 5, "d": 2, "left": 4, "fresh": False}]
+    g._need_building = lambda b: True
+    g.p["money"] = 10 ** 6
+    assert g.healer("heal")["ok"] and g.p["fx"] == []
+
+
+def test_channel_a_support_art_heals_cures_and_is_limited_per_day():
+    g = _tech_game(15, realm=2)
+    t = _art(g, 2, ttype="support", element=None)
+    t["effect"] = "heal"
+    g.p["hp"] = 1
+    g.p["fx"] = [{"s": "bleed", "t": 1, "d": 2, "left": 3, "fresh": False}]
+    r = g.channel(t["id"])
+    assert r["ok"] and g.p["hp"] > 1 and not g.p["fx"] and "affliction" in r["text"]
+    assert g.channel(t["id"])["ok"]
+    r = g.channel(t["id"])
+    assert not r["ok"] and "drained" in r["text"]
+    g._run_days(1)
+    assert g.channel(t["id"])["ok"]
+    assert not g.channel("tec_nope")["ok"]
+
+
+def test_practising_a_weapon_trains_its_stat_profile():
+    g = _tech_game(16, realm=1)
+    g.p["stats"]["poise"] = 5
+    before = dict(g.p["stat_xp"])
+    r = g.practice("Sword", 20)
+    assert r["ok"] and "Sword" in r["text"]
+    gained = {k: g.p["stat_xp"].get(k, 0) - before.get(k, 0) + 0 for k in STATS}
+    assert any(g.p["stats"][k] > 5 or g.p["stat_xp"].get(k, 0) > before.get(k, 0) for k in ("poise", "might", "haste", "fortitude"))
+    assert g.p["mastery"].get("Sword", 0) > 0
+    assert PRACTICE_STATS["Sword"]["poise"] > PRACTICE_STATS["Sword"]["haste"]
+
+
+def test_every_practice_profile_sums_to_one_hundred_and_uses_real_stats():
+    for k, w in PRACTICE_STATS.items():
+        assert sum(w.values()) == 100 and set(w) <= set(STATS), k
+    assert set(WEAPONS) <= set(PRACTICE_STATS)
+
+
+def test_practising_qingong_needs_a_movement_art_and_builds_haste():
+    g = _tech_game(17, realm=1)
+    assert not g.practice("qingong", 5)["ok"]
+    t = _art(g, 1, ttype="movement", element=None)
+    haste0 = g.p["stat_xp"].get("haste", 0) + g.p["stats"]["haste"] * 1000
+    r = g.practice("qingong", 30)
+    assert r["ok"] and g.p["mastery"].get(t["id"], 0) > 0
+    assert g.p["stat_xp"].get("haste", 0) + g.p["stats"]["haste"] * 1000 > haste0
+
+
+def test_practice_reports_stats_that_are_at_their_limit():
+    g = _tech_game(18, realm=0)
+    pool = rules.pool_cap(0, g.p["layer"])
+    g.p["stats"] = {k: 5 for k in STATS}
+    g.p["stats"]["might"] = int(pool) - sum(g.p["stats"][k] for k in STATS if k != "might")
+    r = g.practice("Mace", 5)
+    assert r["ok"] and "cannot grow further" in r["text"]
+
+
+def test_movement_arts_speed_travel_and_body_arts_ease_hard_training():
+    g = _tech_game(19, realm=1)
+    s0, cut0 = g._speed_ratio(), g._body_dev_cut()
+    _art(g, 2, ttype="movement", element=None)
+    _art(g, 2, ttype="body", element=None)
+    assert g._speed_ratio() > s0 and 0 < g._body_dev_cut() <= 0.25 and cut0 == 0
+    g2 = _tech_game(19, realm=1)
+    for gg in (g, g2):
+        gg.p["deviation"] = 0.0
+        gg.p["stats"]["spirit"] = 5
+    g.train("might", 3, "hard")
+    g2.train("might", 3, "hard")
+    assert g.p["deviation"] < g2.p["deviation"]
+
+
+def test_technique_sheets_carry_scales_cooldown_and_effects():
+    from murim import gen
+    g = _tech_game(20)
+    for seed in range(60):
+        rng = random.Random(seed)
+        for ttype in TECH_TYPES:
+            for rarity in RARITIES:
+                tid = gen.gen_technique(g.w, rng, rng.randint(1, 8), rarity, ttype=ttype, forbidden=(seed % 7 == 0))
+                t = g.w["techniques"][tid]
+                assert not sheets.validate("technique", t)
+                assert len(t["effects"]) <= 2 and len({e["status"] for e in t["effects"]}) == len(t["effects"])
+                assert all(e["status"] in STATUS_LIB and 0.4 <= e["chance"] <= 0.65 for e in t["effects"])
+                assert t["cooldown"] == max(0, RARITIES.index(rarity) - 1) + (1 if t["tier"] >= 5 else 0)
+                if ttype == "strike" and t["element"]:
+                    assert t["effects"][0]["status"] == ELEM_STATUS[t["element"]] and abs(sum(t["scales"].values()) - 1.0) < 1e-9
+                if ttype in ("movement", "body", "support"):
+                    assert t["effects"] == []
+
+
+def test_old_techniques_are_upgraded_on_load(tmp_path):
+    from murim import gen
+    g = _tech_game(21)
+    t = _art(g, 2, element="Fire")
+    for k in ("scales", "cooldown", "effects"):
+        t.pop(k)
+    t["effect"] = "bleed"
+    gen.upgrade_technique(t)
+    assert {e["status"] for e in t["effects"]} == {"burn", "bleed"} and t["effect"] is None and t["scales"] and "cooldown" in t
+
+
+def test_fusing_merges_effects_and_keeps_two():
+    g = _tech_game(22, realm=2)
+    a = _art(g, 2, element="Fire", effects=[{"status": "burn", "chance": 0.5}])
+    b = _art(g, 2, element="Fire", effects=[{"status": "bleed", "chance": 0.45}, {"status": "burn", "chance": 0.6}])
+    g.p["mastery"][a["id"]] = g.p["mastery"][b["id"]] = 10 ** 6
+    g.p["insight"] = 60
+    r = g.fuse(a["id"], b["id"])
+    assert r["ok"]
+    new = g.w["techniques"][g.p["slots"][-1]]
+    assert {e["status"]: e["chance"] for e in new["effects"]} == {"burn": 0.6, "bleed": 0.45}
+
+
+def test_status_shows_afflictions_and_toxic_pills_poison_you():
+    g = _walk_game(23)
+    assert "Afflicted" not in g.status()["text"]
+    g.p["fx"] = [{"s": "burn", "t": 2, "d": 3, "left": 3, "fresh": False}]
+    assert "Afflicted: burn T2" in g.status()["text"]

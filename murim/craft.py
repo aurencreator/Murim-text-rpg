@@ -6,7 +6,7 @@ from . import rules, gen
 from .social import GOOD
 
 SMITH = {"hide": [("armor", None)], "bone": [("weapon", "Mace"), ("weapon", "Blade")], "fang": [("weapon", "Dagger"), ("weapon", "Fists")]}
-ALCH = {"gall": [("medicine", "heal_hp"), ("medicine", "cure_deviation")],
+ALCH = {"gall": [("medicine", "heal_hp"), ("medicine", "cure_deviation"), ("medicine", "cure_status")],
         "core": [("medicine", "restore_qi"), ("medicine", "boost_meter"), ("medicine", "stat_xp")],
         "herb": [("medicine", "heal_hp"), ("medicine", "restore_qi")]}
 TRADES = {"blacksmith": SMITH, "alchemist": ALCH, "herbalist": {"herb": ALCH["herb"]}}
