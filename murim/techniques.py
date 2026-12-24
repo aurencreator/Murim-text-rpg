@@ -33,6 +33,8 @@ class TechMixin:
             parts.append(f"needs {s.title()} {v}" + (f" (power x{fit:.2f} for now)" if fit < 1.0 else ""))
         if t.get("area") == "sweep":
             parts.append(f"sweep: whole band at full force, one foe x{SWEEP_SINGLE}")
+        if t["element"] in ELEMENTS and t["element"] not in self.p["affinity"] and OPPOSED.get(t["element"]) in self.p["affinity"]:
+            parts.append("OPPOSED to your body")
         if t.get("windup"):
             parts.append(f"wind-up {t['windup']} (x{1 + WINDUP_MULT * t['windup']:.1f} when it lands)")
         return ", ".join(parts)

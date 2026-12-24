@@ -137,6 +137,11 @@ AFFINITY_W = {"Fire": 20, "Water": 20, "Ice": 20, "Lightning": 20, "Void": 6}
 AFFINITY_COUNT = [(1, 70), (2, 25), (3, 4), (4, 1)]
 AFF_DMG, NONAFF_DMG, AFF_COST, NONAFF_COST = 1.25, 0.8, 0.85, 1.15
 CON_CAP_ORDINARY, CON_CAP_SPECIAL = (0.5, 2.0), (0.5, 2.5)
+OPPOSED = {"Fire": "Ice", "Ice": "Fire", "Lightning": "Water", "Water": "Lightning"}     # an art against your own element
+OPP_DMG, OPP_COST = 0.6, 1.3                    # instead of the plain non-affine 0.8 / 1.15
+NPC_SPECIAL_PROMINENT, NPC_SPECIAL_LEADER, NPC_SPECIAL_OTHER = 0.20, 0.30, 0.001    # chance an NPC is born with a special body
+SENSE_HINTS = {"Fire": "a steady, sun-like warmth", "Ice": "a grave-deep chill", "Void": "a hollow hunger that tugs at your own qi",
+               "righteous": "an uncanny stillness, as if the heavens leaned closer", "demonic": "a faint, sweet scent of blood on their qi"}
 
 # ---------------------------------------------------------------- fighting styles
 # bias: stat bonus; flee: hp fraction at which it runs; tech: chance to use technique when it has qi

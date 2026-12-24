@@ -82,8 +82,29 @@ class CombatMixin:
         self._equip_npc(n)
         d = rules.derived(n, armor=n["gear"]["armor"])
         m = min(0.95, 0.3 + 0.1 * n["layer"] + 0.02 * n["realm"])
+        eb = 1.0
+        if n.get("con"):                                              # a special body, the same bonuses the player's would give
+            con = CONSTITUTIONS[n["con"]]
+            eb = max(CON_CAP_SPECIAL[0], min(CON_CAP_SPECIAL[1], (ELEM_MULT_CON if con["elem"] and con["elem"] == n["element"] else 1.0) * con.get("tech", 1.0)))
         return dict(name=n["name"], d=d, weapon_power=n["gear"]["weapon_power"], cat=n["weapon"], mw=m,
-                    elem=n["element"], me=m, realm=n["realm"], elem_bonus=1.0)
+                    elem=n["element"], me=m, realm=n["realm"], elem_bonus=eb)
+
+    def _sense_special(self, n):
+        """One Insight roll per person: a strong reading hints that their body is not ordinary, never what it is."""
+        con = n.get("con")
+        if not con:
+            return ""
+        sensed = self.p.setdefault("sensed", {})
+        if n["id"] not in sensed:
+            roll = self._prng("sense", n["id"]).uniform(1, 6)
+            skill = self._lore_skill() - 0.5 * min(12, sum(1 for v in self.p.get("lore", {}).values() if v >= 2))
+            sensed[n["id"]] = skill + roll >= 14 + 4 * n["realm"]
+            self.rolls.append(f"Sensing {n['name']}: Insight {self.p['insight']} + Spirit×0.3 + d6 {roll:.1f} = {skill + roll:.1f} vs {14 + 4 * n['realm']}")
+        if not sensed[n["id"]]:
+            return ""
+        c = CONSTITUTIONS[con]
+        return f" Something about them is not ordinary: {SENSE_HINTS[c['elem'] or c['align']]} clings to their qi."
+
 
     def _hit(self, a, b, kind, defending=False, coat=0.0, force_crit=False):
         rng = self.rng
@@ -194,7 +215,7 @@ class CombatMixin:
                 return self._finish(True, f"{n['name']} ({n['cover']}): you cannot read them at all. Perhaps nothing, perhaps far more than you can measure.", kind="assess", npc=n["id"])
         return self._finish(True, f"{n['name']} ({n['role']}, {REALMS[n['realm']]} {LAYERS[n['layer']]}, {STYLES[n['style']]['name']}): "
                                   f"they {self._gear_text(n)}. You judge a fight to be {self._threat(n)}. Your duck odds against them: about "
-                                  f"{self._duck_odds(n) * 100:.0f}%." + self._band_text(n), kind="assess", npc=n["id"])
+                                  f"{self._duck_odds(n) * 100:.0f}%." + self._sense_special(n) + self._band_text(n), kind="assess", npc=n["id"])
 
     # ------------------------------------------------------------ starting a fight
     def _start_combat(self, npc_id, lethal=True, ambush_text="", disrupted=False):

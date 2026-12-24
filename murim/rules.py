@@ -124,13 +124,25 @@ def affinity_mult(aff, elem) -> float:
     """Technique damage: boosted for an affine element, reduced for any other element. Non-elemental arts are unaffected."""
     if not elem or elem not in ELEMENTS:
         return 1.0
-    return AFF_DMG if elem in aff else NONAFF_DMG
+    if elem in aff:
+        return AFF_DMG
+    return OPP_DMG if OPPOSED.get(elem) in aff else NONAFF_DMG
 
 
 def affinity_cost(aff, elem) -> float:
     if not elem or elem not in ELEMENTS:
         return 1.0
-    return AFF_COST if elem in aff else NONAFF_COST
+    if elem in aff:
+        return AFF_COST
+    return OPP_COST if OPPOSED.get(elem) in aff else NONAFF_COST
+
+
+def roll_npc_constitution(rng, allegiance, chance):
+    """A special body for a person in the world, or None. Righteous bodies favour orthodox lands, demonic ones demonic sects."""
+    if rng.random() >= chance:
+        return None
+    wr, wd = {"Orthodox": (3.0, 0.3), "Demonic": (0.3, 3.0)}.get(allegiance, (1.0, 1.5))
+    return rng.choices(SPECIAL_CONS, [wr if CONSTITUTIONS[k]["align"] == "righteous" else wd for k in SPECIAL_CONS])[0]
 
 
 def roll_affinity(rng, con_elem=None):

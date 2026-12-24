@@ -196,3 +196,10 @@ Commands: `steal <person>` (pickpocket), `steal <item_id>` (an item on a shop or
 - `assess`, the threat read-out and the raid estimate now count your best slotted attack art (with its wind-up and cooldown; a foe whose blows are a quarter of your max HP or more keeps breaking the charge), not only your sword, so a Spirit build is no longer called "hopeless" against foes its art kills in one cast. The estimate uses a private dice, so it never changes the game's own rolls.
 - A refused art ("still cooling down") now says to use another action; a refusal passes no time.
 
+## Opposed elements and special bodies for NPCs (v1.5)
+- **Opposed elements:** an art whose element is opposed to one of your own (Fire/Ice, Lightning/Water) does x0.6 damage and costs x1.3 qi, instead of the plain non-affine x0.8 and x1.15. An element you have an affinity for always wins over this. `arts` marks such arts "OPPOSED to your body".
+- **NPC special bodies:** the same seven special constitutions the player can be born with. Chance per person: 20% for prominent figures (notable people, elders, hidden masters), 30% for sect leaders, 0.1% for everyone else, peasants included (beasts never). Righteous bodies favour orthodox lands and demonic ones demonic sects. The roll uses a private dice stream, so existing seeded worlds are unchanged except for who has a body.
+- **What it gives them:** the body's stat bonuses, its element (an elemental body sets their element), its lifespan shift, and the same art bonus the player would get (x1.5 on its own element, times its tech bonus, capped). No extra boost beyond the body.
+- **Sensing:** `assess` rolls Insight once per person (harder for higher realms). A good reading adds a hint such as "a steady, sun-like warmth" or "a hollow hunger"; it never names the body. A failed reading is remembered too.
+- Ordinary NPCs keep a single element at x1.0 (giving every enemy an affinity would raise all enemy damage by a quarter).
+

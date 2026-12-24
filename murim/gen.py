@@ -1,6 +1,7 @@
 """Offline generators. They fill sheets; every number comes from rules.py, every text
 field from the name tables (an AI may later overwrite the text fields via sheets.apply_flavor)."""
 import math
+import random
 from .data import *
 from . import rules
 from .sheets import require_valid
@@ -217,7 +218,7 @@ def restat(n, rng):
 
 
 def gen_npc(w, rng, role, loc_id, allegiance, *, sect=None, realm=0, layer=None, building=None,
-            notable=False, hostile=False, style=None, now_day=0, title=None, name=None):
+            notable=False, hostile=False, style=None, now_day=0, title=None, name=None, leader=False):
     layer = rng.randint(0, 3) if layer is None else layer
     style = style or rng.choice(ROLE_STYLES[role])
     st = STYLES[style]
@@ -232,13 +233,26 @@ def gen_npc(w, rng, role, loc_id, allegiance, *, sect=None, realm=0, layer=None,
     age = rng.randint(50, 85) if role in ("elder", "hidden master") else rng.randint(18, 58)
     life_y = rules.roll_lifespan_years(rng, stats["fortitude"], rng.randint(1, 20), 0) + LIFESPAN_BONUS[realm]
     life_y = max(life_y, age + 5 + (LIFESPAN_BONUS[realm] // 6))
-    n = {"id": new_id(w, "npc"), "name": name or person_name(rng), "type": ROLE_TYPE[role], "role": role,
+    nid = new_id(w, "npc")
+    con = None
+    if ROLE_TYPE[role] != "beast":                    # a private stream: the world's own dice are never moved by this roll
+        prom = notable or role in ("elder", "hidden master")
+        chance = NPC_SPECIAL_LEADER if leader else NPC_SPECIAL_PROMINENT if prom else NPC_SPECIAL_OTHER
+        con = rules.roll_npc_constitution(random.Random(hash(rng.getstate()) ^ int(nid.split("_")[1])), allegiance, chance)
+    if con:
+        c = CONSTITUTIONS[con]
+        stats = {k: stats[k] + c["mods"].get(k, 0) for k in STATS}
+        elem = c["elem"] or elem
+        life_y = max(life_y + c["life"], age + 5)
+    n = {"id": nid, "name": name or person_name(rng), "type": ROLE_TYPE[role], "role": role,
          "allegiance": allegiance, "sect": sect, "realm": realm, "layer": layer, "stats": stats, "inner_qi": float(qi),
          "style": style, "element": elem, "weapon": st["weapon"], "leanings": leanings,
          "affinity": -40 if hostile else 0, "is_alive": True, "is_hostile": hostile, "has_blacklisted_player": False,
          "destiny": rng.randint(1, 20), "location": loc_id, "building": building, "birth_day": now_day - age * 365, "lifespan_days": int(life_y * 365),
          "notable": notable, "title": title or role, "memory": [], "last_tick_day": now_day,
          "gear": {"weapon_power": round(3 * TIER_SCALE[realm] * rng.uniform(0.8, 1.2), 1), "armor": round(0.5 * TIER_SCALE[realm] * rng.uniform(0.5, 1.2), 1)}}
+    if con:
+        n["con"] = con
     n["hp"] = rules.derived(n)["max_hp"]
     require_valid("npc", n)
     w["npcs"][n["id"]] = n
@@ -340,7 +354,7 @@ def gen_sect(w, rng, allegiance, x, y, now_day=0):
     w["locations"][hq]["sect_influence"] = sid
     styles = {"Orthodox": ["orthodox_sword", "iron_body", "elemental_adept"], "Unorthodox": ["wind_walker", "elemental_adept", "venom_hand"],
               "Demonic": ["venom_hand", "berserker", "elemental_adept"]}[allegiance]
-    sect["leader"] = gen_npc(w, rng, "elder", hq, allegiance, sect=sid, realm=strength, layer=rng.randint(1, 3), notable=True,
+    sect["leader"] = gen_npc(w, rng, "elder", hq, allegiance, sect=sid, realm=strength, layer=rng.randint(1, 3), notable=True, leader=True,
                              style=rng.choice(styles), now_day=now_day, title="Sect Leader", building="sect_headquarters")
     w["sects"][sid] = sect
     w["locations"][hq]["residents"].append(sect["leader"])

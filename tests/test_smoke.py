@@ -950,8 +950,10 @@ def test_affine_techniques_boosted_and_others_reduced():
     g = Game.new("A", seed=1)
     p = g.p
     p["con"], p["affinity"], p["element"] = "mortal", ["Fire", "Water"], "Fire"
-    assert g._tech_bonus("Fire") == 1.25 and g._tech_bonus("Ice") == 0.8
-    assert g._tech_cost("Fire") < g._tech_cost("Ice")
+    assert g._tech_bonus("Fire") == 1.25 and g._tech_bonus("Void") == 0.8          # plain non-affine
+    assert g._tech_bonus("Ice") == 0.6 and g._tech_bonus("Lightning") == 0.6       # opposed to Fire / Water
+    assert g._tech_cost("Fire") <= g._tech_cost("Void") <= g._tech_cost("Ice")      # whole-number costs round at realm 0
+    assert rules.affinity_cost(p["affinity"], "Fire") < rules.affinity_cost(p["affinity"], "Void") < rules.affinity_cost(p["affinity"], "Ice")
     # an ordinary elemental constitution no longer carries the old x1.5 on top of affinity
     p["con"], p["affinity"] = "fire", ["Fire"]
     assert g._tech_bonus("Fire") == 1.25
@@ -3671,3 +3673,92 @@ def test_cooldown_refusal_tells_the_player_to_act_otherwise():
     g.s["combat"]["cd"][tid] = 2
     r = g.fight("technique", tech=tid)
     assert not r["ok"] and "cooling down" in r["text"] and "another action" in r["text"]
+
+
+# ======================================================================= opposed elements and NPC special bodies (v1.5)
+def test_opposed_element_penalty_applies_only_against_your_own_element():
+    from murim import rules
+    assert rules.affinity_mult(["Ice"], "Fire") == OPP_DMG and rules.affinity_cost(["Ice"], "Fire") == OPP_COST
+    assert rules.affinity_mult(["Ice"], "Water") == NONAFF_DMG and rules.affinity_mult(["Ice"], "Void") == NONAFF_DMG
+    assert rules.affinity_mult(["Fire", "Ice"], "Fire") == AFF_DMG                  # affine wins over opposed
+    assert rules.affinity_mult(["Void"], "Fire") == NONAFF_DMG and rules.affinity_mult(["Fire"], None) == 1.0
+    assert all(OPPOSED[OPPOSED[e]] == e for e in OPPOSED)
+
+
+def test_arts_list_marks_opposed_arts():
+    g = Game.new("O", seed=3)
+    g.p.update(con="mortal", affinity=["Ice"], element="Ice")
+    tid = gen.gen_technique(g.w, random.Random(1), 2, "common", ttype="strike", element="Fire")
+    g.p["techniques"][tid] = 0.0
+    assert "OPPOSED to your body" in g.techniques()["text"]
+
+
+def test_npc_special_body_odds_follow_the_tiers_of_prominence():
+    from murim import rules
+    rng = random.Random(5)
+    for chance in (NPC_SPECIAL_PROMINENT, NPC_SPECIAL_LEADER, NPC_SPECIAL_OTHER * 100):
+        hits = sum(rules.roll_npc_constitution(rng, "Orthodox", chance) is not None for _ in range(20000))
+        assert abs(hits / 20000 - chance) < 0.015 + chance * 0.1
+    assert NPC_SPECIAL_OTHER == 0.001 and NPC_SPECIAL_LEADER == 0.30 and NPC_SPECIAL_PROMINENT == 0.20
+    righteous = sum(CONSTITUTIONS[rules.roll_npc_constitution(rng, "Orthodox", 1.0)]["align"] == "righteous" for _ in range(2000))
+    demonic = sum(CONSTITUTIONS[rules.roll_npc_constitution(rng, "Demonic", 1.0)]["align"] == "demonic" for _ in range(2000))
+    assert righteous > 1500 and demonic > 1500                                     # bodies follow the lands they grow up in
+
+
+def test_special_npc_gets_the_body_bonuses_and_never_moves_the_world_dice(monkeypatch):
+    import murim.gen as gen_mod
+    def make(chance):
+        monkeypatch.setattr(gen_mod, "NPC_SPECIAL_OTHER", chance)
+        w = {}
+        rng = random.Random(9)
+        gen_mod.gen_skeleton(w, rng)
+        nid = gen_mod.gen_npc(w, rng, "farmer", next(iter(w["locations"])), "Orthodox", realm=0)
+        return w["npcs"][nid], rng.random()
+    plain, after_plain = make(0.0)
+    special, after_special = make(1.0)
+    assert "con" not in plain and special["con"] in SPECIAL_CONS
+    assert after_plain == after_special                                            # the body roll uses a private stream
+    c = CONSTITUTIONS[special["con"]]
+    assert all(special["stats"][k] >= plain["stats"][k] - 12 for k in STATS)
+    if c["elem"]:
+        assert special["element"] == c["elem"]
+    assert special["lifespan_days"] > 0 and special["type"] != "beast"
+
+
+def test_sect_leaders_and_prominent_figures_roll_for_special_bodies_in_a_real_world():
+    lead = prom = total = 0
+    for seed in range(40):
+        g = Game.new("W", seed=seed)
+        for s in g.w["sects"].values():
+            total += 1
+            lead += bool(g.w["npcs"][s["leader"]].get("con"))
+    assert 0.15 < lead / total < 0.45                                              # about 30% of the leaders
+    assert all(n.get("con") is None for n in Game.new("W", seed=1).w["npcs"].values() if n["type"] == "beast")
+
+
+def test_enemy_special_body_boosts_its_own_element_like_the_players_would():
+    g = _walk_game(71)
+    n = g.npc(g.loc()["residents"][0])
+    n["con"], n["element"] = "nine_suns", "Fire"
+    assert abs(g._cb_npc(n)["elem_bonus"] - ELEM_MULT_CON * CONSTITUTIONS["nine_suns"]["tech"]) < 1e-9
+    n["con"] = "sword_saint"
+    assert abs(g._cb_npc(n)["elem_bonus"] - CONSTITUTIONS["sword_saint"]["tech"]) < 1e-9
+    del n["con"]
+    assert g._cb_npc(n)["elem_bonus"] == 1.0
+
+
+def test_assess_hints_at_a_special_body_once_and_never_names_it():
+    g = _walk_game(72)
+    n = g.npc(g.loc()["residents"][0])
+    n["con"], n["element"], n["realm"] = "nine_suns", "Fire", 0
+    g.p["insight"] = 40
+    first = g.assess(n["name"])["text"]
+    assert "not ordinary" in first and "sun-like warmth" in first and "Nine Suns" not in first
+    g.p["insight"] = 0
+    assert "not ordinary" in g.assess(n["name"])["text"]                            # the reading is remembered
+    m = g.npc(g.loc()["residents"][1])
+    m["con"], m["realm"] = "blood_lotus", 6
+    g.p["insight"] = 0
+    assert "not ordinary" not in g.assess(m["name"])["text"]                         # too weak to read a far stronger one
+    g.p["insight"] = 20
+    assert "not ordinary" not in g.assess(m["name"])["text"]                         # and the failure is remembered too
