@@ -9,7 +9,7 @@ from .data import *
 DEMO_SEED = 2024
 
 
-def make_demo(name="Han Seol", path=None, seed=DEMO_SEED):
+def make_demo(name="Han Seol", path=None, seed=DEMO_SEED, hard=False):
     from .game import Game
     g = Game.new(name, seed=seed, path=path)
     p = g.p
@@ -31,7 +31,7 @@ def make_demo(name="Han Seol", path=None, seed=DEMO_SEED):
     p["hp"], p["qi"] = d["max_hp"], d["max_qi"]
     feud = next(s for s in g.w["sects"].values() if s["allegiance"] == "Demonic")
     p["sect_aff"][feud["id"]] = -80
-    gid = gen.gen_group(g.w, g.rng, p["loc"], "Demonic", 3, 2, kind="hunters", temp=True, now_day=g.day, role="disciple",
+    gid = gen.gen_group(g.w, g.rng, p["loc"], "Demonic", 3, 2 if hard else 1, kind="hunters", temp=True, now_day=g.day, role="disciple",
                         leader_role="disciple", sect=feud["id"], title=f"{feud['name'].split()[0]} Hunter")
     g.w["groups"][gid]["name"] = f"hunters of the {feud['name']}"
     for i in g.w["groups"][gid]["members"]:

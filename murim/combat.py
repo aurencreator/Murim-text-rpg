@@ -149,6 +149,10 @@ class CombatMixin:
                 _, _, info = self._hit(P, E, "technique")
                 art = rules.mitigate((info["lo"] + info["hi"]) / 2 * P["tfit"] * (SWEEP_SINGLE if T.get("area") == "sweep" else 1.0), info["mit"])
                 w, cd = T.get("windup", 0), T.get("cooldown", 0)
+                if w:                                                # a heavy hitter keeps breaking the charge
+                    blow = max(1.0, E["d"]["might"] * 2 + E["weapon_power"] - P["d"]["poise_total"])
+                    keep = 0.8 if blow < WINDUP_INTERRUPT * self.pd()["max_hp"] else 0.15       # chance one charging round survives
+                    art *= keep ** w
                 best = max(best, (art * (1 + WINDUP_MULT * w) + phys * cd) / (w + 1 + cd))
         finally:
             self.rng = real_rng

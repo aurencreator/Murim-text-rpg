@@ -4,7 +4,7 @@
     python -m murim.play new "Han Seol"   # new character (overwrites the save)
     python -m murim.play do "look"        # one game command; state persists in ~/.murim/save.json
     python -m murim.play recap            # re-sync after a pause
-    python -m murim.play demo ["Name"]    # a ready-made Fire prodigy with a sect feud, for testing fights and arts
+    python -m murim.play demo ["Name"] [hard]   # a ready-made Fire prodigy with a sect feud, for testing fights and arts
 """
 import os
 import sys
@@ -28,7 +28,8 @@ def main(argv=None):
         return 0
     if cmd == "demo":
         from .demo import make_demo, demo_intro
-        print(demo_intro(make_demo((a[1] if len(a) > 1 else "Han Seol")[:30], path=path)))
+        rest = [x for x in a[1:] if x != "hard"]
+        print(demo_intro(make_demo((rest[0] if rest else "Han Seol")[:30], path=path, hard="hard" in a[1:])))
         return 0
     if not path.exists():
         print("✗ No game in progress. Run: python -m murim.play new \"Name\"")
