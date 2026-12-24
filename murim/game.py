@@ -24,13 +24,15 @@ from .trade import TradeMixin
 from .forge import ForgeMixin
 from .theft import TheftMixin
 from .status import StatusMixin
+from .bank import BankMixin
+from .sect import SectMixin
 
 
 def default_save_path():
     return Path(os.environ.get("MURIM_HOME", Path.home() / ".murim")) / "save.json"
 
 
-class Game(StatusMixin, TheftMixin, ForgeMixin, TradeMixin, CardMixin, LoreMixin, StoryMixin, HuntMixin, TechMixin, GroupMixin, PopulationMixin, CraftMixin, ItemsMixin, SocialMixin, ActionsMixin, CombatMixin, Core):
+class Game(SectMixin, BankMixin, StatusMixin, TheftMixin, ForgeMixin, TradeMixin, CardMixin, LoreMixin, StoryMixin, HuntMixin, TechMixin, GroupMixin, PopulationMixin, CraftMixin, ItemsMixin, SocialMixin, ActionsMixin, CombatMixin, Core):
     @classmethod
     def new(cls, name="Wanderer", seed=None, path=None, narrator=None):
         seed = seed if seed is not None else random.randrange(1 << 30)
@@ -60,7 +62,7 @@ class Game(StatusMixin, TheftMixin, ForgeMixin, TradeMixin, CardMixin, LoreMixin
              "element": elem, "affinity": affinity, "deeds": {"virtue": 0.0, "sin": 0.0}, "techniques": {}, "slots": [], "fx": [], "exposure": 0.0, "journey": None, "lifespan_days": life * 365, "birth_day": -16 * 365, "hp": 1, "qi": 0, "deviation": 0.0,
              "realm": 0, "layer": 0, "meter": 0.0, "stat_xp": {}, "mastery": {}, "inventory": {},
              "equipped": {"weapon": None, "armor": None}, "money": 300, "loc": start, "start_loc": start,
-             "known": [start], "visited": [start], "sect": None, "sect_aff": {}, "fac_aff": {}, "bounty": 0,
+             "known": [start], "visited": [start], "sect": None, "sect_rank": 0, "sect_pts": 0, "sect_aff": {}, "fac_aff": {}, "bounty": 0,
              "injured_until": -1, "fate_used_day": -9999, "kills": 0, "tutorial_until": 14, "hints": [], "warned": [], "lore": {"heal_hp": 2}, "lore_try": {},
              "recent_pills": [], "last_prayer_day": -999, "hard_today": False}
         state = {"version": SAVE_VERSION, "seed": seed, "day": 0, "player": p, "world": w, "quests": {},
@@ -116,7 +118,14 @@ class Game(StatusMixin, TheftMixin, ForgeMixin, TradeMixin, CardMixin, LoreMixin
 
     @classmethod
     def load(cls, path, narrator=None):
-        state = json.loads(Path(path).read_text())
+        path = Path(path)
+        try:
+            state = json.loads(path.read_text())
+        except (ValueError, OSError):                      # damaged save: fall back to the backup
+            bak = path.with_suffix(".bak")
+            if not bak.exists():
+                raise
+            state = json.loads(bak.read_text())
         if state.get("version", 1) < 2:
             cls._upgrade_to_stat_pool(state)
         for it in state["world"]["items"].values():          # older saves: give every item its durability / shelf life
@@ -131,6 +140,8 @@ class Game(StatusMixin, TheftMixin, ForgeMixin, TradeMixin, CardMixin, LoreMixin
         pl.setdefault("deeds", {"virtue": 0.0, "sin": 0.0})
         pl.setdefault("techniques", {})
         pl.setdefault("fx", [])
+        pl.setdefault("sect_rank", 0)
+        pl.setdefault("sect_pts", 0)
         pl.setdefault("slots", [])
         pl.setdefault("exposure", 0.0)
         pl.setdefault("journey", None)

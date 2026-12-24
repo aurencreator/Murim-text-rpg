@@ -58,11 +58,10 @@ Then tell the chatbot: "Start a new murim game." Token cost: ~500 tokens of tool
 ## Honest status (v0.1)
 Works and is tested: everything above incl. 12+ random-bot playthroughs, permadeath, crime/blacklist, lazy generation, MCP tools via the real server object.
 **Not built yet / known gaps**
-- Techniques & manuals (Insight is rolled but only speeds meditation/practice), skills beyond one basic element palm per element.
-- `bank`, `vault` buildings are flavor only; sect missions are the generic job board; sect ranks/politics beyond join/leave and affinity.
-- NPCs outside the town you are in are not individually simulated (by design); only sect leaders get a yearly tick.
+- Enemies do not wind up or telegraph arts (only the player does). Sect politics stay modest: yearly relation changes, war/rival skirmish missions and promotion trials, but no sect-vs-sect campaigns.
+- NPCs outside the town you are in are not individually simulated; people you know (memories, affinity, notables) catch up when you return, and sect leaders get a yearly tick.
 - Built for chatbot play only (no API narrator, no browser). It has been tested through the MCP server object, **not yet inside a real chatbot app**.
-- Storage is a JSON file, not SQLite.
+- Storage is a JSON file (atomic write, one `.bak` backup), not SQLite.
 - Balance is a first pass: a fresh character dies ~10% of the time vs a weak bandit if they flee sensibly, far more if they flail. Tune in `gen.py`/`rules.py`.
 
 
@@ -180,3 +179,14 @@ Commands: `steal <person>` (pickpocket), `steal <item_id>` (an item on a shop or
 - **Training profiles:** `practice` builds mastery as before and also gives 40% of a normal training day's xp, split by what you drill: Fists (Might, Fortitude, Poise, Haste), Sword (Poise, Might, Haste, Fortitude), Blade (Might, Fortitude, Poise, Will), Dagger (Haste, Poise, Will), Mace (Might, Fortitude, Poise), qingong (Haste, Poise, Will, Fortitude), body arts (Fortitude, Might, Will, Poise), strike arts (Spirit, Will, Might, Poise), support arts (Spirit, Will, Fortitude), a bare element (Spirit, Will). `practice qingong|body|strike|support` picks the first art of that kind you know. Stats at their stage limit are skipped (and the reply says so); mastery still rises.
 - **Utility arts:** slotted movement arts quicken travel and add to stealth and theft; slotted body arts cut the deviation of hard training by up to 25%.
 - **Not built:** wind-ups, sweep (multi-target) arts and stat requirements per art.
+
+## Requirements, wind-ups, sweeps, bank, vault, sects, away news (v1.4)
+- **Art requirements (soft):** every art asks for a main stat (Haste for movement arts, Fortitude for body, Spirit for support, else its top scaling stat). Below it you still use the art, at `stat/need` power (never under 25%). `arts` shows the requirement.
+- **Wind-ups:** strong strike and weapon arts can need 1-2 rounds of gathering qi. Qi is paid once; the art then lands by itself with +70% per round waited. Fleeing or using an item scatters it; a stun, a crit on you or a blow of 25% of max HP breaks it; the enemy may still dodge the release. Enemies do not wind up.
+- **Sweep arts:** some strike/weapon arts hit a whole band at full force; against a lone target they do 65% damage. They cost 1.4x qi and one more round of cooldown, and their afflictions are applied to every member hit and carried to whoever steps forward next.
+- **Bank** (`bank deposit|withdraw|balance`): per-branch accounts, 2% deposit fee, safe from cutpurses and seizure; withdrawals are refused while you are hunted (bounty in a city, or heavy heat).
+- **Vault** (`vault store|fetch|list`): a bank strongroom charges rent (goods still rot); a sect vault at your own headquarters is free for members. Unpaid goods are sold at half their value; equipped or packaged items are refused.
+- **Sect depth** (`sect status|missions|exchange [n]|trial`): ranks outer, inner, core and elder with contribution points; the hall posts missions (coin x0.6 plus points), trades points for goods at a rank discount, pays a monthly stipend from inner rank, and promotes through a non-lethal trial duel (30-day cooldown). War or rivalry between sects brings skirmish missions against raiders, who are not a crime to kill. Relation changes reach your sect as news.
+- **Away news:** when you return after 20+ days, people you know (memories, affinity, notables) may have aged, died of old age or advanced in cultivation. It is seeded per person and day, so the same absence always plays out the same way, and it prints up to three `[while you were away]` lines.
+- **Saves:** written atomically, with the previous save kept as `save.bak`; a damaged save loads the backup.
+- Not changed: balance (no tuning pass), and nothing here has been played in a real chatbot yet.

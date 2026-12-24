@@ -10,7 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pytest
 from murim.game import Game
 from murim.data import *
-from murim import rules, sheets
+from murim import rules, sheets, gen
+from murim.sect import STIPEND
 
 
 def _check_fx(lst, in_combat):
@@ -1083,6 +1084,7 @@ def test_manual_generation_is_valid_and_learning_works():
     assert t["id"] in g.p["slots"]
     assert not g.learn(iid)["ok"]
     iid2, t2 = _manual(g, tier=5)                     # needs the Qi Condensation... realm 4
+    g.s["combat"] = None                              # a road event during the first study may have started a fight
     r = g.learn(iid2)
     assert not r["ok"] and "needs" in r["text"] and iid2 in g.p["inventory"]
 
@@ -1094,7 +1096,7 @@ def test_affine_arts_hit_harder_and_cost_less():
     for el in ("Fire", "Ice"):
         tid = gen.gen_technique(g.w, g.rng, 2, "common", ttype="strike", element=el)
         t = g.w["techniques"][tid]
-        t.update(power_mult=1.0, cost_mult=1.0, effect=None)
+        t.update(power_mult=1.0, cost_mult=1.0, effect=None, area="single")
         g.p["techniques"][tid] = g.day
         ids[el] = tid
     assert g._tech_qi(g._tech(ids["Fire"])) < g._tech_qi(g._tech(ids["Ice"]))
@@ -1146,7 +1148,10 @@ def test_stun_poison_and_forbidden_cost():
     tid = gen.gen_technique(g.w, g.rng, 1, "common", ttype="strike", element="Fire", forbidden=True)
     t = g.w["techniques"][tid]
     t["effect"] = None
+    t["windup"] = 0
     g.p["techniques"][tid] = g.day
+    g.p["fx"] = []                                    # an earlier round's stun would cost the action
+    foe["style"] = "brute"                            # and a dodging enemy would slip the art
     dev = g.p["deviation"]
     g.fight("technique", tech=tid)
     assert g.p["deviation"] > dev and t["align"] == "demonic" and g.p["deeds"]["sin"] > 0
@@ -3061,7 +3066,7 @@ def test_technique_sheets_carry_scales_cooldown_and_effects():
                 assert not sheets.validate("technique", t)
                 assert len(t["effects"]) <= 2 and len({e["status"] for e in t["effects"]}) == len(t["effects"])
                 assert all(e["status"] in STATUS_LIB and 0.4 <= e["chance"] <= 0.65 for e in t["effects"])
-                assert t["cooldown"] == max(0, RARITIES.index(rarity) - 1) + (1 if t["tier"] >= 5 else 0)
+                assert t["cooldown"] == max(0, RARITIES.index(rarity) - 1) + (1 if t["tier"] >= 5 else 0) + (1 if t["area"] == "sweep" else 0)
                 if ttype == "strike" and t["element"]:
                     assert t["effects"][0]["status"] == ELEM_STATUS[t["element"]] and abs(sum(t["scales"].values()) - 1.0) < 1e-9
                 if ttype in ("movement", "body", "support"):
@@ -3096,3 +3101,530 @@ def test_status_shows_afflictions_and_toxic_pills_poison_you():
     assert "Afflicted" not in g.status()["text"]
     g.p["fx"] = [{"s": "burn", "t": 2, "d": 3, "left": 3, "fresh": False}]
     assert "Afflicted: burn T2" in g.status()["text"]
+
+
+# ======================================================================= requirements, wind-ups, sweeps (v1.4)
+def _band_fight(g, size=3, realm=0):
+    from murim import gen
+    al, _ = gen.region_of(g.w, g.loc()["x"], g.loc()["y"])
+    gid = gen.gen_group(g.w, g.rng, g.p["loc"], al, size, realm, kind="gang", temp=True, now_day=g.day)
+    band = g.w["groups"][gid]
+    g._start_combat(band["leader"])
+    for m in g._group_alive(band):
+        m["hp"] = 10 ** 5
+    return band, g.s["combat"], g.npc(band["leader"])
+
+
+def test_requirements_follow_the_arts_main_stat_and_weaken_it_softly():
+    from murim import gen
+    g = _tech_game(41, realm=3)
+    fire = _art(g, 3, element="Fire")
+    assert fire["needs"] == {"spirit": int(3 + 4.5 + 0.5)}
+    assert _art(g, 2, ttype="movement", element=None)["needs"].keys() == {"haste"}
+    assert _art(g, 2, ttype="body", element=None)["needs"].keys() == {"fortitude"}
+    assert _art(g, 2, ttype="support", element=None)["needs"].keys() == {"spirit"}
+    assert _art(g, 2, ttype="weapon", element=None, weapon="Blade")["needs"].keys() == {"might"}
+    g.p["stats"]["spirit"] = 3
+    weak = g._art_fit(fire)
+    assert FIT_FLOOR <= weak < 1.0 and "needs Spirit" in g._tech_meta_text(fire) and "power x" in g._tech_meta_text(fire)
+    g.p["stats"]["spirit"] = 20
+    assert g._art_fit(fire) == 1.0
+    g.p["stats"]["spirit"] = 1
+    assert g._art_fit(fire) == FIT_FLOOR
+
+
+def test_a_missing_stat_cuts_damage_and_passives():
+    g = _tech_game(42, realm=3)
+    t = _art(g, 3, element="Fire", effects=[])
+    t["windup"] = 0
+    _fixed_roll(g, 100.0)
+    g.p["stats"]["spirit"] = 30
+    full, P, E = _hit_range(g, t)
+    P["tfit"] = 1.0
+    d_full = g._hit(P, E, "technique")[0]
+    P["tfit"] = 0.5
+    d_half = g._hit(P, E, "technique")[0]
+    assert d_half < d_full
+    mv = _art(g, 1, ttype="movement", element=None)
+    g.p["stats"]["haste"] = 30
+    fast = g._passives()[0]
+    g.p["stats"]["haste"] = 1
+    assert 0 < g._passives()[0] < fast
+
+
+def test_a_windup_art_charges_then_lands_harder_and_pays_once():
+    g = _tech_game(43, realm=2)
+    t = _art(g, 2, element="Fire", effects=[], cooldown=0)
+    t["windup"], t["area"], t["cost_mult"] = 1, "single", 1.0
+    foe = _fight_with(g, realm=0)
+    foe["hp"], g.p["hp"] = 10 ** 6, 10 ** 5
+    g._enemy_action = lambda n, E: "defend"
+    c = g.s["combat"]
+    qi = g.p["qi"]
+    r = g.fight("technique", tech=t["id"])
+    assert "gathering qi" in r["text"] and c["charge"] == {"t": t["id"], "left": 0} and foe["hp"] == 10 ** 6
+    cost = qi - g.p["qi"]
+    assert cost == g._tech_qi(t)
+    qi = g.p["qi"]
+    r = g.fight("defend")                                           # whatever you say, the charge lands
+    assert "breaks loose" in r["text"] and "charge" not in c and foe["hp"] < 10 ** 6
+    assert g.p["qi"] >= qi                                           # nothing more to pay (a little may return)
+    assert t["id"] not in c["cd"] or c["cd"][t["id"]] >= 0
+
+
+def test_a_two_round_windup_waits_two_rounds_and_flee_cancels_it():
+    g = _tech_game(44, realm=2)
+    t = _art(g, 2, element="Fire", effects=[], cooldown=0)
+    t["windup"], t["area"] = 2, "single"
+    foe = _fight_with(g, realm=0)
+    foe["hp"], g.p["hp"] = 10 ** 6, 10 ** 5
+    g._enemy_action = lambda n, E: "defend"
+    c = g.s["combat"]
+    g.fight("technique", tech=t["id"])
+    assert c["charge"]["left"] == 1
+    g.fight("attack")
+    assert c["charge"]["left"] == 0 and foe["hp"] == 10 ** 6
+    r = g.fight("attack")
+    assert "breaks loose" in r["text"] and foe["hp"] < 10 ** 6
+    g.fight("technique", tech=t["id"])
+    r = g.fight("flee")
+    assert "scatters" in r["text"] and "charge" not in (g.s["combat"] or {})
+
+
+def test_a_heavy_blow_or_a_stun_breaks_a_charge(monkeypatch):
+    g = _tech_game(45, realm=2)
+    t = _art(g, 2, element="Fire", effects=[], cooldown=0)
+    t["windup"], t["area"] = 1, "single"
+    foe = _fight_with(g, realm=0)
+    foe["hp"], g.p["hp"] = 10 ** 6, 10 ** 5
+    g._enemy_action = lambda n, E: "attack"
+    monkeypatch.setattr(rules, "crit_chance", lambda a, b: 1.0)       # every blow is a crit
+    c = g.s["combat"]
+    r = g.fight("technique", tech=t["id"])
+    assert "breaks your concentration" in r["text"] and "charge" not in c
+    monkeypatch.undo()
+    g.p["qi"] = g.pd()["max_qi"]
+    g._enemy_action = lambda n, E: "defend"
+    g.fight("technique", tech=t["id"])
+    assert "charge" in c
+    g.p["fx"].append({"s": "stun", "t": 1, "d": 0, "left": 1, "fresh": False})
+    r = g.fight("attack")
+    assert "stunned" in r["text"] and "charge" not in c
+
+
+def test_windup_is_set_by_power_and_only_for_attack_arts():
+    from murim import gen
+    assert gen.tech_windup("movement", 2.0) == 0 and gen.tech_windup("strike", 1.0) == 0
+    assert gen.tech_windup("strike", 1.5) == 1 and gen.tech_windup("weapon", 1.9) == 2
+
+
+def test_sweep_arts_hit_the_whole_band_at_full_force_and_a_lone_foe_less():
+    g = _tech_game(46, realm=2)
+    t = _art(g, 2, element="Fire", effects=[], cooldown=0)
+    t["windup"], t["area"], t["power_mult"] = 0, "sweep", 1.0
+    band, c, lead = _band_fight(g)
+    lead["style"] = "brute"                                        # no dodging: the art must land
+    others = [m for m in g._group_alive(band) if m["id"] != lead["id"]]
+    assert len(others) >= 1
+    g.p["hp"] = 10 ** 5
+    r = g.fight("technique", tech=t["id"])
+    assert "tears through the rest" in r["text"]
+    assert all(m["hp"] < 10 ** 5 for m in others) and lead["hp"] < 10 ** 5
+    # a lone target takes SWEEP_SINGLE of the full-force blow
+    g2 = _tech_game(46, realm=2)
+    t2 = _art(g2, 2, element="Fire", effects=[], cooldown=0)
+    t2["windup"], t2["area"] = 0, "sweep"
+    foe = _fight_with(g2, realm=0)
+    _fixed_roll(g2, 100.0)
+    P, E = g2._cb_player(), g2._cb_npc(foe)
+    P.update(tech=t2, tbonus=1.0, tm=0.0, tpow=g2._art_power(t2), tfit=1.0, fxm=g2._fx_mods([]))
+    E["fxm"] = g2._fx_mods([])
+    full = g2._hit(P, E, "technique")[2]["roll"]
+    P["amult"] = SWEEP_SINGLE
+    assert g2._hit(P, E, "technique")[2]["roll"] == pytest.approx(full * SWEEP_SINGLE)
+
+
+def test_a_sweep_that_finds_one_foe_is_reduced_and_costs_more_qi():
+    g = _tech_game(47, realm=2)
+    t = _art(g, 2, element="Fire", effects=[], cooldown=0)
+    t["windup"], t["area"], t["cost_mult"], t["element"] = 0, "sweep", 1.0, None
+    single = dict(t, area="single", id="x")
+    assert g._tech_qi(t) > g._tech_qi(single) and g._tech_qi(t) == int(rules.qi_cost(1) * 1.0 * SWEEP_QI * rules.affinity_cost(g.p["affinity"], None))
+    foe = _fight_with(g, realm=0)
+    foe["hp"], g.p["hp"] = 10 ** 6, 10 ** 5
+    g.fight("technique", tech=t["id"])
+    assert "tears through" not in "".join(g.s["log"][-1:])
+
+
+def test_sweep_kills_pay_out_and_afflictions_follow_to_the_next_fighter():
+    g = _tech_game(48, realm=2)
+    t = _art(g, 2, element="Fire", effects=[{"status": "poison", "chance": 1.0}], cooldown=0)
+    t["windup"], t["area"] = 0, "sweep"
+    g.p["stats"]["spirit"] = 30
+    band, c, lead = _band_fight(g, size=4)
+    lead["style"] = "brute"
+    others = [m for m in g._group_alive(band) if m["id"] != lead["id"]]
+    weak, rest = others[0], others[1:]
+    weak["hp"] = 1
+    money, kills = g.p["money"], g.p["kills"]
+    for m in rest:
+        m["hp"] = 10 ** 6
+    g.p["hp"] = 10 ** 5
+    g.fight("technique", tech=t["id"])
+    assert not weak["is_alive"] and g.p["kills"] == kills + 1 and g.p["money"] > money
+    carried = {m["id"] for m in rest if any(f["s"] == "poison" for f in c["fx_m"].get(m["id"], []))}
+    assert carried
+    c2 = g.s["combat"]
+    lead["hp"], lead["is_alive"] = 0, False
+    g._next_in_queue(c2)
+    nxt = g.s["combat"]
+    assert nxt["enemy"] in {m["id"] for m in rest}
+    assert any(f["s"] == "poison" for f in nxt["fx_e"]) == (nxt["enemy"] in carried)
+
+
+def test_cooldowns_carry_across_band_members():
+    g = _tech_game(49, realm=2)
+    band, c, lead = _band_fight(g, size=3)
+    c["cd"]["tec_x"] = 2
+    g._next_in_queue(c)
+    assert g.s["combat"]["cd"] == {"tec_x": 2}
+
+
+def test_new_technique_fields_are_valid_and_old_arts_upgrade():
+    from murim import gen
+    g = _tech_game(50)
+    seen = {"sweep": 0, "single": 0, 0: 0, 1: 0, 2: 0}
+    for seed in range(40):
+        rng = random.Random(seed)
+        for ttype in TECH_TYPES:
+            tid = gen.gen_technique(g.w, rng, rng.randint(1, 8), rng.choice(RARITIES), ttype=ttype)
+            t = g.w["techniques"][tid]
+            assert not sheets.validate("technique", t)
+            assert t["area"] == "single" or ttype in ("strike", "weapon")
+            assert (t["windup"] == 0) or ttype in ("strike", "weapon")
+            assert t["needs"] and all(isinstance(v, int) and v >= 4 for v in t["needs"].values())
+            seen[t["area"]] += 1
+            seen[t["windup"]] += 1
+    assert all(v > 0 for v in seen.values())
+    old = {"id": "tec_9", "name": "Old", "tier": 2, "rarity": "rare", "ttype": "strike", "element": "Ice", "weapon": None, "power_mult": 1.5,
+           "cost_mult": 1.0, "effect": None, "forbidden": False, "align": "orthodox", "learn_days": 10, "origin_sect": None}
+    gen.upgrade_technique(old)
+    assert old["area"] == "single" and old["windup"] == 1 and old["needs"] and old["effects"][0]["status"] == "freeze" and "cooldown" in old
+    assert not sheets.validate("technique", old)
+
+
+# ======================================================================= bank and vault (v1.4)
+def _bank_game(seed=51):
+    g = _walk_game(seed)
+    g.p["money"] = 1000
+    g.loc()["buildings"].append("bank")
+    return g
+
+
+def test_bank_deposit_withdraw_fee_and_balance():
+    g = _bank_game()
+    assert g.bank("balance")["ok"]
+    r = g.bank("deposit", "100")
+    assert r["ok"] and g.p["money"] == 900 and g.p["bank"][g.p["loc"]] == 98 and "fee" in r["text"]
+    assert not g.bank("deposit", "5000")["ok"] and not g.bank("deposit", "1")["ok"] and not g.bank("deposit")["ok"]
+    r = g.bank("withdraw", "50")
+    assert r["ok"] and g.p["money"] == 950 and g.p["bank"][g.p["loc"]] == 48
+    assert g.bank("withdraw", "all")["ok"] and g.p["bank"][g.p["loc"]] == 0 and g.p["money"] == 998
+    g.bank("deposit", "all")
+    assert g.p["money"] == 0 and "bank" in g.status()["text"]
+    assert not g.bank("steal")["ok"]
+
+
+def test_bank_money_is_safe_and_the_watch_blocks_withdrawals():
+    g = _bank_game(52)
+    g.bank("deposit", "all")
+    assert g.p["money"] == 0 and g._bank_total() > 900
+    g.p["bounty"], g.loc()["tier"] = 80, 2
+    r = g.bank("withdraw", "10")
+    assert not r["ok"] and "watch" in r["text"]
+    g.p["bounty"] = 0
+    g._heat = lambda loc=None: 60
+    assert not g.bank("withdraw", "10")["ok"]
+    g._heat = lambda loc=None: 0
+    assert g.bank("withdraw", "10")["ok"]
+
+
+def test_accounts_are_per_branch_and_there_must_be_a_bank():
+    g = _bank_game(53)
+    g.bank("deposit", "200")
+    other = next(l for l in g.w["locations"] if l != g.p["loc"])
+    g.p["bank"][other] = 500
+    assert "Elsewhere" in g.bank("balance")["text"]
+    g.loc()["buildings"].remove("bank")
+    assert not g.bank("balance")["ok"] and not g.vault("list")["ok"]
+
+
+def test_vault_stores_fetches_and_charges_rent_later():
+    g = _bank_game(54)
+    mail = _pill(g, kind="armor")
+    assert g.vault("store", mail, 1)["ok"] and mail not in g.p["inventory"]
+    assert mail in g.vault("list")["text"]
+    g.s["day"] += 400
+    money = g.p["money"]
+    assert "rent owed" in g.vault("list")["text"]
+    r = g.vault("fetch", mail, 1)
+    assert r["ok"] and mail in g.p["inventory"] and g.p["money"] < money and "rent" in r["text"]
+    assert not g.vault("fetch", mail)["ok"] and not g.vault("fetch", "itm_nope")["ok"]
+    pill = _pill(g, "heal_hp", tier=1)
+    assert g.vault("store", pill, 1)["ok"] and not g.vault("store", pill, 1)["ok"]
+    assert not g.vault("store", pill, 9)["ok"] and not g.vault("dance")["ok"]
+
+
+def test_vault_refuses_equipped_parcels_and_vials_with_contents():
+    g = _bank_game(55)
+    w = g.p["equipped"].get("weapon")
+    assert w and not g.vault("store", w)["ok"]
+    parcel = _pill(g, kind="herb")
+    g.item(parcel)["kind"] = "package"
+    assert not g.vault("store", parcel)["ok"]
+    vial = _pill(g, kind="container", effect=None)
+    pill = _pill(g, "heal_hp")
+    assert g.store_pill(pill, vial)["ok"] if hasattr(g, "store_pill") else True
+    g.item(pill)["stored_in"] = vial
+    assert not g.vault("store", vial)["ok"] and not g.vault("store", pill)["ok"]
+
+
+def test_vaulted_herbs_still_rot_and_unpaid_goods_are_sold():
+    g = _bank_game(56)
+    herb = _pill(g, kind="herb")
+    g.vault("store", herb, 1)
+    g.s["day"] += 5000
+    r = g.vault("list")
+    assert "rots away" in r["text"] and not g.p["vault"][g.p["loc"]]
+    cheap = _pill(g, "heal_hp", tier=1)
+    g.item(cheap)["value"] = 40
+    g.item(cheap).pop("shelf", None)
+    g.vault("store", cheap, 1)
+    g.s["day"] += 5000
+    g.p["money"] = 0
+    r = g.vault("list")
+    assert "sold" in r["text"] and not g.p["vault"][g.p["loc"]]
+
+
+def test_a_sect_vault_is_free_for_its_own_disciples_only():
+    g = _walk_game(57)
+    g.loc()["buildings"].append("vault")
+    sect = next(iter(g.w["sects"].values()))
+    sect["hq"] = g.p["loc"]
+    g.p["sect"] = None
+    assert not g.vault("list")["ok"] and "disciples" in g.vault("list")["text"]
+    g.p["sect"] = sect["id"]
+    mail = _pill(g, kind="armor")
+    assert g.vault("store", mail, 1)["ok"] and g.p["vault"][g.p["loc"]][mail]["free"]
+    g.s["day"] += 3000
+    g.p["money"] = 0
+    assert g.vault("fetch", mail, 1)["ok"] and g.p["money"] == 0
+
+
+def test_bank_and_vault_buildings_are_services_and_commands_dispatch():
+    from murim import commands
+    assert BUILDINGS["bank"][2] == "service" and BUILDINGS["vault"][2] == "service"
+    g = _bank_game(58)
+    assert commands.dispatch(g, "bank deposit 100")["ok"] and commands.dispatch(g, "bank")["ok"]
+    pill = _pill(g, "heal_hp")
+    assert commands.dispatch(g, f"vault store {pill} 1")["ok"] and commands.dispatch(g, "vault")["ok"]
+    assert commands.dispatch(g, f"vault fetch {pill}")["ok"]
+
+
+# ======================================================================= sect depth, away news, safer saves (v1.4)
+def _sect_game(seed=61, realm=0):
+    g = _walk_game(seed)
+    sid = next(iter(g.w["sects"]))
+    sect = g.w["sects"][sid]
+    gen.gen_location_detail(g.w, g.rng, sect["hq"], g.day)
+    g.p["loc"] = sect["hq"]
+    g.p["realm"] = realm
+    g.p["money"] = 500
+    g.s["combat"] = None
+    assert "sect_headquarters" in g.loc()["buildings"]
+    assert g.join_sect()["ok"]
+    return g, sect
+
+
+def test_sect_join_status_and_leave_reset():
+    g, sect = _sect_game()
+    assert g.p["sect_rank"] == 0 and g.p["sect_pts"] == 0
+    r = g.sect("status")
+    assert r["ok"] and "outer disciple" in r["text"] and sect["name"] in r["text"]
+    g.p["sect_rank"], g.p["sect_pts"] = 2, 50
+    g.leave_sect()
+    assert g.p["sect_rank"] == 0 and g.p["sect_pts"] == 0
+    assert not g.sect("status")["ok"]                        # no sect, nothing to ask about
+
+
+def test_sect_missions_board_pays_points_and_refreshes():
+    g, sect = _sect_game()
+    r = g.sect("missions")
+    assert r["ok"]
+    ids = g.w["sect_boards"][g.p["loc"]]["quests"]
+    assert ids and all(g.s["quests"][i]["sect"] == sect["id"] and g.s["quests"][i]["reward"]["pts"] >= 5 for i in ids)
+    assert g.sect("missions")["ok"] and g.w["sect_boards"][g.p["loc"]]["quests"] == ids      # same board within the month
+    g.s["day"] += 31
+    g.sect("missions")
+    assert g.w["sect_boards"][g.p["loc"]]["day"] == g.day
+
+
+def test_sect_credit_and_expiry_penalty():
+    g, sect = _sect_game()
+    g.sect("missions")
+    q = g.s["quests"][g.w["sect_boards"][g.p["loc"]]["quests"][0]]
+    pts, aff = q["reward"]["pts"], g.p["sect_aff"][sect["id"]]
+    text = g._sect_credit(q)
+    assert g.p["sect_pts"] == pts and g.p["sect_aff"][sect["id"]] == aff + 4 and str(pts) in text
+    g.notes.clear()
+    g._sect_points(100)
+    assert not any("tried for" in n for n in g.notes)                      # points alone are not enough: the realm is short
+    g.p["realm"] = 1
+    g._sect_points(1)
+    assert any("tried for inner disciple" in n for n in g.notes)         # standing and realm: the trial is announced
+    q["state"], q["deadline_day"] = "accepted", g.day - 1                  # a mission left to lapse costs points and favour
+    g.p["sect_pts"], aff = 1000, g.p["sect_aff"][sect["id"]]
+    g._expire_quests()
+    assert q["state"] == "failed" and g.p["sect_pts"] == 1000 - pts // 2
+    assert g.p["sect_aff"][sect["id"]] == aff + q["on_fail"]["sect"]
+
+
+def test_sect_exchange_gates_discount_and_purchase():
+    g, sect = _sect_game()
+    assert "points" in g.sect("exchange")["text"]
+    stock = g._hall_stock(sect)
+    cheap = next(i for i, e in enumerate(stock, 1) if e["rank"] == 0)
+    gated = next(i for i, e in enumerate(stock, 1) if e["rank"] > 0)
+    assert not g.sect("exchange", str(cheap))["ok"]          # no points yet
+    g.p["sect_pts"] = 10 ** 6
+    assert not g.sect("exchange", str(gated))["ok"]          # rank too low
+    assert not g.sect("exchange", "99")["ok"] and not g.sect("exchange", "x")["ok"]
+    n_stock, before, held = len(stock), g.p["sect_pts"], sum(g.p["inventory"].values())
+    item_id = stock[cheap - 1]["item"]
+    assert g.sect("exchange", str(cheap))["ok"]
+    assert g.p["sect_pts"] < before and len(g._hall_stock(sect)) == n_stock - 1
+    assert g.p["inventory"].get(item_id, 0) == 1 and sum(g.p["inventory"].values()) == held + 1
+    g.p["sect_rank"] = 3
+    assert "% rank discount" in g.sect("exchange")["text"] and "30%" in g.sect("exchange")["text"]
+
+
+def test_sect_actions_need_your_own_hall():
+    g, sect = _sect_game()
+    other = next(l["id"] for l in g.w["locations"].values() if l["tier"] >= 1 and l.get("sect_influence") != sect["id"])
+    gen.gen_location_detail(g.w, g.rng, other, g.day)
+    g.p["loc"] = other
+    for a in ("missions", "exchange", "trial"):
+        assert not g.sect(a)["ok"]
+    assert g.sect("status")["ok"]
+
+
+def test_sect_trial_gates_cooldown_and_promotion():
+    g, sect = _sect_game()
+    assert not g.sect("trial")["ok"]                          # not enough points
+    g.p["sect_pts"] = 100
+    g.p["realm"] = 1
+    g.p["stats"] = {k: 30 for k in g.p["stats"]}
+    r = g.sect("trial")
+    assert r["ok"] and g.s["combat"] and g.s["combat"]["trial"] == sect["id"] and not g.s["combat"]["lethal"]
+    assert g.p["sect_trial_until"] == g.day + 30
+    g.s["combat"] = None
+    assert not g.sect("trial")["ok"]                          # cooldown
+    text = g._sect_promote()
+    assert g.p["sect_rank"] == 1 and "inner disciple" in text
+    g.p["sect_pts"] = 3000
+    g.p["sect_rank"] = 3
+    assert not g.sect("trial")["ok"]                          # nothing above elder
+
+
+def test_sect_trial_win_promotes_and_leaves_no_crime():
+    g, sect = _sect_game(62)
+    g.p["sect_pts"], g.p["realm"] = 100, 1
+    g.p["stats"] = {k: 60 for k in g.p["stats"]}
+    g.p["hp"] = 10 ** 5
+    g.sect("trial")
+    foe = g.npc(g.s["combat"]["enemy"])
+    foe["hp"] = 1
+    for _ in range(40):
+        if not g.s["combat"]:
+            break
+        g.fight("attack")
+    assert g.p["sect_rank"] == 1 and foe["is_alive"] and g.p["bounty"] == 0
+
+
+def test_sect_stipend_by_rank_and_affinity():
+    g, sect = _sect_game()
+    g.p["money"] = 0
+    g._sect_stipend()
+    assert g.p["money"] == 0                                   # outer disciples get none
+    g.p["sect_rank"] = 2
+    g._sect_stipend()
+    assert g.p["money"] == int(STIPEND[2] * 1.8 ** g.p["realm"])
+    paid = g.p["money"]
+    g.p["sect_aff"][sect["id"]] = -5
+    g._sect_stipend()
+    assert g.p["money"] == paid                                # out of favour: nothing
+
+
+def test_sect_skirmish_raiders_are_not_a_crime_and_cost_the_rival():
+    g, sect = _sect_game()
+    rival = next(o for o in g.w["sects"] if o != sect["id"])
+    sect["relations"][rival] = "war"
+    giver = next(g.npc(i) for i in g.loc()["residents"] if g.npc(i)["role"] in ("elder", "instructor", "disciple"))
+    q = g._make_skirmish(giver, sect, rival)
+    assert q["rival"] == rival and q["objectives"][0]["kind"] == "group_dead" and q["reward"]["pts"] > 0
+    gid = q["objectives"][0]["target"]
+    members = g.w["groups"][gid]["members"]
+    assert all(g.npc(i)["war_raider"] and g.npc(i)["sect"] == rival for i in members)
+    g.p["sect_aff"][rival] = 0
+    g._sect_credit(q)
+    assert g.p["sect_aff"][rival] == -5
+
+
+def test_away_news_is_deterministic_and_only_about_people_you_know():
+    def run():
+        g = _walk_game(63)
+        loc = g.loc()
+        known = g.npc(loc["residents"][0])
+        known["affinity"], known["notable"] = 5, True
+        strangers = [g.npc(i) for i in loc["residents"][1:] if g.npc(i)["type"] != "beast"]
+        before = [(n["realm"], n["layer"], n["is_alive"]) for n in strangers]
+        g.s["day"] += 4000
+        known["birth_day"] = g.day            # young again, so only cultivation is in play
+        text = g._away_news(loc, 4000)
+        after = [(n["realm"], n["layer"], n["is_alive"]) for n in strangers]
+        return text, (known["realm"], known["layer"]), before, after
+    a, b = run(), run()
+    assert a == b                                              # same absence, same outcome
+    text, kl, before, after = a
+    assert kl != (0, 0) or text == ""                          # long absence: the known notable moved on
+    assert text == "" or (text.startswith("[while you were away]") and text.count("(") <= 6)
+    assert before == after                                     # people you never met are not simulated
+
+
+def test_away_news_appears_on_return_and_old_age_is_reported():
+    g = _walk_game(64)
+    home = g.p["loc"]
+    other = next(l["id"] for l in g.w["locations"].values() if l["tier"] >= 1 and l["id"] != home)
+    elder = g.npc(g.loc()["residents"][0])
+    elder["affinity"] = 4
+    elder["birth_day"] = g.day - elder["lifespan_days"] + 10
+    g.loc()["last_visit_day"] = g.day
+    g.s["day"] += 60
+    text = g._arrive(home)
+    assert "died of old age while you were away" in text and not elder["is_alive"]
+
+
+def test_save_keeps_a_backup_and_load_recovers_from_a_damaged_save(tmp_path):
+    g = Game.new("Saver", seed=65, path=tmp_path / "save.json")
+    g.p["lifespan_days"] = 10 ** 9
+    g.save()
+    g.s["day"] += 3
+    g.save()
+    assert (tmp_path / "save.bak").exists()
+    assert json.loads((tmp_path / "save.bak").read_text())["day"] == g.day - 3
+    (tmp_path / "save.json").write_text("{ not json")
+    back = Game.load(tmp_path / "save.json")
+    assert back.day == g.day - 3
+    (tmp_path / "save.bak").unlink()
+    with pytest.raises(ValueError):
+        Game.load(tmp_path / "save.json")

@@ -94,7 +94,11 @@ class GroupMixin:
         if not rest:
             return f" The {g['name']} is broken."
         rest.sort(key=lambda m: (m["id"] != g["leader"], m["realm"], m["hp"]))
-        return " " + self._start_combat(rest[0]["id"], c["lethal"], f"{len(rest)} still stand. ", c.get("disrupted", False))
+        text = " " + self._start_combat(rest[0]["id"], c["lethal"], f"{len(rest)} still stand. ", c.get("disrupted", False))
+        nc = self.s["combat"]
+        fm = c.get("fx_m", {})
+        nc["fx_e"], nc["fx_m"], nc["cd"] = fm.pop(rest[0]["id"], []), fm, dict(c.get("cd", {}))
+        return text
 
     def _mark_fled(self, n):
         n["fled"] = True

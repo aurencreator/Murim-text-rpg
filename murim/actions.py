@@ -17,9 +17,9 @@ class ActionsMixin:
         lines = [f"{p['name']}, {self.age_years()}y, day {self.day} | {REALMS[p['realm']]} {LAYERS[p['layer']]} {p['meter']:.0f}% | inner qi {p['inner_qi']:.1f}y{nxt} | pool {sum(p['stats'].values())}/{rules.pool_cap(p['realm'], p['layer']):.0f}",
                  f"HP {p['hp']}/{d['max_hp']} Qi {p['qi']}/{d['max_qi']} Dev {p['deviation']:.0f}%" + (" INJURED" if self.injured() else ""),
                  " ".join(f"{k[:3].upper()} {p['stats'][k]}>{d[k]:.0f}" for k in STATS) + f" (base>effective; poise total {d['poise_total']:.0f})",
-                 f"{rules.money_str(p['money'])} · {self.weight():.0f}/{d['carry']:.0f}kg" + (f" slow -{d['weight_speed_penalty'] * 100:.0f}%" if d["weight_speed_penalty"] else "")
+                 f"{rules.money_str(p['money'])}" + (f" (bank {rules.money_str(self._bank_total())})" if self._bank_total() else "") + f" · {self.weight():.0f}/{d['carry']:.0f}kg" + (f" slow -{d['weight_speed_penalty'] * 100:.0f}%" if d["weight_speed_penalty"] else "")
                  + f" · {self.item(w)['name'] if w else 'Fists'}/{self.item(ar)['name'] if ar else 'no armour'} · at {self.loc()['name']}"
-                 + (f" · sect {self.w['sects'][p['sect']]['name']}" if p["sect"] else "") + (f" · bounty {rules.money_str(p['bounty'])}" if p["bounty"] else ""),
+                 + (f" · sect {self.w['sects'][p['sect']]['name']} ({self._rank_name()}, {p.get('sect_pts', 0)} pts)" if p["sect"] else "") + (f" · bounty {rules.money_str(p['bounty'])}" if p["bounty"] else ""),
                  f"{con['name']}, affinity {'/'.join(p['affinity'])}" + ("; mastery " + ", ".join(f"{k} {v * 100:.0f}%" for k, v in prof) if prof else "")]
         if p.get("fx"):
             lines.append("Afflicted: " + self._fx_text(p["fx"]))
@@ -340,8 +340,9 @@ class ActionsMixin:
         first = loc["first_visit_day"] is None
         if not loc["generated"]:
             gen.gen_location_detail(self.w, self.rng, lid, self.day)
+            away = ""
         else:
-            self._catch_up(loc)
+            away = self._catch_up(loc) or ""
         loc["first_visit_day"] = loc["first_visit_day"] if loc["first_visit_day"] is not None else self.day
         loc["last_visit_day"] = self.day
         p["loc"] = lid
@@ -355,6 +356,8 @@ class ActionsMixin:
         self._check_quests()
         self._queue_forge(lid)
         notes = [f"You arrive at {loc['name']} ({TIERS[loc['tier']]['name'] if loc['tier'] else loc['kind']})."]
+        if away:
+            notes.append(away)
         if loc["tier"] == 0 and loc.get("cache"):
             g = next((self.npc(i) for i in loc["residents"] if self.npc(i) and self.npc(i)["is_alive"]), None)
             if g:
@@ -422,6 +425,7 @@ class ActionsMixin:
         gone = self.day - last
         if gone < 20:
             return
+        news = self._away_news(loc, gone)
         residents = loc["residents"]
         if loc["tier"] == 0 and gone >= 40:                       # the wilds repopulate
             for i, rid in enumerate(list(residents)):
@@ -453,6 +457,34 @@ class ActionsMixin:
                 if b in BUILDINGS:
                     shop["stock"] = gen.gen_stock(self.w, self.rng, b, loc["tier"])
         loc.pop("board", None)
+        return news
+
+    def _away_news(self, loc, gone):
+        """People you know go on living while you are away: they age, cultivate, sometimes die. Seeded per (person, day),
+        so the same absence always plays out the same way, and the main dice are untouched. Returns up to three lines."""
+        leaders = {s["leader"] for s in self.w["sects"].values()}
+        lines = []
+        for rid in loc["residents"]:
+            n = self.npc(rid)
+            if not n or not n["is_alive"] or n["type"] == "beast" or n["id"] in leaders or n.get("temp"):
+                continue
+            known = n.get("notable") or n.get("memory") or n["affinity"] != 0
+            if not known:
+                continue
+            r = self._prng("away", rid, self.day)
+            if self.day - n["birth_day"] >= n["lifespan_days"]:
+                n["is_alive"] = False
+                lines.append(f"{n['name']} ({n['title']}) died of old age while you were away.")
+                continue
+            years = gone / 365
+            if n["realm"] < 7 and r.random() < min(0.6, years * (0.25 if n.get("notable") else 0.1)):
+                n["layer"] += 1
+                if n["layer"] > 3:
+                    n["layer"], n["realm"] = 0, n["realm"] + 1
+                    lines.append(f"{n['name']} ({n['title']}) has broken into the {REALMS[n['realm']]} realm.")
+                else:
+                    lines.append(f"{n['name']} ({n['title']}) seems to have deepened their cultivation ({LAYERS[n['layer']]} {REALMS[n['realm']]}).")
+        return ("[while you were away] " + " ".join(lines[:3])) if lines else ""
 
     def _road_encounter(self, days, dest):
         p, loc = self.p, self.w["locations"][dest]

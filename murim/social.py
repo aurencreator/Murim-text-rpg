@@ -376,6 +376,7 @@ class SocialMixin:
         if p["sect_aff"].get(sid, 0) < 0:
             return self._fail("They do not trust you.")
         p["sect"] = sid
+        p["sect_rank"], p["sect_pts"] = 0, 0
         self._expose(8, witnesses=2)
         p["sect_aff"][sid] = p["sect_aff"].get(sid, 0) + 20
         sect = self.w["sects"][sid]
@@ -389,15 +390,16 @@ class SocialMixin:
         if not p["sect"]:
             return self._fail("You belong to no sect.")
         sid, p["sect"] = p["sect"], None
+        p["sect_rank"], p["sect_pts"] = 0, 0
         p["sect_aff"][sid] = p["sect_aff"].get(sid, 0) - 30
         self._deed("sin", 4)
-        return self._finish(True, "You leave your sect. Many will not forget it.", kind="leave_sect")
+        return self._finish(True, "You leave your sect and with it your rank and standing. Many will not forget it.", kind="leave_sect")
 
     # ------------------------------------------------------------ quests
     def _quest_line(self, q):
         objs = "; ".join(o["label"] + (" ✔" if self._obj_done(o) else "") for o in q["objectives"])
         r = q["reward"]
-        return f"[{q['id']}] {q['story']} Objective: {objs}. Reward: {rules.money_str(r.get('money', 0))}. Due: day {q['deadline_day']}."
+        return f"[{q['id']}] {q['story']} Objective: {objs}. Reward: {rules.money_str(r.get('money', 0))}{', ' + str(r['pts']) + ' sect points' if r.get('pts') else ''}. Due: day {q['deadline_day']}."
 
     def _obj_done(self, o):
         if o["kind"] == "group_dead":
@@ -415,10 +417,10 @@ class SocialMixin:
     def _is_part(it, o):
         return it["kind"] == "material" and it.get("species") == o["species"] and it.get("part") == o["part"]
 
-    def _make_quest(self, giver):
+    def _make_quest(self, giver, kinds=None):
         rng, p, w = self.rng, self.p, self.w
         loc = self.loc()
-        kind = rng.choice(["hunt", "fetch", "deliver", "pelts", "camp"])
+        kind = rng.choice(kinds or ["hunt", "fetch", "deliver", "pelts", "camp"])
         scale = 2.2 ** p["realm"]
         q = {"id": gen.new_id(w, "qst"), "kind": kind, "giver": giver["id"], "giver_loc": loc["id"], "objectives": [], "reward": {},
              "deadline_day": self.day + rng.randint(25, 60), "on_fail": {"affinity": -10}, "state": "offered", "story": ""}
@@ -559,7 +561,8 @@ class SocialMixin:
                 p["sect_aff"][g["sect"]] = p["sect_aff"].get(g["sect"], 0) + 5
         q["state"] = "done"
         self._deed("virtue", 2 + (2 if q["kind"] in ("camp", "hunt") else 0))
-        return self._finish(True, f"Quest complete! You receive {rules.money_str(q['reward']['money'])}.", kind="quest_done")
+        extra = self._sect_credit(q) if q.get("sect") and p["sect"] == q["sect"] else ""
+        return self._finish(True, f"Quest complete! You receive {rules.money_str(q['reward']['money'])}." + extra, kind="quest_done")
 
     def _expire_quests(self):
         for q in self.s["quests"].values():
@@ -570,6 +573,9 @@ class SocialMixin:
                     g["affinity"] -= 10
                 if q.get("package") and q["package"] in self.p["inventory"]:
                     self._remove_item(q["package"], 1)
+                if q.get("sect") and self.p["sect"] == q["sect"]:
+                    self.p["sect_pts"] = max(0, self.p.get("sect_pts", 0) - q["reward"].get("pts", 0) // 2)
+                    self.p["sect_aff"][q["sect"]] = self.p["sect_aff"].get(q["sect"], 0) + q.get("on_fail", {}).get("sect", -5)
                 self._note(f"✖ Quest {q['id']} has expired; your reputation suffers.")
             elif q["state"] == "offered" and self.day > q["deadline_day"]:
                 q["state"] = "expired"

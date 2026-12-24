@@ -223,12 +223,12 @@ BUILDINGS = {
     "blacksmith": (2, "blacksmith", "shop"), "herbalist": (2, "herbalist", "shop"), "tavern": (2, "innkeeper", "service"),
     "job_board": (2, None, "service"),
     "healer": (3, "healer", "service"), "martial_hall": (3, "instructor", "service"), "mercenary_guild": (3, "mercenary", "service"),
-    "alchemist": (4, "alchemist", "shop"), "bank": (4, "merchant", "flavor"), "auction_house": (4, "merchant", "shop"),
+    "alchemist": (4, "alchemist", "shop"), "bank": (4, "merchant", "service"), "auction_house": (4, "merchant", "shop"),
     "magistrate_office": (4, "magistrate", "service"), "library": (4, "scholar", "service"),
     "sect_branch": (5, "elder", "service"), "arena": (5, "instructor", "service"),
     "black_market": (5, "smuggler", "shop"), "treasure_pavilion": (5, "merchant", "shop"),
     "sect_headquarters": (6, "elder", "service"), "grand_library": (6, "elder", "service"),
-    "breakthrough_chamber": (6, "elder", "service"), "vault": (6, "elder", "flavor"),
+    "breakthrough_chamber": (6, "elder", "service"), "vault": (6, "elder", "service"),
 }
 SECT_SEAT_ONLY = {"sect_headquarters", "grand_library", "breakthrough_chamber", "vault"}
 SHOP_ITEM_KINDS = {
@@ -283,6 +283,12 @@ STATUS_ENEMY_CHANCE = 0.4
 MAX_STATUS_TIERS = 3
 OVER_REALM_POWER = 0.5          # an art one realm above yours runs at half power
 OVER_REALM_QI = 1.5
+SWEEP_SINGLE = 0.65             # a sweep art against one enemy hits for this fraction; against a band every member takes full force
+SWEEP_QI = 1.4                  # ...and costs more qi
+WINDUP_MULT = 0.7               # extra damage per round of wind-up when the art finally lands
+WINDUP_INTERRUPT = 0.25         # a blow taking this share of your max HP (or any crit, stun or freeze) breaks the charge
+FIT_FLOOR = 0.25                # the worst a missing stat requirement can make an art (a share of its power)
+NEEDS_STAT = {"movement": "haste", "body": "fortitude", "support": "spirit"}
 
 # ---------------------------------------------------------------- training: which stats each kind of practice builds (weights sum to 100)
 PRACTICE_XP = 0.4               # of a normal training day's xp

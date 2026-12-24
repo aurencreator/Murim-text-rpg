@@ -146,7 +146,7 @@ class StatusMixin:
         d = self.pd()
         p["qi"] -= cost
         p["channel_n"] += 1
-        pw = t["power_mult"] * (OVER_REALM_POWER if self._art_over(t) else 1.0)
+        pw = t["power_mult"] * (OVER_REALM_POWER if self._art_over(t) else 1.0) * self._art_fit(t)
         if t["effect"] == "qi":
             gain = int(d["max_qi"] * 0.22 * pw)
             p["qi"] = min(d["max_qi"], p["qi"] + gain)

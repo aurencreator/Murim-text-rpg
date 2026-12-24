@@ -108,6 +108,8 @@ class CombatMixin:
             mit = b["d"]["poise_total"]
         lo, hi = rules.damage_range(base, m)
         raw = rng.uniform(lo, hi) * fa.get("dmg", 1.0)
+        if T:
+            raw *= a.get("tfit", 1.0) * a.get("tmult", 1.0) * a.get("amult", 1.0)
         cc = rules.crit_chance(a["d"]["will"], b["d"]["will"])
         cr = rng.random()
         crit = force_crit or cr < cc
@@ -335,7 +337,19 @@ class CombatMixin:
         cost = rules.qi_cost(p["realm"])
         ecost = rules.qi_cost(n["realm"])
         T = None
-        if action == "technique":
+        ch = c.get("charge")
+        if ch and action in ("flee", "item"):
+            c.pop("charge")
+            ch = None
+            lines.append("Your gathered qi scatters.")
+        if ch:                                              # a charge in progress carries on whatever else you say
+            T = self._known_tech(ch["t"])
+            if T:
+                action, dodge, infuse, tech = "technique", False, False, ch["t"]
+            else:
+                c.pop("charge")
+                ch = None
+        if action == "technique" and not ch:
             if tech:
                 T = self._known_tech(tech)
                 if not T or T["ttype"] not in ACTIVE_TYPES:
@@ -344,7 +358,7 @@ class CombatMixin:
                 T = self._default_tech()
             if T and T["ttype"] == "weapon" and P["cat"] != T["weapon"]:
                 return self._fail(f"The {T['name']} needs a {T['weapon'].lower()} in hand.")
-        if action == "technique" and T and c["cd"].get(T["id"], 0) > 0:
+        if action == "technique" and not ch and T and c["cd"].get(T["id"], 0) > 0:
             k = c["cd"][T["id"]]
             return self._fail(f"The {T['name']} is still cooling down ({k} more round{'s' if k > 1 else ''}).")
         tcost = self._tech_qi(T)
@@ -356,7 +370,18 @@ class CombatMixin:
             P["tbonus"] = self._tech_bonus(T["element"])
             P["tm"] = self._tech_mastery(T)
             P["tpow"] = self._art_power(T)
-        if action == "technique" and p["qi"] < tcost:
+            P["tfit"] = self._art_fit(T)
+        starting = bool(action == "technique" and not ch and T and T.get("windup", 0) > 0 and T["ttype"] in ("strike", "weapon"))
+        releasing = bool(ch and ch["left"] <= 0)
+        holding = bool(ch and ch["left"] > 0)
+        if releasing:
+            P["tmult"] = 1 + WINDUP_MULT * T.get("windup", 0)
+        sweep = bool(T and T.get("area") == "sweep" and action == "technique")
+        g_sw = self.w.get("groups", {}).get(c.get("group")) if c.get("group") else None
+        others = [m for m in self._group_alive(g_sw) if m["id"] != n["id"]] if (sweep and g_sw) else []
+        if sweep and not others:
+            P["amult"] = SWEEP_SINGLE
+        if action == "technique" and not ch and p["qi"] < tcost:
             return self._fail(f"Not enough qi for that art (need {tcost}, have {p['qi']}).")
         if action == "item" and (item not in p["inventory"] or self.item(item)["kind"] != "medicine"):
             return self._fail("You can't use that now.")
@@ -372,6 +397,17 @@ class CombatMixin:
         if P["fxm"]["stun"]:
             action, dodge, infuse, is_support = "stunned", False, False, False
             lines.append("You are stunned and lose your action.")
+            if c.pop("charge", None):
+                lines.append("Your gathered qi is lost.")
+            starting = releasing = holding = False
+        elif starting:
+            p["qi"] -= tcost
+            c["charge"] = {"t": T["id"], "left": T["windup"]}
+            action, holding = "charging", True
+            lines.append(f"You draw a slow breath and begin gathering qi for the {T['name']}.")
+        elif holding:
+            action = "charging"
+            lines.append(f"You keep gathering qi for the {T['name']}.")
         elif action == "technique" and T and T.get("cooldown", 0) > 0:
             c["cd"][T["id"]] = T["cooldown"] + 1
         # --- qi coat (lasts 3 rounds, paid once)
@@ -400,7 +436,13 @@ class CombatMixin:
             nonlocal outcome
             fx_lines = []
             kind = "technique" if action == "technique" else "attack"
-            if kind == "technique":
+            if releasing:
+                if not c.get("charge"):
+                    lines.append("Your charge was broken before it could land.")
+                    return
+                c.pop("charge")
+                lines.append("The qi you gathered breaks loose!")
+            elif kind == "technique":
                 p["qi"] -= tcost
             cv = c.get("coat_bonus", 0.0) if (kind == "attack" and c.get("coat", 0) > 0) else 0.0
             dmg, crit, info = self._hit(P, E, kind, defending=(e_act == "defend"), coat=cv, force_crit=force)
@@ -417,7 +459,7 @@ class CombatMixin:
                 for ef in T.get("effects", []):
                     if n["hp"] > 0:
                         res = E["d"][STATUS_LIB[ef["status"]]["res"]]
-                        txt = self._fx_apply(c["fx_e"], ef["status"], T["tier"], ef["chance"], dealt, P["tpow"], res, n["name"], T["name"])
+                        txt = self._fx_apply(c["fx_e"], ef["status"], T["tier"], ef["chance"], dealt, P["tpow"] * P["tfit"], res, n["name"], T["name"])
                         if txt:
                             fx_lines.append(txt)
                             if ef["status"] == "shock":
@@ -427,6 +469,10 @@ class CombatMixin:
             art = (T["name"] if T else f"{p['element']} palm") if kind == "technique" else None
             lines.append(f"You {'unleash the ' + art if kind == 'technique' else 'slash'} for {dealt} damage{' (CRIT)' if crit else ''}.")
             lines.extend(fx_lines)
+            if sweep and others:
+                self._sweep_others(P, T, others, c, hp_mult, lines)
+                if n["hp"] <= 0:
+                    outcome = "win"
             if n["hp"] <= 0:
                 outcome = "win"
 
@@ -445,6 +491,9 @@ class CombatMixin:
             if kind == "attack" and p["equipped"].get("armor"):
                 self._wear(p["equipped"]["armor"], (2 if crit else 1) * (0.5 if action == "defend" else 1))
             lines.append(f"{n['name']} {'hurls a technique' if kind == 'technique' else 'hits you'} for {dmg} damage{' (CRIT)' if crit else ''}.")
+            if c.get("charge") and p["hp"] > 0 and (crit or dmg >= WINDUP_INTERRUPT * P["d"]["max_hp"]):
+                c.pop("charge")
+                lines.append("The blow breaks your concentration; the gathered qi is lost.")
             if p["hp"] > 0:
                 sx, base_ch = self._enemy_status(n, kind)
                 if sx:
@@ -454,6 +503,8 @@ class CombatMixin:
                         lines.append(txt)
                         if sx == "shock":
                             c["coat"] = 0
+                        if sx in ("stun", "freeze") and c.pop("charge", None):
+                            lines.append("Your gathered qi is lost.")
             if p["hp"] <= 0:
                 outcome = "lose"
 
@@ -476,8 +527,9 @@ class CombatMixin:
         elif e_dodge:
             if duck(E, P, ed_, pd_, n["name"], "you"):
                 lines.append(f"{n['name']} slips your attack and counters!")
-                if action == "technique":
+                if action == "technique" and not releasing:
                     p["qi"] -= tcost
+                c.pop("charge", None)
                 e_strike(force=True)
             else:
                 lines.append(f"{n['name']} dodges clumsily and is caught off-balance!")
@@ -494,7 +546,7 @@ class CombatMixin:
                 if who == "p":
                     if is_support:
                         p["qi"] -= tcost
-                        spw = T["power_mult"] * (OVER_REALM_POWER if self._art_over(T) else 1.0)
+                        spw = T["power_mult"] * (OVER_REALM_POWER if self._art_over(T) else 1.0) * P["tfit"]
                         if T["effect"] == "qi":
                             gain = int(P["d"]["max_qi"] * 0.22 * spw)
                             p["qi"] = min(P["d"]["max_qi"], p["qi"] + gain)
@@ -546,6 +598,10 @@ class CombatMixin:
                 p["qi"] = max(0, p["qi"] - pdrain)
                 if p["hp"] <= 0:
                     outcome = "lose"
+        if not outcome:
+            self._tick_members(c, lines)
+        if c.get("charge") and not releasing:
+            c["charge"]["left"] -= 1
         for k in list(c["cd"]):
             c["cd"][k] -= 1
             if c["cd"][k] <= 0:
@@ -581,6 +637,58 @@ class CombatMixin:
         return self._finish(True, text + status, kind="combat_round", round=c["round"], player_hp=max(0, p["hp"]),
                             enemy_hp=max(0, n["hp"]), outcome=outcome)
 
+    # ------------------------------------------------------------ sweep arts
+    def _sweep_others(self, P, T, others, c, hp_mult, lines):
+        """A sweep art hits every other living member of the band at full force; they keep their own afflictions."""
+        hits, fell, hurt, afflicted, loot = [], [], 0, 0, 0
+        fm = c.setdefault("fx_m", {})
+        for m in others:
+            Em = self._cb_npc(m)
+            fl = fm.setdefault(m["id"], [])
+            Em["fxm"] = self._fx_mods(fl)
+            dmg, crit, info = self._hit(P, Em, "technique")
+            dmg = max(1, int(dmg / hp_mult)) if hp_mult > 1 else dmg
+            m["hp"] -= dmg
+            hits.append(f"{m['name']} {dmg}" + (" (CRIT)" if crit else ""))
+            self.rolls.append(self._fmt_hit(f"You (sweep, {m['name']})", info, dmg, crit))
+            if m["hp"] > 0:
+                for ef in T.get("effects", []):
+                    res = Em["d"][STATUS_LIB[ef["status"]]["res"]]
+                    if self._fx_apply(fl, ef["status"], T["tier"], ef["chance"], dmg, P["tpow"] * P["tfit"], res, m["name"], T["name"]):
+                        afflicted += 1
+            else:
+                lt, _ = self._auto_kill(m)
+                loot += lt
+                fell.append(m["name"])
+                fm.pop(m["id"], None)
+        lines.append("The sweep tears through the rest of the band: " + ", ".join(hits) + ".")
+        if afflicted:
+            lines.append(f"{afflicted} affliction{'s' if afflicted > 1 else ''} take hold among them.")
+        if fell:
+            lines.append(f"{', '.join(fell)} fall{'s' if len(fell) == 1 else ''} (spoils {rules.money_str(loot)}).")
+            self._check_quests()
+
+    def _tick_members(self, c, lines):
+        """Afflictions on band members waiting their turn keep running down (and can kill them)."""
+        fm = c.get("fx_m")
+        if not fm:
+            return
+        for mid, fl in list(fm.items()):
+            m = self.npc(mid)
+            if not m or not m["is_alive"] or m.get("fled") or not fl:
+                fm.pop(mid, None)
+                continue
+            dm, _, _ = self._fx_round_end(fl, m["name"], 0)
+            if dm:
+                m["hp"] -= dm
+            if m["hp"] <= 0:
+                lt, _ = self._auto_kill(m)
+                lines.append(f"{m['name']} succumbs to their afflictions (spoils {rules.money_str(lt)}).")
+                fm.pop(mid, None)
+                self._check_quests()
+            elif not fl:
+                fm.pop(mid, None)
+
     # ------------------------------------------------------------ ends
     def _victory(self, n, c):
         return self._victory_single(n, c) + self._next_in_queue(c)
@@ -592,7 +700,7 @@ class CombatMixin:
             n["hp"] = rules.derived(n)["max_hp"]
             prize = int(80 * 2.4 ** n["realm"])
             p["money"] += prize
-            return f"You win the bout and earn {rules.money_str(prize)}."
+            return f"You win the bout and earn {rules.money_str(prize)}." + (self._sect_promote() if c.get("trial") and c["trial"] == p["sect"] else "")
         n["is_alive"] = False
         n["hp"] = 0
         p["kills"] += 1
@@ -628,7 +736,9 @@ class CombatMixin:
         if n.get("knows_con") and self._special():
             p["exposure"] = max(0.0, p.get("exposure", 0.0) - 10)
             self._deed("sin", 3)
-        was_crime = not (n.get("temp") or n["role"] in ("bandit", "assassin"))
+        was_crime = not (n.get("temp") or n.get("war_raider") or n["role"] in ("bandit", "assassin"))
+        if n.get("war_raider") and n.get("sect"):
+            p["sect_aff"][n["sect"]] = p["sect_aff"].get(n["sect"], 0) - 5
         if was_crime:
             self._deed("sin", 6)
         elif n["role"] in ("bandit", "assassin") and n["type"] != "beast":

@@ -41,10 +41,12 @@ def gen_technique(w, rng, tier, rarity=None, *, ttype=None, element="any", weapo
     pm = round(rng.uniform(0.9, 1.15) * f, 2)
     effect = rng.choice(["heal", "heal", "qi"]) if ttype == "support" else None
     effects = _tech_effects(rng, ttype, elem, wep, rarity, forbidden)
+    area = "sweep" if ttype in ("strike", "weapon") and rng.random() < {"common": 0.2, "uncommon": 0.25, "rare": 0.3, "legendary": 0.35}[rarity] else "single"
     t = {"id": new_id(w, "tec"), "name": f"{ITEM_TIER_PREFIX[tier]} {rng.choice(names)}" + (f" {rng.choice(EPITHETS)}" if rarity in ("rare", "legendary") else ""),
          "tier": tier, "rarity": rarity, "ttype": ttype, "element": elem, "weapon": wep, "power_mult": pm,
          "cost_mult": round(max(0.5, pm * rng.uniform(0.75, 1.1)), 2), "effect": effect, "forbidden": bool(forbidden),
-         "scales": tech_scales(ttype, elem), "cooldown": tech_cooldown(tier, rarity), "effects": effects,
+         "scales": tech_scales(ttype, elem), "cooldown": tech_cooldown(tier, rarity, area), "effects": effects,
+         "needs": tech_needs(ttype, tech_scales(ttype, elem), tier, rarity), "windup": tech_windup(ttype, pm), "area": area,
          "align": "demonic" if forbidden else rng.choices(["orthodox", "unorthodox"], [70, 30])[0],
          "learn_days": int(rng.uniform(8, 14) * tier * (1 + 0.25 * RARITIES.index(rarity))), "origin_sect": origin_sect,
          "description": f"{_a(rarity).capitalize()} {ttype} art" + (f" of {elem}" if elem else "") + (", forbidden" if forbidden else "") + "."}
@@ -60,8 +62,23 @@ def tech_scales(ttype, elem):
     return {"might": 1.0} if ttype == "weapon" else {}
 
 
-def tech_cooldown(tier, rarity):
-    return max(0, RARITIES.index(rarity) - 1) + (1 if tier >= 5 else 0)
+def tech_cooldown(tier, rarity, area="single"):
+    return max(0, RARITIES.index(rarity) - 1) + (1 if tier >= 5 else 0) + (1 if area == "sweep" else 0)
+
+
+def tech_needs(ttype, scales, tier, rarity):
+    """The stat an art leans on must reach this value for full power (below it the art weakens, it is never refused)."""
+    stat = max(scales, key=scales.get) if scales else NEEDS_STAT.get(ttype)
+    if not stat:
+        return {}
+    return {stat: int(3 + 1.5 * tier + 0.5) + (1 if rarity in ("rare", "legendary") else 0)}
+
+
+def tech_windup(ttype, power_mult):
+    """Strong attack arts take a moment to gather: 0, 1 or 2 rounds (deterministic from the art's power)."""
+    if ttype not in ("strike", "weapon"):
+        return 0
+    return 0 if power_mult < 1.3 else 1 if power_mult < 1.8 else 2
 
 
 def _tech_effects(rng, ttype, elem, wep, rarity, forbidden):
@@ -86,10 +103,13 @@ def _tech_effects(rng, ttype, elem, wep, rarity, forbidden):
 
 def upgrade_technique(t):
     """Older saves: give an art its scales, cooldown and effect list (no dice, so a saved world stays the same)."""
-    if "effects" in t and "scales" in t and "cooldown" in t:
-        return
+    t.setdefault("area", "single")
+    t.setdefault("windup", tech_windup(t["ttype"], t["power_mult"]))
     t.setdefault("scales", tech_scales(t["ttype"], t["element"]))
-    t.setdefault("cooldown", tech_cooldown(t["tier"], t["rarity"]))
+    t.setdefault("needs", tech_needs(t["ttype"], t["scales"], t["tier"], t["rarity"]))
+    if "effects" in t and "cooldown" in t:
+        return
+    t.setdefault("cooldown", tech_cooldown(t["tier"], t["rarity"], t["area"]))
     if "effects" not in t:
         eff = []
         if t["ttype"] == "strike" and t["element"]:

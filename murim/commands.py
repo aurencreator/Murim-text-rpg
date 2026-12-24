@@ -5,10 +5,10 @@ HELP_SHORT = """Commands (one per `do` call):
 look, status, map, inv, recap, rolls [on|off]
 move: explore <n|ne|e|se|s|sw|w|nw>, travel <place>, continue (resume a paused journey), search (wilds), leads (treasure rumours)
 grow: meditate [days] [hard|extreme], train <might|fortitude|poise|haste|spirit|will> [days] [hard|extreme], practice <Fists|Sword|Blade|Dagger|Mace|Fire|Water|Ice|Lightning|Void> [days], labor [days], rest [days], wait [days], breakthrough
-social: talk <npc>, ask <npc> <rumor|work|lodging|training|audience> [bribe_copper], ask <shopkeeper> about <item_id> [bribe] (they may tell the truth, refuse, or lie), assess <npc>, rumor, board, accept <qid>, quests, turnin <qid>, join, leave
+social: talk <npc>, ask <npc> <rumor|work|lodging|training|audience> [bribe_copper], ask <shopkeeper> about <item_id> [bribe] (they may tell the truth, refuse, or lie), assess <npc>, rumor, board, accept <qid>, quests, turnin <qid>, join, leave, sect [status|missions|exchange [n]|trial] (ranks need contribution points from sect missions; trial = promotion duel)
 crime: steal <person> (pickpocket) | steal <item_id> (a shop or caravan shelf) | burgle <building> (at night); if caught: return | bribe <copper> | run | fight
 dm: forge <id> <json> (write a card the engine offered you in a [forge] line)
-trade: shop, buy <item_id> [n], sell <item_id> [n], haggle <item_id> <copper> (bargain over the one on the shelf, or one in your pack to sell; 3 offers a day; cheats ask more and bid less), equip <id>, unequip <weapon|armor>, use <id>, heal|pulse|calm, bounty, pray, study, arena
+trade: shop, buy <item_id> [n], sell <item_id> [n], haggle <item_id> <copper> (bargain over the one on the shelf, or one in your pack to sell; 3 offers a day; cheats ask more and bid less), equip <id>, unequip <weapon|armor>, use <id>, heal|pulse|calm, bounty, bank [deposit|withdraw <copper|all>] (money there is safe from thieves; 2% deposit fee), vault [store|fetch <id> [n]] (goods kept at a bank or your own sect's vault; rent, and herbs still rot), pray, study, arena
 craft: show <id> (smith/alchemist quote what a beast part, herb or worn gear can become: stats, price), craft <id> [n], repair <id>, inspect <id> (the item's full card), identify <id> (study an unknown pill or herb: your hidden Insight decides if you learn a hint, its use, or a secret), appraise <id> (pay an alchemist/herbalist to name it), store <pill> [vial], take <pill>. Gear breaks at 0 durability; herbs rot; pills disperse unless in a vial. Stats only grow while the realm's stat pool has room: a 'limit' reply means meditate to the next layer or break through.
 arts: techniques [id], slot|unslot <id>, learn <manual_id>, teach <npc> [n] (teacher's price list / learn #n), fuse <a> <b>, channel [support art id] (heal and cure between fights), practice <art id|qingong|body|strike|support>; in a fight 't [art id]' (default: first slotted active art). Arts match your affinity: x1.25 and cheaper if affine, x0.8 if not. Weapon arts need that weapon; movement/body arts are passive when slotted.
 fight: attack|ambush|duel <npc>, raid [npc] (sweep a hostile band in one step if you are strong enough; bands have synergy, kill the leader first); in a fight: a=attack t=technique d=defend f=flee, use <id>; add 'infuse' (qi-coat weapon, 3 rounds) and/or 'dodge' (duck: success=counter-crit, fail=enemy crit+you're stunned) e.g. 'a infuse dodge'"""
@@ -18,10 +18,10 @@ HELP = """[bold]Movement[/] explore <n|ne|e|se|s|sw|w|nw> · travel <place> · c
 [bold]Cultivation[/] meditate [days] [hard|extreme] · train <stat> [days] [hard|extreme] · practice <Sword|Fire|...> [days]
               labor [days] · rest [days] · wait [days] · breakthrough
 [bold]People[/] talk <name> · ask <name> <rumor|work|lodging|training|audience> [bribe_copper] · assess <name>
-         rumor · board · accept <qid> · quests · turnin <qid> · join · leave
+         rumor · board · accept <qid> · quests · turnin <qid> · join · leave · sect [missions|exchange n|trial]
 [bold]Trade[/] shop · buy <item_id> [n] · sell <item_id> [n] · inv · equip <id> · unequip <weapon|armor> · use <id>
 [bold]Crafting[/] show <item> · craft <item> [n] · repair <item> · inspect <item> · identify <item> · appraise <item> · store <pill> [vial] · take <pill>
-[bold]Services[/] heal | pulse | calm (healer) · bounty (pay fine) · pray · study · arena [name]
+[bold]Services[/] heal | pulse | calm (healer) · bounty (pay fine) · bank [deposit|withdraw n] · vault [store|fetch id n] · pray · study · arena [name]
 [bold]Arts[/] techniques [id] · slot|unslot <id> · learn <manual> · teach <npc> [n] · fuse <a> <b> · channel [art] · practice <art id|qingong|body|strike|support>
 [bold]Crime[/] steal <person> · steal <item_id> (shelf) · burgle <building> · when caught: return · bribe <copper> · run · fight
 [bold]Violence[/] attack <name> · ambush <name> · duel <name> · raid [name] (hostile bands)
@@ -97,7 +97,7 @@ def dispatch(g, line):
         "arena": lambda: g.arena(name() or None), "attack": lambda: g.attack(name()), "ambush": lambda: g.ambush(name()),
         "duel": lambda: g.duel(name()), "raid": lambda: g.raid(name()),
         "continue": lambda: g.resume(), "resume": lambda: g.resume(), "leads": lambda: g.leads(),
-        "techniques": lambda: g.techniques(arg(0)), "arts": lambda: g.techniques(arg(0)), "slot": lambda: g.slot(arg(0, "")), "channel": lambda: g.channel(arg(0)),
+        "techniques": lambda: g.techniques(arg(0)), "arts": lambda: g.techniques(arg(0)), "slot": lambda: g.slot(arg(0, "")), "bank": lambda: g.bank(arg(0, ""), arg(1)), "sect": lambda: g.sect(arg(0, ""), arg(1)), "vault": lambda: g.vault(arg(0, ""), arg(1, ""), num(2, 1)), "channel": lambda: g.channel(arg(0)),
         "unslot": lambda: g.unslot(arg(0, "")), "learn": lambda: g.learn(arg(0, "")),
         "teach": lambda: g.teach(name(), num(len(a) - 1, None) if a and a[-1].isdigit() else None), "fuse": lambda: g.fuse(arg(0, ""), arg(1, "")),
         "recap": lambda: g.recap(),

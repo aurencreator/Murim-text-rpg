@@ -18,6 +18,25 @@ class TechMixin:
             return t["ttype"] + (f" ({t['weapon']})" if t["weapon"] else "")
         return f"{t['ttype']} {e} x{AFF_DMG if e in self.p['affinity'] else NONAFF_DMG}"
 
+    def _art_fit(self, t):
+        """Share of an art's power you can use: your stat against what it asks for (soft limit, never below the floor)."""
+        needs = (t or {}).get("needs") or {}
+        if not needs:
+            return 1.0
+        d = self.pd()
+        return max(FIT_FLOOR, min(1.0, min(d[s] / v for s, v in needs.items())))
+
+    def _tech_meta_text(self, t):
+        parts = []
+        for s, v in (t.get("needs") or {}).items():
+            fit = self._art_fit(t)
+            parts.append(f"needs {s.title()} {v}" + (f" (power x{fit:.2f} for now)" if fit < 1.0 else ""))
+        if t.get("area") == "sweep":
+            parts.append(f"sweep: whole band at full force, one foe x{SWEEP_SINGLE}")
+        if t.get("windup"):
+            parts.append(f"wind-up {t['windup']} (x{1 + WINDUP_MULT * t['windup']:.1f} when it lands)")
+        return ", ".join(parts)
+
     def _tech_fx_text(self, t):
         fx = ", ".join(f"{e['status']} {e['chance'] * 100:.0f}%" for e in t.get("effects", []))
         return (fx or "") + (f" · cooldown {t['cooldown']}" if t.get("cooldown") else "")
@@ -44,7 +63,7 @@ class TechMixin:
             t = self._tech(tid)
             if not t:
                 continue
-            f = TECH_RARITY_F[t["rarity"]] * (1 + 0.5 * self._tech_mastery(t))
+            f = TECH_RARITY_F[t["rarity"]] * (1 + 0.5 * self._tech_mastery(t)) * self._art_fit(t)
             if t["ttype"] == "movement":
                 mv += (0.04 + 0.01 * t["tier"]) * f
             elif t["ttype"] == "body":
@@ -70,7 +89,7 @@ class TechMixin:
     def _tech_qi(self, t):
         if not t:
             return self._tech_cost()
-        base = rules.qi_cost(t["tier"] - 1) * t["cost_mult"] * (OVER_REALM_QI if self._art_over(t) else 1.0)
+        base = rules.qi_cost(t["tier"] - 1) * t["cost_mult"] * (OVER_REALM_QI if self._art_over(t) else 1.0) * (SWEEP_QI if t.get("area") == "sweep" else 1.0)
         return max(1, int(base * rules.affinity_cost(self.p["affinity"], t["element"])))
 
     def _teach_stock(self, n):
@@ -96,6 +115,7 @@ class TechMixin:
                 return self._fail("No such art.")
             return self._finish(True, f"{t['id']} {t['name']}: T{t['tier']} {t['rarity']} {self._tech_tag(t)}, power x{t['power_mult']}, qi x{t['cost_mult']}"
                                       f"{', ' + t['effect'] if t['effect'] else ''}{', inflicts ' + self._tech_fx_text(t) if self._tech_fx_text(t) else ''}"
+                                      f"{', ' + self._tech_meta_text(t) if self._tech_meta_text(t) else ''}"
                                       f"{', runs at half power until you reach the ' + REALMS[t['tier'] - 1] + ' realm' if self._art_over(t) else ''}"
                                       f"{', FORBIDDEN (x1.35, deviation each use)' if t['forbidden'] else ''}"
                                       f", {t['align']}{', of the ' + self.w['sects'][t['origin_sect']]['name'] if t.get('origin_sect') else ''}.", kind="techniques")
@@ -108,6 +128,7 @@ class TechMixin:
             slot = f" [slot {p['slots'].index(tid) + 1}]" if tid in p["slots"] else ""
             rows.append(f"{tid} {t['name']} T{t['tier']} {self._tech_tag(t)} · pow x{t['power_mult']} qi {self._tech_qi(t)}"
                         f"{' · ' + t['effect'] if t['effect'] else ''}{' · ' + self._tech_fx_text(t) if self._tech_fx_text(t) else ''}"
+                        f"{' · ' + self._tech_meta_text(t) if self._tech_meta_text(t) else ''}"
                         f"{' · HALF POWER (above your realm)' if self._art_over(t) else ''}{' · FORBIDDEN' if t['forbidden'] else ''} · mastery {self._tech_mastery(t) * 100:.0f}%{slot}")
         return self._finish(True, f"Slots {len(p['slots'])}/{self._slot_limit()}\n" + "\n".join(rows), kind="techniques")
 
@@ -237,7 +258,10 @@ class TechMixin:
         for e in ta.get("effects", []) + tb.get("effects", []):
             merged[e["status"]] = max(merged.get(e["status"], 0), e["chance"])
         t["effects"] = [{"status": s, "chance": c} for s, c in sorted(merged.items(), key=lambda kv: -kv[1])[:2]]
-        t["cooldown"] = max(ta.get("cooldown", 0), tb.get("cooldown", 0))
+        t["area"] = "sweep" if "sweep" in (ta.get("area"), tb.get("area")) else "single"
+        t["windup"] = max(ta.get("windup", 0), tb.get("windup", 0))
+        t["cooldown"] = max(ta.get("cooldown", 0), tb.get("cooldown", 0), gen.tech_cooldown(t["tier"], t["rarity"], t["area"]))
+        t["needs"] = gen.tech_needs(t["ttype"], t["scales"], t["tier"], t["rarity"])
         gen.require_valid("technique", t)
         self.w["techniques"][t["id"]] = t
         p["mastery"][t["id"]] = (p["mastery"].get(a, 0) + p["mastery"].get(b, 0)) * 0.15

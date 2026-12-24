@@ -3,6 +3,7 @@ import json
 import math
 import os
 import random
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -128,6 +129,11 @@ class Core:
         fd, tmp = tempfile.mkstemp(dir=self.path.parent, suffix=".tmp")
         with os.fdopen(fd, "w") as f:
             f.write(data)
+        if self.path.exists():                            # keep the previous save as a backup
+            try:
+                shutil.copy2(self.path, self.path.with_suffix(".bak"))
+            except OSError:
+                pass
         os.replace(tmp, self.path)
 
     # ------------------------------------------------------------ death
@@ -233,6 +239,7 @@ class Core:
                 p["hints"].append(th)
                 self._note(msg)
         if self.day % 30 == 0:
+            self._sect_stipend()
             p["bounty"] = int(p["bounty"] * 0.97)
             for k, v in list(p["sect_aff"].items()):
                 p["sect_aff"][k] = v + (1 if v < 0 else -0.5 if v > 0 else 0)
@@ -284,6 +291,9 @@ class Core:
                 if sect["relations"].get(other) != new:
                     sect["relations"][other] = w["sects"][other]["relations"][sid] = new
                     news.append(f"Day {self.day}: the {sect['name']} and the {w['sects'][other]['name']} are now at '{new}'.")
+                    if self.p["sect"] in (sid, other):
+                        who = w["sects"][other]["name"] if self.p["sect"] == sid else sect["name"]
+                        self._note(f"📜 Word reaches your sect: it is now at '{new}' with the {who}." + (" Expect raiders and skirmish missions." if new == "war" else ""))
         for nid in [n for n, v in w["npcs"].items() if v.get("temp") and not v["is_alive"]]:
             del w["npcs"][nid]
         w["news"] = news[-25:]
