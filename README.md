@@ -190,3 +190,9 @@ Commands: `steal <person>` (pickpocket), `steal <item_id>` (an item on a shop or
 - **Away news:** when you return after 20+ days, people you know (memories, affinity, notables) may have aged, died of old age or advanced in cultivation. It is seeded per person and day, so the same absence always plays out the same way, and it prints up to three `[while you were away]` lines.
 - **Saves:** written atomically, with the previous save kept as `save.bak`; a damaged save loads the backup.
 - Not changed: balance (no tuning pass), and nothing here has been played in a real chatbot yet.
+
+## Demo scenario and art-aware estimates (v1.4.1)
+- `python -m murim.play demo ["Name"]` starts a ready-made test character: Nine Suns Yang Body (fire special constitution), Fire affinity, Spirit Awakening realm, Spirit and Haste heavy, a tier-4 fire strike art (1-round wind-up, burn), a movement art and a support art. Three disciples of a demonic sect (the Moonshadow Order in the default world) are hunting this body and stand nearby, hostile, one realm below you. Fixed seed, so the world is the same every time.
+- `assess`, the threat read-out and the raid estimate now count your best slotted attack art (with its wind-up and cooldown), not only your sword, so a Spirit build is no longer called "hopeless" against foes its art kills in one cast. The estimate uses a private dice, so it never changes the game's own rolls.
+- A refused art ("still cooling down") now says to use another action; a refusal passes no time.
+

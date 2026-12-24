@@ -50,14 +50,13 @@ class GroupMixin:
     def _raid_estimate(self, g, alive, disrupted=False):
         """Expected HP you lose cutting the band down one after another (leader first), as the real engine would play it."""
         P = self._cb_player()
-        mine = max(1.0, (P["d"]["might"] * 2 + P["weapon_power"]) * 0.9)
         order = sorted(alive, key=lambda m: (m["id"] != g["leader"], m["hp"]))
         left, loss = list(order), 0.0
         S0, parts = self._synergy(g, alive, disrupted)
         for m in order:
             S, _ = self._synergy(g, left, disrupted)
             E = self._cb_npc(m)
-            my = max(1.0, mine - E["d"]["poise_total"])
+            my = self._my_dpr(E, 0.9)
             ttk = m["hp"] * (1 + (S - 1) * 0.5) / my
             hit = max(1.0, (E["d"]["might"] * 2 + E["weapon_power"]) * 0.9 * S - P["d"]["poise_total"])
             loss += ttk * hit

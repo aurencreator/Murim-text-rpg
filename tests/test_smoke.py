@@ -3628,3 +3628,46 @@ def test_save_keeps_a_backup_and_load_recovers_from_a_damaged_save(tmp_path):
     (tmp_path / "save.bak").unlink()
     with pytest.raises(ValueError):
         Game.load(tmp_path / "save.json")
+
+
+# ======================================================================= demo scenario and art-aware estimates
+def test_demo_scenario_builds_a_fire_prodigy_with_a_feud():
+    from murim.demo import make_demo, demo_intro
+    g = make_demo(seed=2024)
+    p = g.p
+    assert p["realm"] == 3 and p["affinity"] == ["Fire"] and CONSTITUTIONS[p["con"]]["special"] and CONSTITUTIONS[p["con"]]["elem"] == "Fire"
+    top = sorted(p["stats"], key=p["stats"].get, reverse=True)[:2]
+    assert set(top) == {"spirit", "haste"}
+    assert sum(p["stats"].values()) <= rules.pool_cap(3, 1) + 0.5
+    arts = [g.w["techniques"][t] for t in p["slots"]]
+    assert [a["ttype"] for a in arts] == ["strike", "movement", "support"] and arts[0]["element"] == "Fire" and arts[0]["tier"] == 4
+    hostile = [n for n in g.w["npcs"].values() if n.get("is_hostile") and n["location"] == p["loc"] and n["type"] != "beast"]
+    assert len(hostile) >= 3 and "[test scenario]" in demo_intro(g)
+
+
+def test_threat_and_raid_estimates_count_the_players_best_art():
+    from murim.demo import make_demo
+    g = make_demo(seed=2024)
+    foe = next(n for n in g.w["npcs"].values() if n.get("is_hostile") and n["type"] != "beast")
+    E = g._cb_npc(foe)
+    P = g._cb_player()
+    phys = max(1.0, (P["d"]["might"] * 2 + P["weapon_power"]) * 0.8 - E["d"]["poise_total"])
+    state = g.rng.getstate()
+    with_arts = g._my_dpr(E)
+    assert g.rng.getstate() == state                      # estimating never moves the game's dice
+    assert with_arts > phys * 3                           # a Spirit build is judged by its fire art, not its sword
+    assert "hopeless" not in g._threat(foe)
+    g.p["slots"] = []
+    assert abs(g._my_dpr(E) - phys) < 1e-9                # with no arts the old estimate stands
+    assert "hopeless" in g._threat(foe)                   # and the same fight reads as hopeless on the sword alone
+
+
+def test_cooldown_refusal_tells_the_player_to_act_otherwise():
+    from murim.demo import make_demo
+    g = make_demo(seed=2024)
+    foe = next(n for n in g.w["npcs"].values() if n.get("is_hostile") and n["type"] != "beast")
+    g._start_combat(foe["id"])
+    tid = g.p["slots"][0]
+    g.s["combat"]["cd"][tid] = 2
+    r = g.fight("technique", tech=tid)
+    assert not r["ok"] and "cooling down" in r["text"] and "another action" in r["text"]

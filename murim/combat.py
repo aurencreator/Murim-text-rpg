@@ -1,4 +1,6 @@
 """Combat, ambush, crimes and their consequences."""
+import random
+
 from .data import *
 from . import rules, gen
 
@@ -129,11 +131,33 @@ class CombatMixin:
                 f"(mastery {info['m'] * 100:.0f}%) → rolled {info['roll']:.0f}; {crit_txt}; "
                 f"− {info['mit']:.0f} {'spirit/poise' if info['kind'] == 'technique' else 'poise'} (min 1){', halved by guard' if info['defending'] else ''} = {dmg}")
 
+    def _my_dpr(self, E, k=0.8):
+        """Sustained damage per round you can deal to E: your weapon, or a slotted attack art (counting its wind-up and
+        cooldown, with the weapon filling the cooldown rounds), whichever is better. Used only for estimates."""
+        P = self._cb_player()
+        phys = max(1.0, (P["d"]["might"] * 2 + P["weapon_power"]) * k - E["d"]["poise_total"])
+        best, real_rng = phys, self.rng
+        self.rng = random.Random(0)                                  # estimates must not disturb the game's dice
+        try:
+            for tid in self.p["slots"]:
+                T = self.w["techniques"].get(tid)
+                if not T or T["ttype"] not in ("strike", "weapon", "elemental") or (T["tier"] - 1) > self.p["realm"] + 1:
+                    continue
+                if T["ttype"] == "weapon" and P["cat"] != T["weapon"]:
+                    continue
+                P.update(tech=T, tbonus=self._tech_bonus(T["element"]), tm=self._tech_mastery(T), tpow=self._art_power(T), tfit=self._art_fit(T))
+                _, _, info = self._hit(P, E, "technique")
+                art = rules.mitigate((info["lo"] + info["hi"]) / 2 * P["tfit"] * (SWEEP_SINGLE if T.get("area") == "sweep" else 1.0), info["mit"])
+                w, cd = T.get("windup", 0), T.get("cooldown", 0)
+                best = max(best, (art * (1 + WINDUP_MULT * w) + phys * cd) / (w + 1 + cd))
+        finally:
+            self.rng = real_rng
+        return best
+
     def _threat(self, n):
         P, E = self._cb_player(), self._cb_npc(n)
-        p_atk = P["d"]["might"] * 2 + P["weapon_power"]
         e_atk = E["d"]["might"] * 2 + E["weapon_power"]
-        ttk_p = n["hp"] / max(1.0, p_atk * 0.8 - E["d"]["poise_total"])
+        ttk_p = n["hp"] / self._my_dpr(E)
         ttk_e = max(1, self.p["hp"]) / max(1.0, e_atk * 0.8 - P["d"]["poise_total"])
         r = ttk_e / max(0.01, ttk_p)
         return ("easy prey" if r > 2.5 else "favoured" if r > 1.2 else "an even match" if r > 0.8 else
@@ -360,7 +384,7 @@ class CombatMixin:
                 return self._fail(f"The {T['name']} needs a {T['weapon'].lower()} in hand.")
         if action == "technique" and not ch and T and c["cd"].get(T["id"], 0) > 0:
             k = c["cd"][T["id"]]
-            return self._fail(f"The {T['name']} is still cooling down ({k} more round{'s' if k > 1 else ''}).")
+            return self._fail(f"The {T['name']} is still cooling down ({k} more round{'s' if k > 1 else ''}). Use another action meanwhile.")
         tcost = self._tech_qi(T)
         if action == "technique" and P["fxm"]["shock"]:
             tcost = int(tcost * 1.5)
