@@ -31,18 +31,23 @@ def gen_technique(w, rng, tier, rarity=None, *, ttype=None, element="any", weapo
     ttype = ttype or rng.choices(TECH_TYPES, [32, 26, 14, 14, 14])[0]
     elem, wep = None, None
     if ttype == "strike":
-        elem = rng.choices(list(AFFINITY_W), list(AFFINITY_W.values()))[0] if element == "any" and rng.random() < 0.8 else (None if element == "any" else element)
+        elem = rng.choices(list(ART_ELEM_W), list(ART_ELEM_W.values()))[0] if element == "any" and rng.random() < 0.8 else (None if element == "any" else element)
         names = TECH_NAMES["strike"][elem]
     elif ttype == "weapon":
         wep = weapon or rng.choice(WEAPONS)
         names = TECH_NAMES["weapon"][wep]
     else:
         names = TECH_NAMES[ttype]
+        if ttype == "support":                                      # support arts have an element: Water heals best, Wood regrows, Void steadies qi
+            pool = [None, "Water", "Wood", "Void"] + (["Fire"] if rarity == "legendary" else [])
+            wts = [25, 35, 25, 10] + ([10] if rarity == "legendary" else [])
+            elem = (rng.choices(pool, wts)[0] if element == "any" else (element if element in SUPPORT_ELEM else None))
+            names = TECH_NAMES.get(f"support_{elem}", names)
     f = TECH_RARITY_F[rarity]
     pm = round(rng.uniform(0.9, 1.15) * f, 2)
-    effect = rng.choice(["heal", "heal", "qi"]) if ttype == "support" else None
+    effect = (SUPPORT_ELEM[elem][0] or rng.choice(["heal", "heal", "qi"])) if ttype == "support" else None
     effects = _tech_effects(rng, ttype, elem, wep, rarity, forbidden)
-    area = "sweep" if ttype in ("strike", "weapon") and rng.random() < {"common": 0.2, "uncommon": 0.25, "rare": 0.3, "legendary": 0.35}[rarity] else "single"
+    area = "sweep" if ttype in ("strike", "weapon") and (ttype == "weapon" or elem in SWEEP_ELEMS) and rng.random() < {"common": 0.2, "uncommon": 0.25, "rare": 0.3, "legendary": 0.35}[rarity] else "single"
     t = {"id": new_id(w, "tec"), "name": f"{ITEM_TIER_PREFIX[tier]} {rng.choice(names)}" + (f" {rng.choice(EPITHETS)}" if rarity in ("rare", "legendary") else ""),
          "tier": tier, "rarity": rarity, "ttype": ttype, "element": elem, "weapon": wep, "power_mult": pm,
          "cost_mult": round(max(0.5, pm * rng.uniform(0.75, 1.1)), 2), "effect": effect, "forbidden": bool(forbidden),
@@ -87,11 +92,11 @@ def _tech_effects(rng, ttype, elem, wep, rarity, forbidden):
     if ttype not in ("strike", "weapon"):
         return []
     eff = []
+    if ttype == "strike" and not elem and not forbidden:
+        return []                                       # plain qi arts carry no secondary effect
     if ttype == "strike":
         if elem:
             eff.append(ELEM_STATUS[elem])
-        elif rng.random() < 0.5:
-            eff.append(rng.choice(["bleed", "stun", "poison"]))
     elif rng.random() < 0.75:
         eff.append(rng.choice(WEAPON_STATUS[wep]))
     if forbidden:
@@ -99,7 +104,7 @@ def _tech_effects(rng, ttype, elem, wep, rarity, forbidden):
     elif rarity in ("rare", "legendary") and rng.random() < (0.5 if rarity == "rare" else 0.85):
         eff.append(rng.choice(STATUS_ELEM_ATTACK))
     eff = list(dict.fromkeys(eff))[:2]
-    return [{"status": s, "chance": round(rng.uniform(0.40, 0.65), 2)} for s in eff]
+    return [{"status": s, "chance": round(rng.uniform(0.40, 0.65) + (0.2 if (s == "poison" and elem == "Venom") else 0.0), 2)} for s in eff]
 
 
 def upgrade_technique(t):
@@ -230,6 +235,9 @@ def gen_npc(w, rng, role, loc_id, allegiance, *, sect=None, realm=0, layer=None,
     elem = st["elem"]
     if elem == "*":
         elem = rng.choice(ELEMENTS[:4])
+        alt = random.Random(hash(rng.getstate()) ^ 0x5EED).random()          # private stream: a quarter of fighters use the newer elements
+        if alt < 0.25:
+            elem = ["Wood", "Earth", "Blood", "Venom"][int(alt * 16) % 4] if allegiance != "Orthodox" else ["Wood", "Earth"][int(alt * 8) % 2]
     age = rng.randint(50, 85) if role in ("elder", "hidden master") else rng.randint(18, 58)
     life_y = rules.roll_lifespan_years(rng, stats["fortitude"], rng.randint(1, 20), 0) + LIFESPAN_BONUS[realm]
     life_y = max(life_y, age + 5 + (LIFESPAN_BONUS[realm] // 6))

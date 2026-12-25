@@ -5,7 +5,9 @@ from . import rules
 
 PHRASE = {"burn": ("is set ablaze", "are set ablaze"), "poison": ("is poisoned", "are poisoned"), "bleed": ("is bleeding", "are bleeding"),
           "freeze": ("is frozen stiff", "are frozen stiff"), "stun": ("is stunned", "are stunned"), "shock": ("is shocked", "are shocked"),
-          "soak": ("is drenched", "are drenched"), "sap": ("has their strength sapped", "have your strength sapped")}
+          "soak": ("is drenched", "are drenched"), "sap": ("has their strength sapped", "have your strength sapped"),
+          "bind": ("is bound by roots", "are bound by roots"), "crush": ("has their guard crushed", "have your guard crushed"),
+          "rend": ("is rent open", "are rent open"), "fracture": ("is fractured", "are fractured"), "dread": ("is gripped by dread", "are gripped by dread")}
 
 
 class StatusMixin:
@@ -66,8 +68,10 @@ class StatusMixin:
         top = {}
         for f in lst:
             top[f["s"]] = max(top.get(f["s"], 0), f["t"])
-        return {"dmg": (0.9 - 0.02 * top["sap"]) if "sap" in top else 1.0,
-                "haste": (0.7 - 0.03 * top["freeze"]) if "freeze" in top else 1.0,
+        return {"dmg": min((0.9 - 0.02 * top["sap"]) if "sap" in top else 1.0, (0.85 - 0.02 * top["fracture"]) if "fracture" in top else 1.0),
+                "haste": min((0.7 - 0.03 * top["freeze"]) if "freeze" in top else 1.0, (0.8 - 0.02 * top["bind"]) if "bind" in top else 1.0),
+                "will": (0.8 - 0.02 * top["dread"]) if "dread" in top else 1.0,
+                "poise": min((0.8 - 0.02 * top["crush"]) if "crush" in top else 1.0, 0.9 if "rend" in top else 1.0),
                 "soak": (1.15 + 0.03 * top["soak"]) if "soak" in top else 1.0,
                 "shock": "shock" in top, "stun": "stun" in top}
 
@@ -146,7 +150,7 @@ class StatusMixin:
         d = self.pd()
         p["qi"] -= cost
         p["channel_n"] += 1
-        pw = t["power_mult"] * (OVER_REALM_POWER if self._art_over(t) else 1.0) * self._art_fit(t)
+        pw = t["power_mult"] * (OVER_REALM_POWER if self._art_over(t) else 1.0) * self._art_fit(t) * SUPPORT_ELEM.get(t["element"], (None, 1.0))[1]
         if t["effect"] == "qi":
             gain = int(d["max_qi"] * 0.22 * pw)
             p["qi"] = min(d["max_qi"], p["qi"] + gain)

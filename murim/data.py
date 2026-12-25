@@ -33,8 +33,12 @@ STAT_BLURB = {
     "will": "perception, crits, stealth, fleeing",
 }
 
-ELEMENTS = ["Fire", "Water", "Ice", "Lightning", "Void"]
-ELEM_BEATS = {"Fire": "Ice", "Ice": "Lightning", "Lightning": "Water", "Water": "Fire"}
+ELEMENTS = ["Fire", "Water", "Ice", "Lightning", "Void", "Wood", "Earth", "Blood", "Venom", "Metal", "Bone", "Dark"]
+NATURAL_ELEMENTS = ["Fire", "Water", "Wood", "Earth", "Ice", "Lightning", "Void"]     # can be born with
+ACQUIRED_ELEMENTS = ["Blood", "Venom"]                                                # only through a special process (or a body)
+COMPOUNDS = {"Metal": ("Earth", "Fire"), "Bone": ("Earth", "Blood"), "Dark": ("Void", "Blood")}   # yours if you hold both parents, or if rolled/acquired
+ELEM_BEATS = {"Fire": {"Wood", "Ice", "Metal"}, "Water": {"Fire"}, "Wood": {"Water", "Earth"}, "Earth": {"Fire", "Lightning"},
+              "Ice": {"Lightning"}, "Lightning": {"Water", "Wood", "Metal"}, "Metal": {"Wood", "Ice"}}
 WEAPONS = ["Fists", "Sword", "Blade", "Dagger", "Mace"]
 WEAPON_REQ = {"Fists": {}, "Sword": {"might": 5}, "Blade": {"might": 6},
               "Dagger": {"haste": 6}, "Mace": {"might": 8}}
@@ -125,7 +129,7 @@ CONSTITUTIONS.update({
     "jade_buddha": dict(name="Jade Buddha Marrow", w=0, special=True, align="righteous", desc="Calm runs through your bones like water through stone.",
                         mods={"fortitude": 2, "will": 1, "poise": 1}, elem=None, prof={"Fists": 2.0}, life=15, cult=0.9, tech=1.0, dev=0.5),
     "blood_lotus": dict(name="Blood Lotus Body", w=0, special=True, align="demonic", desc="Your blood sings when others bleed.",
-                        mods={"might": 2, "haste": 1}, elem=None, prof={"Blade": 2.5}, life=-15, cult=1.5, tech=1.20, dev=1.5),
+                        mods={"might": 2, "haste": 1}, elem="Blood", prof={"Blade": 2.5, "Blood": 2.0}, life=-15, cult=1.5, tech=1.20, dev=1.5),
     "soul_eater": dict(name="Soul-Eater Marrow", w=0, special=True, align="demonic", desc="Something inside you is always hungry.",
                        mods={"spirit": 2, "will": 1}, elem="Void", prof={"Void": 3.0}, life=-10, cult=1.6, tech=1.25, dev=1.6),
     "netherworld": dict(name="Nine Netherworld Yin Body", w=0, special=True, align="demonic", desc="Frost gathers around you in the dark.",
@@ -133,11 +137,12 @@ CONSTITUTIONS.update({
 })
 SPECIAL_CONS = [k for k, c in CONSTITUTIONS.items() if c.get("special")]
 ELEM_MULT_CON = 1.5            # only special constitutions keep this on their own element
-AFFINITY_W = {"Fire": 20, "Water": 20, "Ice": 20, "Lightning": 20, "Void": 6}
+AFFINITY_W = {"Fire": 20, "Water": 20, "Wood": 20, "Earth": 18, "Ice": 14, "Lightning": 12, "Void": 4}      # natural birth affinities
+ART_ELEM_W = {**AFFINITY_W, "Blood": 4, "Venom": 5, "Metal": 3, "Bone": 2, "Dark": 2}                       # elements an art found in the world may have
 AFFINITY_COUNT = [(1, 70), (2, 25), (3, 4), (4, 1)]
 AFF_DMG, NONAFF_DMG, AFF_COST, NONAFF_COST = 1.25, 0.8, 0.85, 1.15
 CON_CAP_ORDINARY, CON_CAP_SPECIAL = (0.5, 2.0), (0.5, 2.5)
-OPPOSED = {"Fire": "Ice", "Ice": "Fire", "Lightning": "Water", "Water": "Lightning"}     # an art against your own element
+OPPOSED = {"Fire": "Ice", "Ice": "Fire", "Lightning": "Water", "Water": "Lightning", "Wood": "Blood", "Blood": "Wood", "Earth": "Void", "Void": "Earth"}     # an art against your own element
 OPP_DMG, OPP_COST = 0.6, 1.3                    # instead of the plain non-affine 0.8 / 1.15
 NPC_SPECIAL_PROMINENT, NPC_SPECIAL_LEADER, NPC_SPECIAL_OTHER = 0.20, 0.30, 0.001    # chance an NPC is born with a special body
 SENSE_HINTS = {"Fire": "a steady, sun-like warmth", "Ice": "a grave-deep chill", "Void": "a hollow hunger that tugs at your own qi",
@@ -251,13 +256,19 @@ ACTIVE_TYPES = ("strike", "weapon", "support")
 TECH_NAMES = {
     "strike": {"Fire": ["Flame Palm", "Scarlet Burst", "Phoenix Strike"], "Water": ["Flowing Palm", "Tide Crash", "Rain Needle"],
                "Ice": ["Frost Palm", "Glacier Fist", "Winter Needle"], "Lightning": ["Thunder Palm", "Lightning Strike", "Storm Knuckle"],
-               "Void": ["Hollow Palm", "Shadow Seal", "Silent Break"], None: ["Iron Palm", "Diamond Fist", "Spirit Wave"]},
+               "Void": ["Hollow Palm", "Shadow Seal", "Silent Break"], None: ["Iron Palm", "Diamond Fist", "Spirit Wave"],
+               "Wood": ["Thorn Palm", "Ancient Root Grasp", "Willow Whip Art"], "Earth": ["Mountain Palm", "Quake Fist", "Stone Tide"],
+               "Blood": ["Blood Palm", "Crimson Tide", "Heart-Rending Claw"], "Venom": ["Viper Palm", "Ten Thousand Needles", "Green Mist Art"],
+               "Metal": ["Gold-Cut Palm", "Iron Rain", "Ten Thousand Blades"], "Bone": ["Marrow Palm", "Skeletal Embrace", "Grave Fist"],
+               "Dark": ["Shade Palm", "Midnight Veil", "Eclipse Fang"]},
     "weapon": {"Sword": ["Swallow Sword Art", "Cloud-Piercing Slash", "Rising Dragon Cut"], "Blade": ["Tiger Blade Art", "Crescent Slash", "Mountain Splitter"],
                "Dagger": ["Shadow Fang Art", "Viper Stab", "Moth Needle"], "Mace": ["Mountain Crush", "Thunder Cudgel", "Bell Breaker"],
                "Fists": ["Cannon Fist", "Eight Pole Fist", "Iron Elbow Art"]},
     "movement": ["Cloud Step", "Swallow Stride", "Shadow Footwork", "Mist Walk"],
     "body": ["Iron Cloth", "Diamond Body", "Turtle Breath", "Stone Skin Art"],
     "support": ["Spring Breath Method", "Lotus Mending Art", "Calming Heart Verse"],
+    "support_Water": ["Still Spring Verse", "Lotus Pond Mending", "Moon-on-Water Art"], "support_Wood": ["Evergreen Heart Art", "Rooted Sanctuary", "Bamboo Shelter Verse"],
+    "support_Fire": ["Phoenix Ember Rebirth", "Cinder Renewal Art"], "support_Void": ["Hollow Breath Method", "Empty Vessel Verse"],
 }
 TECH_RARITY_F = {"common": 1.0, "uncommon": 1.2, "rare": 1.45, "legendary": 1.8}
 FORBIDDEN_MULT = 1.35
@@ -273,17 +284,40 @@ STATUS_LIB = {
     "shock":  dict(kind="debuff", res="spirit", rounds=2, base=0.45),
     "soak":   dict(kind="debuff", res="fortitude", rounds=3, base=0.50),
     "sap":    dict(kind="debuff", res="will", rounds=3, base=0.40),
+    "bind":   dict(kind="debuff", res="fortitude", rounds=3, base=0.50),
+    "crush":  dict(kind="debuff", res="fortitude", rounds=3, base=0.45),
+    "rend":   dict(kind="dot", res="fortitude", coef=0.18, rounds=3, base=0.45),
+    "fracture": dict(kind="debuff", res="fortitude", rounds=3, base=0.45),
+    "dread":  dict(kind="debuff", res="will", rounds=3, base=0.45),
 }
 STATUS_DESC = {"burn": "burning damage each round", "poison": "poison damage each round", "bleed": "bleeding damage each round",
                "freeze": "slows Haste (initiative and ducking)", "stun": "loses the next action",
                "shock": "qi coat cancelled, arts cost 1.5x qi", "soak": "Lightning and Ice hit harder",
-               "sap": "qi drained, damage dealt reduced"}
-ELEM_STATUS = {"Fire": "burn", "Ice": "freeze", "Lightning": "shock", "Water": "soak", "Void": "sap"}
-STATUS_ELEM_ATTACK = ("burn", "poison", "bleed", "freeze", "stun", "shock", "soak", "sap")
+               "sap": "qi drained, damage dealt reduced", "bind": "slowed by roots: Haste and ducking suffer",
+               "crush": "Poise broken: every blow lands harder", "rend": "bleeding that also strips armour",
+               "fracture": "Might broken: damage dealt reduced", "dread": "Will shaken: fewer crits, worse ducking"}
+ELEM_STATUS = {"Fire": "burn", "Ice": "freeze", "Lightning": "shock", "Water": "soak", "Void": "sap", "Wood": "bind", "Earth": "crush",
+               "Blood": "bleed", "Venom": "poison", "Metal": "rend", "Bone": "fracture", "Dark": "dread"}
+STATUS_ELEM_ATTACK = ("burn", "poison", "bleed", "freeze", "stun", "shock", "soak", "sap", "bind", "crush", "rend", "fracture", "dread")
 WEAPON_STATUS = {"Fists": ["stun"], "Sword": ["bleed"], "Blade": ["bleed", "stun"], "Dagger": ["poison", "bleed"], "Mace": ["stun"]}
 STYLE_STATUS = {"venom_hand": "poison", "venom_fang": "poison", "pounce": "bleed", "berserker": "bleed", "brute": "stun", "iron_body": "stun"}
 ELEM_SCALES = {"Fire": {"spirit": 0.6, "might": 0.4}, "Ice": {"spirit": 0.6, "will": 0.4}, "Lightning": {"spirit": 0.5, "haste": 0.5},
-               "Water": {"spirit": 0.7, "poise": 0.3}, "Void": {"spirit": 0.6, "will": 0.4}, None: {"spirit": 0.5, "might": 0.5}}
+               "Water": {"spirit": 0.7, "poise": 0.3}, "Void": {"spirit": 0.6, "will": 0.4}, None: {"spirit": 0.5, "might": 0.5},
+               "Wood": {"spirit": 0.5, "fortitude": 0.5}, "Earth": {"fortitude": 0.5, "might": 0.3, "poise": 0.2},
+               "Blood": {"might": 0.5, "will": 0.3, "fortitude": 0.2}, "Venom": {"spirit": 0.5, "haste": 0.5},
+               "Metal": {"might": 0.5, "poise": 0.3, "haste": 0.2}, "Bone": {"fortitude": 0.5, "might": 0.5},
+               "Dark": {"will": 0.5, "haste": 0.3, "spirit": 0.2}}
+ELEM_DMG = {None: 0.85, "Fire": 1.25, "Water": 0.8, "Wood": 0.8, "Earth": 0.95, "Ice": 1.15, "Lightning": 1.1, "Void": 1.0,
+            "Blood": 1.0, "Venom": 0.7, "Metal": 1.15, "Bone": 1.0, "Dark": 1.1}     # how destructive each element is, before wheel and affinity
+PHYSICAL_ELEMS = {"Earth", "Metal", "Bone"}      # these hit like weapons: the target's Poise mitigates them, not its Spirit
+METAL_PIERCE = 0.75                             # Metal ignores a quarter of the target's Poise
+SWEEP_ELEMS = {"Fire", "Lightning", "Wood", "Earth", "Blood"}     # Ice, Water, Qi and the rest never sweep
+BLOOD_PRICE, BLOOD_PRICE_MULT, BLOOD_LIFESTEAL = 0.10, 1.3, 0.15  # a Blood art costs this share of max HP (never lethal) for this damage bonus
+BLOOD_FRENZY, BLOOD_BOIL = 0.5, 0.1               # up to +50% as you bleed out; +10% per realm below you (max +40%)
+DARK_OPENING = 1.5                                # a Dark art on the opening round of a fight
+ICE_CRIT = 0.05
+WARD_SHARE, REGEN_SHARE = 0.08, 0.05              # Wood: damage soaked / healing per round, as a share of max HP, times tier scaling
+SUPPORT_ELEM = {"Water": ("heal", 1.5), "Wood": ("regen", 1.0), "Fire": ("heal", 0.6), "Void": ("qi", 1.0), None: (None, 1.0)}
 STATUS_ENEMY_CHANCE = 0.4
 MAX_STATUS_TIERS = 3
 OVER_REALM_POWER = 0.5          # an art one realm above yours runs at half power

@@ -116,7 +116,7 @@ class CombatMixin:
             mit = b["d"]["poise_total"]
         elif kind == "technique":
             el = T["element"] if T else a["elem"]
-            em = rules.elem_matchup(el, b["elem"]) * (a["tbonus"] if T else a["elem_bonus"])
+            em = rules.elem_matchup(el, b["elem"]) * (a["tbonus"] if T else a["elem_bonus"]) * ELEM_DMG.get(el, 1.0)
             if el in ("Lightning", "Ice") and fb.get("soak", 1.0) > 1.0:
                 em *= fb["soak"]                                          # a drenched target conducts and chills badly
             sc = (T.get("scales") if T else None) or ELEM_SCALES.get(el, ELEM_SCALES[None])
@@ -124,7 +124,7 @@ class CombatMixin:
             pw = (a.get("tpow", 0.0) if T else rules.tech_power(a["realm"])) * (T["power_mult"] if T else 1.0)
             base = (stat * 2.5 + pw) * em * (FORBIDDEN_MULT if T and T["forbidden"] else 1.0)
             m = a["tm"] if T else a["me"]
-            mit = b["d"]["spirit"] * 0.6 + b["d"]["poise_total"] * 0.15
+            mit = b["d"]["poise_total"] * (METAL_PIERCE if el == "Metal" else 1.0) if el in PHYSICAL_ELEMS else b["d"]["spirit"] * 0.6 + b["d"]["poise_total"] * 0.15
         else:
             base = a["d"]["might"] * 2 + a["weapon_power"] + coat
             m = a["mw"]
@@ -132,8 +132,8 @@ class CombatMixin:
         lo, hi = rules.damage_range(base, m)
         raw = rng.uniform(lo, hi) * fa.get("dmg", 1.0)
         if T:
-            raw *= a.get("tfit", 1.0) * a.get("tmult", 1.0) * a.get("amult", 1.0)
-        cc = rules.crit_chance(a["d"]["will"], b["d"]["will"])
+            raw *= a.get("tfit", 1.0) * a.get("tmult", 1.0) * a.get("amult", 1.0) * a.get("bmul", 1.0)
+        cc = rules.crit_chance(a["d"]["will"], b["d"]["will"]) + (ICE_CRIT if (T and T["element"] == "Ice") or (not T and kind == "technique" and a.get("elem") == "Ice") else 0.0)
         cr = rng.random()
         crit = force_crit or cr < cc
         shown = raw
@@ -151,6 +151,31 @@ class CombatMixin:
         return (f"{name} {info['kind']}{' (+' + format(info['coat'], '.0f') + ' qi coat)' if info['coat'] else ''}: damage range {info['lo']:.0f}–{info['hi']:.0f} "
                 f"(mastery {info['m'] * 100:.0f}%) → rolled {info['roll']:.0f}; {crit_txt}; "
                 f"− {info['mit']:.0f} {'spirit/poise' if info['kind'] == 'technique' else 'poise'} (min 1){', halved by guard' if info['defending'] else ''} = {dmg}")
+
+    def _wood_ward(self, c, T, P, lines, strong=False):
+        """Wood arts wrap you in a ward (soaks damage for 3 rounds); a Wood support art also regrows you each round."""
+        fit = P.get("tfit", 1.0)
+        ward = int(P["d"]["max_hp"] * WARD_SHARE * (1 + 0.1 * T["tier"]) * fit * (1.5 if strong else 1.0))
+        if ward > (c.get("ward") or {}).get("hp", 0):
+            c["ward"] = {"hp": ward, "left": 3}
+            lines.append(f"Living wood wraps you in a ward ({ward} damage).")
+        if strong:
+            c["regen"] = {"hp": max(1, int(P["d"]["max_hp"] * REGEN_SHARE * (1 + 0.1 * T["tier"]) * fit)), "left": 3}
+            lines.append("New growth knits your wounds a little each round.")
+
+    def _wood_tick(self, c, P, lines):
+        rg = c.get("regen")
+        if rg:
+            self.p["hp"] = min(P["d"]["max_hp"], self.p["hp"] + rg["hp"])
+            lines.append(f"Regrowth mends you (+{rg['hp']} HP).")
+            rg["left"] -= 1
+            if rg["left"] <= 0:
+                c.pop("regen")
+        wd = c.get("ward")
+        if wd:
+            wd["left"] -= 1
+            if wd["left"] <= 0 or wd["hp"] <= 0:
+                c.pop("ward")
 
     def _my_dpr(self, E, k=0.8):
         """Sustained damage per round you can deal to E: your weapon, or a slotted attack art (counting its wind-up and
@@ -370,9 +395,11 @@ class CombatMixin:
         p.setdefault("fx", [])
         P["fxm"], E["fxm"] = self._fx_mods(p["fx"]), self._fx_mods(c["fx_e"])
         for X in (P, E):
-            if X["fxm"]["haste"] < 1.0:
+            if X["fxm"]["haste"] < 1.0 or X["fxm"]["will"] < 1.0 or X["fxm"]["poise"] < 1.0:
                 X["d"] = dict(X["d"])
                 X["d"]["haste"] *= X["fxm"]["haste"]
+                X["d"]["will"] *= X["fxm"]["will"]
+                X["d"]["poise_total"] *= X["fxm"]["poise"]
         S, hp_mult, s_parts = self._group_scale(n, c)
         if S > 1:
             E["d"] = dict(E["d"])
@@ -494,6 +521,23 @@ class CombatMixin:
             elif kind == "technique":
                 p["qi"] -= tcost
             cv = c.get("coat_bonus", 0.0) if (kind == "attack" and c.get("coat", 0) > 0) else 0.0
+            P["bmul"] = 1.0
+            el = (T["element"] if T else p["element"]) if kind == "technique" else None
+            if el == "Blood":
+                price = int(P["d"]["max_hp"] * BLOOD_PRICE)
+                if p["hp"] > price + 1:
+                    p["hp"] -= price
+                    P["bmul"] *= BLOOD_PRICE_MULT
+                    lines.append(f"You pay {price} HP in blood for the art.")
+                else:
+                    lines.append("You lack the blood to pay the price; the art comes out thin.")
+                P["bmul"] *= 1 + BLOOD_FRENZY * max(0.0, 1 - p["hp"] / max(1, P["d"]["max_hp"])) * 0.8
+                P["bmul"] *= 1 + min(0.4, BLOOD_BOIL * max(0, p["realm"] - n["realm"]))
+                self.add_deviation(1.0)
+                self._deed("sin", 0.3)
+            elif el == "Dark" and c["round"] <= 1:
+                P["bmul"] *= DARK_OPENING
+                lines.append("You strike out of the dark.")
             dmg, crit, info = self._hit(P, E, kind, defending=(e_act == "defend"), coat=cv, force_crit=force)
             dealt = max(1, int(dmg / hp_mult)) if hp_mult > 1 else dmg
             n["hp"] -= dealt
@@ -517,6 +561,12 @@ class CombatMixin:
                 self._wear(p["equipped"]["weapon"], (2 if crit else 1) * (0.5 if cv else 1))     # a qi coat spares the blade
             art = (T["name"] if T else f"{p['element']} palm") if kind == "technique" else None
             lines.append(f"You {'unleash the ' + art if kind == 'technique' else 'slash'} for {dealt} damage{' (CRIT)' if crit else ''}.")
+            if el == "Blood" and dealt > 0:
+                gain = max(1, int(dealt * BLOOD_LIFESTEAL))
+                p["hp"] = min(P["d"]["max_hp"], p["hp"] + gain)
+                lines.append(f"The blood you draw feeds you (+{gain} HP).")
+            if el == "Wood" and T:
+                self._wood_ward(c, T, P, lines)
             lines.extend(fx_lines)
             if sweep and others:
                 self._sweep_others(P, T, others, c, hp_mult, lines)
@@ -536,6 +586,12 @@ class CombatMixin:
             if st.get("dirty") and c["round"] == 1:
                 dmg = int(dmg * 1.5)
                 lines.append(f"{n['name']} fights dirty!")
+            wd = c.get("ward")
+            if wd and wd["hp"] > 0:
+                soak = min(dmg, wd["hp"])
+                wd["hp"] -= soak
+                dmg -= soak
+                lines.append(f"Your ward of living wood soaks {soak} damage.")
             p["hp"] -= dmg
             if kind == "attack" and p["equipped"].get("armor"):
                 self._wear(p["equipped"]["armor"], (2 if crit else 1) * (0.5 if action == "defend" else 1))
@@ -595,8 +651,10 @@ class CombatMixin:
                 if who == "p":
                     if is_support:
                         p["qi"] -= tcost
-                        spw = T["power_mult"] * (OVER_REALM_POWER if self._art_over(T) else 1.0) * P["tfit"]
-                        if T["effect"] == "qi":
+                        spw = T["power_mult"] * (OVER_REALM_POWER if self._art_over(T) else 1.0) * P["tfit"] * SUPPORT_ELEM.get(T["element"], (None, 1.0))[1]
+                        if T["effect"] == "regen":
+                            self._wood_ward(c, T, P, lines, strong=True)
+                        elif T["effect"] == "qi":
                             gain = int(P["d"]["max_qi"] * 0.22 * spw)
                             p["qi"] = min(P["d"]["max_qi"], p["qi"] + gain)
                             lines.append(f"{T['name']} steadies your breath (+{gain} qi).")
@@ -647,6 +705,8 @@ class CombatMixin:
                 p["qi"] = max(0, p["qi"] - pdrain)
                 if p["hp"] <= 0:
                     outcome = "lose"
+                else:
+                    self._wood_tick(c, P, lines)
         if not outcome:
             self._tick_members(c, lines)
         if c.get("charge") and not releasing:

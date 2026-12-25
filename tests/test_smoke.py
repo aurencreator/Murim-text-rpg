@@ -3067,7 +3067,7 @@ def test_technique_sheets_carry_scales_cooldown_and_effects():
                 t = g.w["techniques"][tid]
                 assert not sheets.validate("technique", t)
                 assert len(t["effects"]) <= 2 and len({e["status"] for e in t["effects"]}) == len(t["effects"])
-                assert all(e["status"] in STATUS_LIB and 0.4 <= e["chance"] <= 0.65 for e in t["effects"])
+                assert all(e["status"] in STATUS_LIB and 0.4 <= e["chance"] <= 0.85 for e in t["effects"])
                 assert t["cooldown"] == max(0, RARITIES.index(rarity) - 1) + (1 if t["tier"] >= 5 else 0) + (1 if t["area"] == "sweep" else 0)
                 if ttype == "strike" and t["element"]:
                     assert t["effects"][0]["status"] == ELEM_STATUS[t["element"]] and abs(sum(t["scales"].values()) - 1.0) < 1e-9
@@ -3251,7 +3251,7 @@ def test_a_sweep_that_finds_one_foe_is_reduced_and_costs_more_qi():
     t = _art(g, 2, element="Fire", effects=[], cooldown=0)
     t["windup"], t["area"], t["cost_mult"], t["element"] = 0, "sweep", 1.0, None
     single = dict(t, area="single", id="x")
-    assert g._tech_qi(t) > g._tech_qi(single) and g._tech_qi(t) == int(rules.qi_cost(1) * 1.0 * SWEEP_QI * rules.affinity_cost(g.p["affinity"], None))
+    assert g._tech_qi(t) > g._tech_qi(single) and g._tech_qi(t) == int(rules.qi_cost(1) * 1.0 * SWEEP_QI * 0.9 * rules.affinity_cost(g.p["affinity"], None))
     foe = _fight_with(g, realm=0)
     foe["hp"], g.p["hp"] = 10 ** 6, 10 ** 5
     g.fight("technique", tech=t["id"])
@@ -3762,3 +3762,188 @@ def test_assess_hints_at_a_special_body_once_and_never_names_it():
     assert "not ordinary" not in g.assess(m["name"])["text"]                         # too weak to read a far stronger one
     g.p["insight"] = 20
     assert "not ordinary" not in g.assess(m["name"])["text"]                         # and the failure is remembered too
+
+
+# ======================================================================= v2 elements
+def _elem_game(seed=81, realm=2):
+    g = _walk_game(seed)
+    g.p["realm"] = realm
+    g.p["stats"] = {k: 25 for k in g.p["stats"]}
+    g.p["qi"] = 10 ** 6
+    return g
+
+
+def test_wheel_has_new_links_and_stays_consistent():
+    from murim import rules
+    assert rules.elem_matchup("Fire", "Wood") == 1.3 and rules.elem_matchup("Wood", "Fire") == 0.75
+    assert rules.elem_matchup("Metal", "Wood") == 1.3 and rules.elem_matchup("Earth", "Lightning") == 1.3
+    assert rules.elem_matchup("Water", "Fire") == 1.3 and rules.elem_matchup("Lightning", "Water") == 1.3      # the old wheel survives
+    assert rules.elem_matchup("Blood", "Fire") == 1.0 and rules.elem_matchup(None, "Fire") == 1.0
+    assert all(a not in beaten for a, beaten in ELEM_BEATS.items())
+    assert all(x in ELEMENTS for s in ELEM_BEATS.values() for x in s)
+
+
+def test_compound_elements_need_both_parents():
+    from murim import rules
+    assert rules.is_affine(["Earth", "Fire"], "Metal") and not rules.is_affine(["Earth"], "Metal")
+    assert rules.affinity_mult(["Fire", "Earth"], "Metal") == AFF_DMG and rules.affinity_mult(["Metal"], "Metal") == AFF_DMG
+    assert rules.affinity_mult(["Earth", "Void"], "Dark") == NONAFF_DMG                  # Dark needs Void + Blood
+    assert rules.affinity_mult(["Wood"], "Blood") == OPP_DMG and rules.affinity_mult(["Earth"], "Void") == OPP_DMG
+
+
+def test_birth_affinities_are_natural_only():
+    from murim import rules
+    rng = random.Random(3)
+    seen = set()
+    for _ in range(3000):
+        seen.update(rules.roll_affinity(rng))
+    assert seen <= set(NATURAL_ELEMENTS) and set(ACQUIRED_ELEMENTS) & seen == set()
+    assert {"Wood", "Earth"} <= seen
+
+
+def test_every_element_has_a_status_scale_damage_factor_and_names():
+    for e in ELEMENTS:
+        assert e in ELEM_STATUS and ELEM_STATUS[e] in STATUS_LIB and e in ELEM_SCALES and e in ELEM_DMG and e in TECH_NAMES["strike"]
+    assert ELEM_DMG["Fire"] == max(ELEM_DMG.values()) and ELEM_DMG[None] < ELEM_DMG["Fire"] and ELEM_DMG[None] < ELEM_DMG["Ice"]
+
+
+def test_qi_arts_carry_no_effects_and_ice_never_sweeps():
+    rng = random.Random(4)
+    w = {}
+    gen.gen_skeleton(w, rng)
+    for _ in range(300):
+        tid = gen.gen_technique(w, rng, rng.randint(1, 8), ttype="strike", element=None)
+        assert w["techniques"][tid]["effects"] == []
+    seen = set()
+    for _ in range(600):
+        tid = gen.gen_technique(w, rng, rng.randint(1, 8), ttype="strike", element="any")
+        t = w["techniques"][tid]
+        if t["element"] in ("Ice", "Water", None) or t["element"] in ("Venom", "Metal", "Bone", "Dark", "Void"):
+            assert t["area"] == "single"
+        seen.add(t["element"])
+        assert not sheets.validate("technique", t)
+    assert {"Wood", "Earth", "Blood", "Venom"} <= seen
+
+
+def test_support_arts_have_elements_and_water_heals_most():
+    rng = random.Random(5)
+    w = {}
+    gen.gen_skeleton(w, rng)
+    kinds = {}
+    for _ in range(400):
+        tid = gen.gen_technique(w, rng, 3, rarity="rare", ttype="support")
+        t = w["techniques"][tid]
+        kinds.setdefault(t["element"], set()).add(t["effect"])
+        assert t["element"] != "Fire"
+    assert kinds["Wood"] == {"regen"} and kinds["Void"] == {"qi"} and kinds["Water"] == {"heal"}
+    for _ in range(200):
+        tid = gen.gen_technique(w, rng, 3, rarity="legendary", ttype="support", element="Fire")
+        assert w["techniques"][tid]["element"] == "Fire"
+    assert SUPPORT_ELEM["Water"][1] > SUPPORT_ELEM["Fire"][1]
+
+
+def _cast(g, element, hp=None, foe_realm=0, rounds=1):
+    t = _art(g, 3, element=element, effects=[], cooldown=0)
+    t["windup"], t["area"] = 0, "single"
+    g.p["techniques"][t["id"]] = 0.0
+    foe = _fight_with(g, realm=foe_realm)
+    foe["hp"] = 10 ** 6
+    foe["style"] = "brute"
+    if hp is not None:
+        g.p["hp"] = hp
+    out = []
+    for _ in range(rounds):
+        out.append(g.fight("technique", tech=t["id"]))
+    return t, foe, out
+
+
+def test_blood_art_costs_hp_but_never_kills_and_feeds_on_the_blow():
+    g = _elem_game(82)
+    g.p["hp"] = 10 ** 5
+    mx = g.pd()["max_hp"]
+    g.p["hp"] = mx
+    t, foe, out = _cast(g, "Blood")
+    assert "blood for the art" in out[0]["text"] and "feeds you" in out[0]["text"] and g.p["deviation"] > 0
+    g2 = _elem_game(82)
+    g2.p["hp"] = 2
+    t2, foe2, out2 = _cast(g2, "Blood", hp=2)
+    assert g2.p["hp"] >= 1 and "lack the blood" in out2[0]["text"]
+
+
+def test_blood_art_hits_harder_when_hurt_and_against_lower_realms():
+    def mean_damage(hp_frac, foe_realm):
+        tot = 0
+        for s in range(30):
+            g = _elem_game(83, realm=3)
+            g.p["techniques"] = {}
+            t = _art(g, 3, element="Blood", effects=[], cooldown=0)
+            t["windup"], t["area"] = 0, "single"
+            foe = _fight_with(g, realm=foe_realm)
+            foe["hp"] = 10 ** 6
+            foe["style"] = "brute"
+            g.p["hp"] = int(g.pd()["max_hp"] * hp_frac)
+            g.rng.seed(s)
+            before = foe["hp"]
+            g.fight("technique", tech=t["id"])
+            tot += before - foe["hp"]
+        return tot / 30
+    assert mean_damage(0.3, 0) > mean_damage(1.0, 0) * 0.95                      # frenzy offsets the price
+    assert mean_damage(1.0, 0) > mean_damage(1.0, 3) * 1.1                       # a lower-realm foe feels more
+
+
+def test_wood_art_wards_and_a_wood_support_art_regrows():
+    g = _elem_game(84)
+    t, foe, out = _cast(g, "Wood")
+    assert "ward" in out[0]["text"] and g.s["combat"]["ward"]["hp"] > 0
+    g2 = _elem_game(85)
+    s = _art(g2, 3, ttype="support", element="Wood", cooldown=0)
+    g2.p["techniques"][s["id"]] = 0.0
+    foe = _fight_with(g2, realm=0)
+    foe["hp"] = 10 ** 6
+    foe["style"] = "brute"
+    g2.p["hp"] = g2.pd()["max_hp"] // 2
+    r = g2.fight("technique", tech=s["id"])
+    assert g2.s["combat"]["regen"]["hp"] > 0 and "New growth" in r["text"]
+    hp0 = g2.p["hp"]
+    g2.fight("defend")
+    assert g2.s["combat"].get("regen") is None or g2.s["combat"]["regen"]["left"] < 3
+
+
+def test_new_statuses_change_the_numbers_they_claim_to():
+    g = _walk_game(86)
+    mk = lambda *ss: g._fx_mods([{"s": s, "t": 2, "d": 0, "left": 2, "fresh": False} for s in ss])
+    base = mk()
+    assert mk("bind")["haste"] < 1.0 and mk("dread")["will"] < 1.0 and mk("crush")["poise"] < 1.0 and mk("fracture")["dmg"] < 1.0
+    assert mk("rend")["poise"] < 1.0 and mk("freeze", "bind")["haste"] == min(mk("freeze")["haste"], mk("bind")["haste"])
+    assert base["poise"] == 1.0 and base["will"] == 1.0
+    assert STATUS_LIB["rend"]["kind"] == "dot" and STATUS_LIB["bind"]["kind"] == "debuff"
+
+
+def test_metal_pierces_and_physical_elements_are_mitigated_by_poise():
+    g = _elem_game(87)
+    P, E = g._cb_player(), g._cb_npc(g.npc(g.loc()["residents"][0]))
+    E["d"] = dict(E["d"], poise_total=80.0, spirit=1.0)
+    out = {}
+    for el in ("Metal", "Earth", "Fire"):
+        T = _art(g, 3, element=el, effects=[], cooldown=0)
+        P.update(tech=T, tbonus=1.0, tm=0.5, tpow=10.0, tfit=1.0, bmul=1.0)
+        out[el] = g._hit(P, E, "technique")[2]["mit"]
+    assert out["Earth"] == 80.0 and out["Metal"] == 80.0 * METAL_PIERCE and out["Fire"] < 20
+
+
+def test_dark_opening_and_ice_crit_bonus():
+    g = _elem_game(88)
+    P, E = g._cb_player(), g._cb_npc(g.npc(g.loc()["residents"][0]))
+    ice = _art(g, 3, element="Ice", effects=[], cooldown=0)
+    fire = _art(g, 3, element="Fire", effects=[], cooldown=0)
+    P.update(tech=ice, tbonus=1.0, tm=0.5, tpow=10.0, tfit=1.0, bmul=1.0)
+    cc_ice = g._hit(P, E, "technique")[2]["cc"]
+    P["tech"] = fire
+    assert abs(cc_ice - g._hit(P, E, "technique")[2]["cc"] - ICE_CRIT) < 1e-9
+    g2 = _elem_game(89)
+    dark = _art(g2, 3, element="Dark", effects=[], cooldown=0)
+    dark["windup"], dark["area"] = 0, "single"
+    foe = _fight_with(g2, realm=0)
+    foe["hp"], foe["style"] = 10 ** 6, "brute"
+    assert "strike out of the dark" in g2.fight("technique", tech=dark["id"])["text"]
+    assert "strike out of the dark" not in g2.fight("technique", tech=dark["id"])["text"]      # only the opening round

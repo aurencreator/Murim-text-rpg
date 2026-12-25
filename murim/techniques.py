@@ -92,6 +92,8 @@ class TechMixin:
         if not t:
             return self._tech_cost()
         base = rules.qi_cost(t["tier"] - 1) * t["cost_mult"] * (OVER_REALM_QI if self._art_over(t) else 1.0) * (SWEEP_QI if t.get("area") == "sweep" else 1.0)
+        if t["ttype"] == "strike" and not t["element"]:
+            base *= 0.9                                       # plain qi arts are a little cheaper
         return max(1, int(base * rules.affinity_cost(self.p["affinity"], t["element"])))
 
     def _teach_stock(self, n):

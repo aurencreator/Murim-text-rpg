@@ -113,18 +113,26 @@ def technique_hit(att: dict, realm_idx: int, mastery: float, elem_mult: float, r
 def elem_matchup(att_elem, def_elem) -> float:
     if not att_elem or not def_elem:
         return 1.0
-    if ELEM_BEATS.get(att_elem) == def_elem:
+    if def_elem in ELEM_BEATS.get(att_elem, ()):
         return 1.3
-    if ELEM_BEATS.get(def_elem) == att_elem:
+    if att_elem in ELEM_BEATS.get(def_elem, ()):
         return 0.75
     return 1.1 if att_elem == "Void" and def_elem != "Void" else 1.0
+
+
+def is_affine(aff, elem) -> bool:
+    """Your own element, or a compound whose two parent elements you both hold (Metal = Earth + Fire)."""
+    if elem in aff:
+        return True
+    par = COMPOUNDS.get(elem)
+    return bool(par) and all(x in aff for x in par)
 
 
 def affinity_mult(aff, elem) -> float:
     """Technique damage: boosted for an affine element, reduced for any other element. Non-elemental arts are unaffected."""
     if not elem or elem not in ELEMENTS:
         return 1.0
-    if elem in aff:
+    if is_affine(aff, elem):
         return AFF_DMG
     return OPP_DMG if OPPOSED.get(elem) in aff else NONAFF_DMG
 
@@ -132,7 +140,7 @@ def affinity_mult(aff, elem) -> float:
 def affinity_cost(aff, elem) -> float:
     if not elem or elem not in ELEMENTS:
         return 1.0
-    if elem in aff:
+    if is_affine(aff, elem):
         return AFF_COST
     return OPP_COST if OPPOSED.get(elem) in aff else NONAFF_COST
 
