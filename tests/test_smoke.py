@@ -4275,3 +4275,40 @@ def test_shops_and_caches_give_named_library_arts():
                 total += 1
                 named += bool(w["techniques"][it["technique"]].get("catalog_id"))
     assert total > 10 and 0.2 < named / total < 0.8                           # about half of the manuals on sale are named library arts
+
+
+def test_element_capacity_is_two_most_often_then_rarer_and_only_myriad_holds_all():
+    from collections import Counter
+    c = Counter(rules.roll_elem_cap(random.Random(i)) for i in range(20000))
+    assert c[2] > c[3] > c[4] > c[5] > c[6] > c[7] >= c[8] and c[2] / 20000 > 0.6
+    assert min(c) == 2 and max(c) <= 8 and len(ELEM_HOLDABLE) == 9
+    assert rules.roll_elem_cap(random.Random(1), CONSTITUTIONS["myriad_dao"]) == len(ELEM_HOLDABLE)
+    assert "myriad_dao" in SPECIAL_CONS and CONSTITUTIONS["myriad_dao"]["rar"] == 3
+
+
+def test_birth_affinities_never_exceed_capacity_and_new_lives_record_it():
+    for cap in (2, 3):
+        for i in range(400):
+            assert len(rules.roll_affinity(random.Random(i), None, "human", cap)) <= cap
+    for seed in range(40):
+        g = Game.new("C", seed=seed)
+        assert 2 <= g.p["elem_cap"] <= len(ELEM_HOLDABLE) and len(g.p["affinity"]) <= g.p["elem_cap"]
+        assert "can hold" in g._status_text()
+
+
+def test_capacity_blocks_new_elements_and_myriad_body_bridges_opposites():
+    g = _walk_game(110)
+    g.p["con"], g.p["affinity"], g.p["elem_cap"] = "mortal", ["Fire", "Wood"], 2
+    ok, text, _ = g._gain_element("Earth")
+    assert not ok and "only 2" in text
+    g.p["elem_cap"] = 3
+    assert g._gain_element("Earth")[0]
+    g.p["affinity"], g.p["elem_cap"] = ["Fire"], 3
+    assert not g._gain_element("Ice")[0]                                       # opposed, no bridge
+    g.p["con"], g.p["elem_cap"] = "myriad_dao", len(ELEM_HOLDABLE)
+    assert g._gain_element("Ice")[0]                                           # the Myriad body needs no bridge
+    g.p["affinity"] = [e for e in ELEM_HOLDABLE if e != "Void"]
+    assert g._gain_element("Void")[0] and "every element" in g._status_text()
+    del g.p["elem_cap"]
+    g.p["con"], g.p["affinity"] = "mortal", ["Fire", "Wood", "Earth"]
+    assert rules.elem_cap(g.p) == 3                                            # older saves keep what they hold

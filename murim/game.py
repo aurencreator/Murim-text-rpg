@@ -52,7 +52,8 @@ class Game(LibraryMixin, SectMixin, BankMixin, StatusMixin, TheftMixin, ForgeMix
         stats = {k: max(2, v + S["mods"].get(k, 0)) for k, v in stats.items()}
         while sum(stats.values()) > rules.pool_cap(0, 0) - 1:                      # a bloodline never overfills the starting pool
             stats[max(stats, key=stats.get)] -= 1
-        affinity = rules.roll_affinity(rng, con["elem"], species)
+        elem_cap = rules.roll_elem_cap(random.Random(f"{seed}:cap"), con)           # private dice again
+        affinity = rules.roll_affinity(rng, con["elem"], species, elem_cap)
         elem = affinity[0]
         life = int(rules.roll_lifespan_years(rng, stats["fortitude"], destiny, con["life"]) * S["life"])
         # starting village: a tier-2 village well away from every sect seat
@@ -67,7 +68,7 @@ class Game(LibraryMixin, SectMixin, BankMixin, StatusMixin, TheftMixin, ForgeMix
         sl = w["locations"][start]
         sl["first_visit_day"] = sl["last_visit_day"] = 0
         p = {"name": name, "stats": stats, "inner_qi": 1.0, "destiny": destiny, "insight": insight, "con": con_key,
-             "element": elem, "affinity": affinity, "species": species, "deeds": {"virtue": 0.0, "sin": 0.0}, "techniques": {}, "slots": [], "fx": [], "exposure": 0.0, "journey": None, "lifespan_days": life * 365, "birth_day": -16 * 365, "hp": 1, "qi": 0, "deviation": 0.0,
+             "element": elem, "affinity": affinity, "elem_cap": elem_cap, "species": species, "deeds": {"virtue": 0.0, "sin": 0.0}, "techniques": {}, "slots": [], "fx": [], "exposure": 0.0, "journey": None, "lifespan_days": life * 365, "birth_day": -16 * 365, "hp": 1, "qi": 0, "deviation": 0.0,
              "realm": 0, "layer": 0, "meter": 0.0, "stat_xp": {}, "mastery": {}, "inventory": {},
              "equipped": {"weapon": None, "armor": None}, "money": 300, "loc": start, "start_loc": start,
              "known": [start], "visited": [start], "sect": None, "sect_rank": 0, "sect_pts": 0, "sect_aff": {}, "fac_aff": {}, "bounty": 0,

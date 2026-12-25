@@ -170,8 +170,20 @@ def species_of(who):
     return who.get("species") or "human"
 
 
-def roll_affinity(rng, con_elem=None, species="human"):
-    n = rng.choices([c for c, _ in AFFINITY_COUNT], [w for _, w in AFFINITY_COUNT])[0]
+def roll_elem_cap(rng, con=None):
+    """How many elements this body can ever hold. Two is the norm; the Myriad Dao Body holds every one."""
+    if con and con.get("cap_all"):
+        return len(ELEM_HOLDABLE)
+    return rng.choices([c for c, _ in ELEM_CAP_W], [w for _, w in ELEM_CAP_W])[0]
+
+
+def elem_cap(p):
+    """A player's element capacity (older saves: whatever they already hold, at least two)."""
+    return p.get("elem_cap") or max(2, len(p.get("affinity", [])))
+
+
+def roll_affinity(rng, con_elem=None, species="human", cap=99):
+    n = min(cap, rng.choices([c for c, _ in AFFINITY_COUNT], [w for _, w in AFFINITY_COUNT])[0])
     out = [con_elem] if con_elem in ELEMENTS else []
     lean = SPECIES[species]["lean"]
     pool = {e: w * (3 if e in lean else 1) for e, w in AFFINITY_W.items() if e not in out}

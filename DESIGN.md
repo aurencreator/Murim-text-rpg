@@ -21,7 +21,7 @@ Twelve. Qi (plain), Fire, Water, Wood, Earth, Ice, Lightning, Void (natural); Bl
 - Natural elements can be rolled at birth (1–4 affinities, more is rarer). Blood and Venom cannot.
 - Matching your own element: stronger; non-affine: weaker; opposed pairs (Fire/Ice, Lightning/Water, Wood/Blood, Earth/Void): much weaker and costlier.
 - Each element has a damage factor, a signature status, and a role. See README v2.0.
-- Acquired elements come from items and rites. They can fail, are refused when opposed to a held element (unless bridged), and a body holds at most four.
+- Acquired elements come from items and rites. They can fail, are refused when opposed to a held element (unless bridged), and a body holds only as many as its capacity: two most often, then 3 to 8 ever rarer; only the Myriad Dao Body holds them all (and bridges opposites).
 
 ## Combat
 Tiered arts (tier sets damage and qi cost), eight afflictions, wind-ups, sweep arts, qi coat (three rounds), duck with counter-crit and failure stun, durability on everything usable, hidden crits. Bands and raids: a strong player does not fight a weak band one by one; synergy and group arts make bands stronger.

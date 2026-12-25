@@ -165,6 +165,8 @@ CONSTITUTIONS.update({
                                 mods={"fortitude": 2, "haste": 1}, elem="Venom", prof={"Venom": 2.0}, life=-4, cult=1.1, tech=1.15, dev=1.0, resist=["poison"]),
     "insight_eye": dict(name="Heaven-Defying Insight Eye", w=0, special=True, align="neutral", rar=2, desc="You see the grain in things before they know they have one.",
                         mods={"spirit": 1, "will": 1}, elem=None, prof={}, life=0, cult=1.1, tech=1.0, dev=1.0, insight=8),
+    "myriad_dao": dict(name="Myriad Dao Body", w=0, special=True, align="neutral", rar=3, desc="Every element finds a home in you, and none of them is fully at home.",
+                       mods={"spirit": 1, "will": 1}, elem=None, prof={}, life=0, cult=0.8, tech=1.0, dev=1.0, cap_all=True),
 })
 SPECIAL_CONS = [k for k, c in CONSTITUTIONS.items() if c.get("special")]
 CON_RARITY_W = {1: 6, 2: 3, 3: 1}                        # within an alignment: common specials 60%, rare 30%, legendary 10%
@@ -426,7 +428,8 @@ KIN_RESIDENT_P = 0.80           # share of a species village's people who are of
 
 
 # ---- the art library, rituals and acquired elements (v2)
-MAX_AFFINITIES = 4
+ELEM_HOLDABLE = [e for e in ELEMENTS if e not in COMPOUNDS]    # compounds are never held; they unlock from their parents
+ELEM_CAP_W = [(2, 68.0), (3, 18.0), (4, 8.0), (5, 3.5), (6, 1.5), (7, 0.7), (8, 0.3)]   # how many elements a body can hold; only the Myriad Dao Body holds them all
 RITUALS = {
     "blood_compression": {"name": "Blood Compression Rite", "element": "Blood", "pearl": "Blood Pearl",
                           "needs": {"human_kills": 100, "essence": 100},

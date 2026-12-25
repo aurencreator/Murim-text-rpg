@@ -248,10 +248,11 @@ class LibraryMixin:
         held = p["affinity"]
         if el in held:
             return False, f"Your qi already carries {el}.", False
-        if len(held) >= MAX_AFFINITIES:
-            return False, f"Your body already holds {MAX_AFFINITIES} elements; no room for a fifth.", False
+        cap = rules.elem_cap(p)
+        if len(held) >= cap:
+            return False, f"Your body can hold only {cap} elements and already holds them; there is no room for {el}.", False
         clash = [h for h in held if OPPOSED.get(h) == el]
-        if clash and not bridge:
+        if clash and not bridge and not CONSTITUTIONS[p["con"]].get("cap_all"):
             return False, f"Your {clash[0]} qi would tear itself apart against {el}. Only something that bridges opposites could make room.", False
         return True, "", True
 
