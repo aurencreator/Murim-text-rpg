@@ -229,6 +229,11 @@ class CombatMixin:
         P, E = self._cb_player(), self._cb_npc(n)
         return rules.evasion_chance(P["d"]["haste"], P["d"]["will"], self.p["destiny"], E["d"]["haste"], E["d"]["will"], n.get("destiny", 10))
 
+    @staticmethod
+    def _sp_tag(n):
+        sp = rules.species_of(n)
+        return "" if sp == "human" else SPECIES[sp]["name"].lower() + " "
+
     def assess(self, target):
         n = self._find_npc(target)
         if not n:
@@ -238,7 +243,7 @@ class CombatMixin:
                 n["revealed"] = True
             else:
                 return self._finish(True, f"{n['name']} ({n['cover']}): you cannot read them at all. Perhaps nothing, perhaps far more than you can measure.", kind="assess", npc=n["id"])
-        return self._finish(True, f"{n['name']} ({n['role']}, {REALMS[n['realm']]} {LAYERS[n['layer']]}, {STYLES[n['style']]['name']}): "
+        return self._finish(True, f"{n['name']} ({self._sp_tag(n)}{n['role']}, {REALMS[n['realm']]} {LAYERS[n['layer']]}, {STYLES[n['style']]['name']}): "
                                   f"they {self._gear_text(n)}. You judge a fight to be {self._threat(n)}. Your duck odds against them: about "
                                   f"{self._duck_odds(n) * 100:.0f}%." + self._sense_special(n) + self._band_text(n), kind="assess", npc=n["id"])
 

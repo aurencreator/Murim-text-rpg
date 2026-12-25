@@ -160,10 +160,21 @@ def roll_npc_constitution(rng, allegiance, chance):
     return rng.choices(SPECIAL_CONS, [_con_weight(k, wr, wd) for k in SPECIAL_CONS])[0]
 
 
-def roll_affinity(rng, con_elem=None):
+def roll_species(rng):
+    """People's species. Always call with a private stream so the world's own dice are untouched."""
+    return rng.choices(list(SPECIES_W), list(SPECIES_W.values()))[0]
+
+
+def species_of(who):
+    """Species key of a player dict or an NPC dict (older saves and humans carry none)."""
+    return who.get("species") or "human"
+
+
+def roll_affinity(rng, con_elem=None, species="human"):
     n = rng.choices([c for c, _ in AFFINITY_COUNT], [w for _, w in AFFINITY_COUNT])[0]
     out = [con_elem] if con_elem in ELEMENTS else []
-    pool = {e: w for e, w in AFFINITY_W.items() if e not in out}
+    lean = SPECIES[species]["lean"]
+    pool = {e: w * (3 if e in lean else 1) for e, w in AFFINITY_W.items() if e not in out}
     while len(out) < n and pool:
         e = rng.choices(list(pool), list(pool.values()))[0]
         out.append(e)

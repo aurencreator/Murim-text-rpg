@@ -20,7 +20,7 @@ class ActionsMixin:
                  f"{rules.money_str(p['money'])}" + (f" (bank {rules.money_str(self._bank_total())})" if self._bank_total() else "") + f" · {self.weight():.0f}/{d['carry']:.0f}kg" + (f" slow -{d['weight_speed_penalty'] * 100:.0f}%" if d["weight_speed_penalty"] else "")
                  + f" · {self.item(w)['name'] if w else 'Fists'}/{self.item(ar)['name'] if ar else 'no armour'} · at {self.loc()['name']}"
                  + (f" · sect {self.w['sects'][p['sect']]['name']} ({self._rank_name()}, {p.get('sect_pts', 0)} pts)" if p["sect"] else "") + (f" · bounty {rules.money_str(p['bounty'])}" if p["bounty"] else ""),
-                 f"{con['name']}, affinity {'/'.join(p['affinity'])}" + ("; mastery " + ", ".join(f"{k} {v * 100:.0f}%" for k, v in prof) if prof else "")]
+                 f"{SPECIES[rules.species_of(p)]['name']}, {con['name']}, affinity {'/'.join(p['affinity'])}" + ("; mastery " + ", ".join(f"{k} {v * 100:.0f}%" for k, v in prof) if prof else "")]
         if p.get("fx"):
             lines.append("Afflicted: " + self._fx_text(p["fx"]))
         if self.s.get("show_rolls"):
@@ -256,13 +256,14 @@ class ActionsMixin:
             return self._fail("Not while fighting.")
         p = self.p
         con = CONSTITUTIONS[p["con"]]
+        cult = con["cult"] * SPECIES[rules.species_of(p)]["cult"]
         xm, dev = INTENSITY[intensity]
         start_q, start_l = p["inner_qi"], (p["realm"], p["layer"])
         sfac = 5 ** 0.5 / max(5, p["stats"]["spirit"]) ** 0.5
 
         def day():
             r = p["realm"]
-            p["inner_qi"] += 0.012 * (1 + p["insight"] / 20) * con["cult"] * 1.6 ** r * xm * (0.6 if self.injured() else 1.0)
+            p["inner_qi"] += 0.012 * (1 + p["insight"] / 20) * cult * 1.6 ** r * xm * (0.6 if self.injured() else 1.0)
             if not (p["layer"] == 3 and p["meter"] >= 100):
                 p["meter"] += 100 / (45 * 1.7 ** r) * (1 + p["insight"] / 40) * xm
                 if p["meter"] >= 100:

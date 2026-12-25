@@ -70,6 +70,16 @@ class Core:
         self.p["hp"] = max(0, min(self.p["hp"], d["max_hp"]))
         self.p["qi"] = max(0, min(self.p["qi"], d["max_qi"]))
 
+    def _species_shift(self, npc):
+        """Light prejudice and kinship: an affinity shift, never a lockout. People of your own non-human kind warm to you; some lands do not."""
+        mine = rules.species_of(self.p)
+        if mine == "human" or npc.get("type") == "beast":
+            return 0
+        S = SPECIES[mine]
+        if rules.species_of(npc) == mine:
+            return S["kin"]
+        return S["social"].get(npc["allegiance"], 0)
+
     def attitude(self, npc):
         """Combined attitude toward the player: personal + sect + faction, -100..100."""
         p = self.p
@@ -77,6 +87,7 @@ class Core:
         fac = p["fac_aff"].get(npc["allegiance"], 0)
         score = npc["affinity"] + 0.5 * sect + 0.25 * fac
         score -= self._heat_pen(npc)                        # known as a thief here
+        score += self._species_shift(npc)
         if npc["has_blacklisted_player"]:
             score = min(score, -80)
         return max(-100, min(100, score))

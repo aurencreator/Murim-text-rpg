@@ -46,9 +46,14 @@ class Game(SectMixin, BankMixin, StatusMixin, TheftMixin, ForgeMixin, TradeMixin
         stats = {k: max(2, base[k] + con["mods"].get(k, 0)) for k in STATS}
         destiny, insight = rng.randint(1, 20), rng.randint(1, 20)
         destiny, insight = min(25, destiny + con.get("destiny", 0)), min(25, insight + con.get("insight", 0))
-        affinity = rules.roll_affinity(rng, con["elem"])
+        species = rules.roll_species(random.Random(f"{seed}:species"))              # private dice: a human's world is exactly as before
+        S = SPECIES[species]
+        stats = {k: max(2, v + S["mods"].get(k, 0)) for k, v in stats.items()}
+        while sum(stats.values()) > rules.pool_cap(0, 0) - 1:                      # a bloodline never overfills the starting pool
+            stats[max(stats, key=stats.get)] -= 1
+        affinity = rules.roll_affinity(rng, con["elem"], species)
         elem = affinity[0]
-        life = rules.roll_lifespan_years(rng, stats["fortitude"], destiny, con["life"])
+        life = int(rules.roll_lifespan_years(rng, stats["fortitude"], destiny, con["life"]) * S["life"])
         # starting village: a tier-2 village well away from every sect seat
         hqs = [l for l in w["locations"].values() if l["tier"] >= 5]
         for _ in range(500):
@@ -56,11 +61,12 @@ class Game(SectMixin, BankMixin, StatusMixin, TheftMixin, ForgeMixin, TradeMixin
             if all(math.hypot(x - h["x"], y - h["y"]) >= 35 for h in hqs):
                 break
         start = gen.make_location(w, rng, x, y, 2)
-        gen.gen_location_detail(w, rng, start, 0, force=("inn", "herbalist", "job_board", "general_trader", "blacksmith"))
+        gen.gen_location_detail(w, rng, start, 0, force=("inn", "herbalist", "job_board", "general_trader", "blacksmith"),
+                                kin=species)     # non-humans wake among their own people
         sl = w["locations"][start]
         sl["first_visit_day"] = sl["last_visit_day"] = 0
         p = {"name": name, "stats": stats, "inner_qi": 1.0, "destiny": destiny, "insight": insight, "con": con_key,
-             "element": elem, "affinity": affinity, "deeds": {"virtue": 0.0, "sin": 0.0}, "techniques": {}, "slots": [], "fx": [], "exposure": 0.0, "journey": None, "lifespan_days": life * 365, "birth_day": -16 * 365, "hp": 1, "qi": 0, "deviation": 0.0,
+             "element": elem, "affinity": affinity, "species": species, "deeds": {"virtue": 0.0, "sin": 0.0}, "techniques": {}, "slots": [], "fx": [], "exposure": 0.0, "journey": None, "lifespan_days": life * 365, "birth_day": -16 * 365, "hp": 1, "qi": 0, "deviation": 0.0,
              "realm": 0, "layer": 0, "meter": 0.0, "stat_xp": {}, "mastery": {}, "inventory": {},
              "equipped": {"weapon": None, "armor": None}, "money": 300, "loc": start, "start_loc": start,
              "known": [start], "visited": [start], "sect": None, "sect_rank": 0, "sect_pts": 0, "sect_aff": {}, "fac_aff": {}, "bounty": 0,
@@ -163,8 +169,11 @@ class Game(SectMixin, BankMixin, StatusMixin, TheftMixin, ForgeMixin, TradeMixin
         heard = self._overheard(loc)
         memories = (f"[memories] Memories of this body flood the character's mind: sixteen years of life in {loc['name']}"
                     + (f", {keeper['name']}'s face at the inn" if keeper else "") + ", the lanes, the shrine and the faces of the neighbours, and the plain knowledge of what a mending pill is for.")
+        sp = rules.species_of(p)
+        kin = (f" They are {SPECIES[sp]['desc']}, and this is a village of their own people; the neighbours share their blood."
+               if sp != "human" else "")
         return (f"[OPENING SCENE: dramatise it in this order. The character wakes; memories of this body flood their mind; then they take stock of the body, the pack and the village.]\n"
-                f"{p['name']}, sixteen, wakes in {loc['name']} ({TIERS[loc['tier']]['name']}, {loc['allegiance'].lower()} lands), a quiet village far from the great powers.\n"
+                f"{p['name']}, sixteen, wakes in {loc['name']} ({TIERS[loc['tier']]['name']}, {loc['allegiance'].lower()} lands), a quiet village far from the great powers.{kin}\n"
                 f"{memories}\n"
                 f"Body: {stats} (every point from here on must be earned), HP {p['hp']}, Qi {p['qi']}. Born with the {con['name']}: {con['desc']} "
                 f"Qi leans toward {' and '.join(p['affinity'])}. Pack: a plain sword, a mending pill, {rules.money_str(p['money'])}. "

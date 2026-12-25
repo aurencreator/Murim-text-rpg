@@ -223,7 +223,7 @@ def restat(n, rng):
 
 
 def gen_npc(w, rng, role, loc_id, allegiance, *, sect=None, realm=0, layer=None, building=None,
-            notable=False, hostile=False, style=None, now_day=0, title=None, name=None, leader=False):
+            notable=False, hostile=False, style=None, now_day=0, title=None, name=None, leader=False, kin=None):
     layer = rng.randint(0, 3) if layer is None else layer
     style = style or rng.choice(ROLE_STYLES[role])
     st = STYLES[style]
@@ -247,6 +247,16 @@ def gen_npc(w, rng, role, loc_id, allegiance, *, sect=None, realm=0, layer=None,
         prom = notable or role in ("elder", "hidden master")
         chance = NPC_SPECIAL_LEADER if leader else NPC_SPECIAL_PROMINENT if prom else NPC_SPECIAL_OTHER
         con = rules.roll_npc_constitution(random.Random(hash(rng.getstate()) ^ int(nid.split("_")[1])), allegiance, chance)
+    sp = "human"
+    if ROLE_TYPE[role] != "beast":                    # species too has its own private stream
+        sr = random.Random(hash(rng.getstate()) ^ int(nid.split("_")[1]) ^ 0x5BEC)
+        sp = kin if (kin and sr.random() < KIN_RESIDENT_P) else rules.roll_species(sr)
+    if sp != "human":
+        S = SPECIES[sp]
+        stats = {k: max(2, stats[k] + S["mods"].get(k, 0)) for k in STATS}
+        life_y = int(life_y * S["life"])
+        if elem is not None and S["lean"] and elem not in S["lean"] and sr.random() < 0.3:
+            elem = sr.choice(S["lean"])
     if con:
         c = CONSTITUTIONS[con]
         stats = {k: stats[k] + c["mods"].get(k, 0) for k in STATS}
@@ -261,6 +271,8 @@ def gen_npc(w, rng, role, loc_id, allegiance, *, sect=None, realm=0, layer=None,
          "gear": {"weapon_power": round(3 * TIER_SCALE[realm] * rng.uniform(0.8, 1.2), 1), "armor": round(0.5 * TIER_SCALE[realm] * rng.uniform(0.5, 1.2), 1)}}
     if con:
         n["con"] = con
+    if sp != "human":
+        n["species"] = sp
     n["hp"] = rules.derived(n)["max_hp"]
     require_valid("npc", n)
     w["npcs"][n["id"]] = n
@@ -489,7 +501,20 @@ def gen_beast_king(w, rng, loc_id, allegiance, danger, now_day=0):
     return nid
 
 
-def gen_location_detail(w, rng, loc_id, now_day=0, force=()):
+def _kin_village(loc, T, seat, kin):
+    """A species village: asked for by the start, or a small chance for an ordinary tier-1/2 settlement (a private stream)."""
+    if kin:
+        return None if kin == "human" else kin      # "human" is an explicit request for an ordinary village (the start)
+    if T not in (1, 2) or seat:
+        return None
+    r = random.Random(f"kin:{loc['id']}:{loc['name']}:{loc['x']}:{loc['y']}")      # ids repeat across worlds; names and places do not
+    if r.random() >= KIN_VILLAGE_P:
+        return None
+    others = {k: v for k, v in SPECIES_W.items() if k != "human"}
+    return r.choices(list(others), list(others.values()))[0]
+
+
+def gen_location_detail(w, rng, loc_id, now_day=0, force=(), kin=None):
     loc = w["locations"][loc_id]
     if loc["generated"]:
         return
@@ -531,19 +556,22 @@ def gen_location_detail(w, rng, loc_id, now_day=0, force=()):
     if T >= 2 and "job_board" not in blds:
         blds.append("job_board")
     loc["buildings"] = blds
+    kin = _kin_village(loc, T, seat, kin)
+    if kin:
+        loc["species"] = kin
     res = list(loc["residents"])
     for b in blds:
         role = BUILDINGS[b][1]
         if role:
             sect_here = sid if role in ("elder", "disciple") else None
-            res.append(gen_npc(w, rng, role, loc_id, al, sect=sect_here, realm=_resident_realm(role, T, rng), building=b, now_day=now_day))
+            res.append(gen_npc(w, rng, role, loc_id, al, sect=sect_here, realm=_resident_realm(role, T, rng), building=b, now_day=now_day, kin=kin))
         if BUILDINGS[b][2] == "shop":
             owner = res[-1]
             w["shops"].setdefault(loc_id, {})[b] = {"owner": owner, "stock": gen_stock(w, rng, b, T)}
     pop = rng.randint(*TIERS[T]["pop"])
     for _ in range(pop):
         role = rng.choice(["farmer", "farmer", "porter", "hunter", "scholar", "merchant"])
-        res.append(gen_npc(w, rng, role, loc_id, al, realm=roll_realm(rng, T), now_day=now_day))
+        res.append(gen_npc(w, rng, role, loc_id, al, realm=roll_realm(rng, T), now_day=now_day, kin=kin))
     if T >= 3:
         res.append(gen_npc(w, rng, "guard captain", loc_id, al, realm=_resident_realm("guard captain", T, rng), now_day=now_day))
     for _ in range(TIERS[T]["guards"]):
@@ -556,6 +584,8 @@ def gen_location_detail(w, rng, loc_id, now_day=0, force=()):
         res.append(gen_hidden_master(w, rng, loc_id, "Independent", min(7, TIERS[T]["npc_realm"] + rng.randint(1, 3)), now_day))
     loc["residents"] = list(dict.fromkeys(res))
     loc["description"] = f"{TIERS[T]['name']} under {al.lower()} sway." if T < 6 else "A seat of power."
+    if kin:
+        loc["description"] = f"A {SPECIES[kin]['name']} village under {al.lower()} sway; most here are {SPECIES[kin]['name']}."
 
 
 def gen_stock(w, rng, building, T):

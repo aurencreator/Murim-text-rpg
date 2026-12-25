@@ -400,3 +400,26 @@ SECT_A = ["Azure Cloud", "Crimson Lotus", "Black Tortoise", "White Tiger", "Heav
           "Hidden Dragon", "Silent Crane", "Falling Star", "Ten Thousand Pines"]
 SECT_B = {"Orthodox": ["Sect", "Pavilion", "Hall", "Academy"], "Unorthodox": ["Clan", "Alliance", "Lodge"],
           "Demonic": ["Cult", "Order", "Palace"]}
+
+
+# ---- species: people only (beasts keep their own). Visible, unlike constitution. Human is the baseline and adds nothing.
+SPECIES_W = {"human": 90.0, "beastkin": 5.0, "spirit_kin": 3.0, "half_blood": 1.9, "dragon_line": 0.1}
+SPECIES = {
+    "human": {"name": "Human", "mods": {}, "life": 1.0, "cult": 1.0, "lean": [], "social": {}, "kin": 0,
+              "desc": "an ordinary human"},
+    "beastkin": {"name": "Beastkin", "mods": {"haste": 1, "fortitude": 1, "poise": -1}, "life": 1.15, "cult": 0.95, "lean": ["Wood", "Earth", "Lightning"],
+                 "social": {"Orthodox": -6, "Imperial": -4, "Unorthodox": 2}, "kin": 10,
+                 "desc": "a beastkin, with the senses and stamina of a fox, tiger, serpent or crane in the blood"},
+    "spirit_kin": {"name": "Spirit-kin", "mods": {"spirit": 2, "fortitude": -1}, "life": 1.4, "cult": 1.05, "lean": ["Void", "Ice", "Water"],
+                   "social": {"Orthodox": -10, "Imperial": -5, "Demonic": 4}, "kin": 10,
+                   "desc": "spirit-kin, born half in the world of yin, pale and slow to age"},
+    "half_blood": {"name": "Half-blood", "mods": {"will": 1}, "life": 1.05, "cult": 1.0, "lean": [],
+                   "social": {"Orthodox": -3, "Imperial": -2}, "kin": 8,
+                   "desc": "a half-blood, of two peoples and fully at home with neither"},
+    "dragon_line": {"name": "Dragon-line", "mods": {"might": 1, "fortitude": 1, "spirit": 1, "will": 1}, "life": 1.5, "cult": 1.15, "lean": ["Lightning", "Water", "Fire"],
+                    "social": {"Orthodox": 5, "Unorthodox": 5, "Demonic": 5, "Imperial": 5, "Independent": 5}, "kin": 15,
+                    "desc": "of the dragon line, an old bloodline that most believe is only legend"},
+}
+SPECIES_MULT_CAP = 2.5          # species x body x affinity never lifts a total above the existing special-body cap
+KIN_VILLAGE_P = 0.05            # chance an ordinary tier-1/2 settlement is a village of a non-human people
+KIN_RESIDENT_P = 0.80           # share of a species village's people who are of that species

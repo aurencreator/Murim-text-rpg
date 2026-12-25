@@ -25,7 +25,7 @@ class SocialMixin:
         n["memory"] = n["memory"][-8:]
         mem = (" Remembers: " + n["memory"][-1]) if n["memory"] else ""
         self._queue_forge(n["id"])
-        return self._finish(True, f"{n['name']} — {n['role']}, {REALMS[n['realm']]}, {STYLES[n['style']]['name']}; attitude {state}. "
+        return self._finish(True, f"{n['name']} — {self._sp_tag(n)}{n['role']}, {REALMS[n['realm']]}, {STYLES[n['style']]['name']}; attitude {state}. "
                                   f"Demeanour: {self._demeanour(n)}.{(' Looks: ' + n['blurb'] + '.') if n.get('blurb') else ''}{mem} " + "; ".join(opts) + ".", **brief)
 
     @staticmethod

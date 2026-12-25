@@ -2657,7 +2657,7 @@ def test_starting_stats_are_random_bounded_and_stable_per_seed():
         g = Game.new("Roll", seed=seed)
         s = g.p["stats"]
         con = CONSTITUTIONS[g.p["con"]]
-        raw = {k: s[k] - con["mods"].get(k, 0) for k in STATS}
+        raw = {k: s[k] - con["mods"].get(k, 0) - SPECIES[g.p["species"]]["mods"].get(k, 0) for k in STATS}
         assert all(START_STAT_MIN <= v <= START_STAT_MAX for v in raw.values()), raw
         assert START_TOTAL[0] <= sum(raw.values()) <= START_TOTAL[1], raw
         assert sum(s.values()) <= rules.pool_cap(0, 0), "must leave the character room to train"
@@ -4024,3 +4024,92 @@ def test_body_perks_extra_slots_destiny_insight_and_poison_resistance():
     for _ in range(40):
         g._fx_apply(g.p["fx"], "poison", 3, 1.0, 3, 50.0, 1.0, "test")
     assert any(f["s"] == "poison" for f in g.p["fx"])
+
+
+# ---------------------------------------------------------------- species
+def _seed_with_species(want, limit=4000):
+    for seed in range(limit):
+        if rules.roll_species(random.Random(f"{seed}:species")) == want:
+            return seed
+    raise AssertionError(want)
+
+
+def test_species_odds_and_private_dice():
+    from collections import Counter
+    c = Counter(rules.roll_species(random.Random(i)) for i in range(20000))
+    assert 0.87 < c["human"] / 20000 < 0.93 and 0.03 < c["beastkin"] / 20000 < 0.07 and c["dragon_line"] <= 20
+    a = Game.new("A", seed=_seed_with_species("human"))
+    assert a.p["species"] == "human" and "species" not in a.loc()
+    assert a.loc().get("species") is None                                    # a human never wakes in a kin village
+
+
+def test_non_human_player_wakes_in_a_village_of_their_own_people_and_the_opening_says_so():
+    for sp in ("beastkin", "spirit_kin", "half_blood"):
+        g = Game.new("Kin", seed=_seed_with_species(sp))
+        assert g.p["species"] == sp and g.loc()["species"] == sp
+        folk = [g.npc(i) for i in g.loc()["residents"] if g.npc(i)["type"] != "beast"]
+        kin = sum(rules.species_of(n) == sp for n in folk)
+        assert kin / len(folk) > 0.6, (sp, kin, len(folk))                   # about 80%
+        assert SPECIES[sp]["desc"] in g.intro() and "their own people" in g.intro()
+        assert SPECIES[sp]["name"] in g._status_text()
+
+
+def test_species_changes_stats_lifespan_cultivation_and_affinity_lean():
+    g = Game.new("Drake", seed=_seed_with_species("beastkin"))
+    assert g.p["lifespan_days"] > 0
+    assert SPECIES["spirit_kin"]["life"] > SPECIES["beastkin"]["life"] > 1.0 > 0
+    from collections import Counter
+    plain, lean = Counter(), Counter()
+    for i in range(3000):
+        plain.update(rules.roll_affinity(random.Random(i), None, "human"))
+        lean.update(rules.roll_affinity(random.Random(i), None, "spirit_kin"))
+    assert lean["Void"] > plain["Void"] * 1.5 and lean["Ice"] > plain["Ice"]
+    g.p["species"] = "human"
+    assert rules.species_of(g.p) == "human"
+    del g.p["species"]
+    assert rules.species_of(g.p) == "human"                                  # old saves are human
+
+
+def test_species_is_an_attitude_shift_not_a_lockout():
+    g = Game.new("Kin", seed=_seed_with_species("spirit_kin"))
+    kin = next(g.npc(i) for i in g.loc()["residents"] if rules.species_of(g.npc(i)) == "spirit_kin")
+    other = g.npc(next(iter(g.loc()["residents"])))
+    other["species"], other["allegiance"] = "human", "Orthodox"
+    kin["species"] = "spirit_kin"
+    assert g._species_shift(kin) == SPECIES["spirit_kin"]["kin"] > 0
+    assert g._species_shift(other) == SPECIES["spirit_kin"]["social"]["Orthodox"] < 0
+    assert -100 <= g.attitude(other) <= 100
+    h = Game.new("H", seed=_seed_with_species("human"))
+    assert h._species_shift(h.npc(h.loc()["residents"][0])) == 0
+    assert all(abs(v) <= 12 for S in SPECIES.values() for v in S["social"].values())
+
+
+def test_npc_species_roll_leaves_the_world_dice_alone_and_beasts_have_none():
+    import murim.gen as gen_mod
+    w = {}
+    rng = random.Random(9)
+    gen_mod.gen_skeleton(w, rng)
+    loc = next(iter(w["locations"]))
+    gen_mod.gen_npc(w, rng, "farmer", loc, "Orthodox", realm=0)
+    after = rng.random()
+    w2 = {}
+    rng2 = random.Random(9)
+    gen_mod.gen_skeleton(w2, rng2)
+    gen_mod.gen_npc(w2, rng2, "farmer", loc, "Orthodox", realm=0, kin="beastkin")
+    assert after == rng2.random()
+    b = gen_mod.gen_beast(w, rng, "wolf", loc, realm=0) if "wolf" in BEASTS else None
+    if b:
+        assert "species" not in w["npcs"][b]
+
+
+def test_ordinary_settlements_sometimes_turn_out_to_be_kin_villages():
+    import murim.gen as gen_mod
+    hits = 0
+    for i in range(400):
+        w = {}
+        rng = random.Random(i)
+        gen_mod.gen_skeleton(w, rng)
+        lid = gen_mod.make_location(w, rng, 60 + i % 120, 60 + (i * 7) % 120, 2)
+        gen_mod.gen_location_detail(w, rng, lid, 0)
+        hits += "species" in w["locations"][lid]
+    assert 5 <= hits <= 45                                                   # about 5%
