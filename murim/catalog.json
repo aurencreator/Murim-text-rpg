@@ -1,0 +1,7485 @@
+[
+ {
+  "name": "Nine Suns Burning Palm",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A palm that gathers a small sun in the hand; the first art every Yang Body dreams of.",
+  "id": "art_000"
+ },
+ {
+  "name": "Heavenly Scarlet Burst",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A held breath of fire released in one detonation. It needs a moment to gather.",
+  "id": "art_001"
+ },
+ {
+  "name": "Crimson Lotus Cremation",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Petals of flame bloom around the target and close. Sects burned its name from their records.",
+  "id": "art_002"
+ },
+ {
+  "name": "Phoenix Rebirth Flame",
+  "ttype": "support",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "A phoenix fire that mends flesh and burns away ill. The only healing art Fire ever learned.",
+  "id": "art_003"
+ },
+ {
+  "name": "Cinder Step Palm",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A village palm art; warm hands and a short temper.",
+  "id": "art_004"
+ },
+ {
+  "name": "Still Lake Mending Art",
+  "ttype": "support",
+  "element": "Water",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Calm breathing that draws the body's own water to a wound.",
+  "id": "art_005"
+ },
+ {
+  "name": "Nine Rivers Palm",
+  "ttype": "strike",
+  "element": "Water",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Water that finds every gap; low in force, hard to turn aside.",
+  "id": "art_006"
+ },
+ {
+  "name": "Moonwell Restoration",
+  "ttype": "support",
+  "element": "Water",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "The deepest healing art of the water schools; the moon is its well.",
+  "id": "art_007"
+ },
+ {
+  "name": "Tide Drowning Force",
+  "ttype": "strike",
+  "element": "Water",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A crushing swell of qi that soaks a foe and leaves them heavy.",
+  "id": "art_008"
+ },
+ {
+  "name": "Ancient Bark Shield",
+  "ttype": "support",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Wraps the body in a skin of living wood that soaks blows.",
+  "id": "art_009"
+ },
+ {
+  "name": "Green Thorn Palm",
+  "ttype": "strike",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Roots of qi that bind a foe's feet.",
+  "id": "art_010"
+ },
+ {
+  "name": "Ten Thousand Leaves Regrowth",
+  "ttype": "support",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Wounds close like spring; a slow, steady cure.",
+  "id": "art_011"
+ },
+ {
+  "name": "World Tree Bulwark",
+  "ttype": "support",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "A ward of a tree older than the sects. Almost nothing breaks it quickly.",
+  "id": "art_012"
+ },
+ {
+  "name": "Mountain Pressing Fist",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A fist that lands as if a mountain fell; it staggers more than it wounds.",
+  "id": "art_013"
+ },
+ {
+  "name": "Stone Heart Palm",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Qi packed dense as granite, shaping a palm that cracks guards.",
+  "id": "art_014"
+ },
+ {
+  "name": "Earth Dragon Turning",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "The ground itself heaves under the foe's feet.",
+  "id": "art_015"
+ },
+ {
+  "name": "Frost Needle Strike",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A single needle of frozen qi, aimed to bite the foe's pace.",
+  "id": "art_016"
+ },
+ {
+  "name": "Nine Winters Palm",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Cold that sinks past armour. One foe, no mercy.",
+  "id": "art_017"
+ },
+ {
+  "name": "Absolute Zero Seal",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Time itself seems to slow around the target.",
+  "id": "art_018"
+ },
+ {
+  "name": "Thunder Step Palm",
+  "ttype": "strike",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A palm that lands before the thunder does.",
+  "id": "art_019"
+ },
+ {
+  "name": "Heavenly Tribulation Fist",
+  "ttype": "strike",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A fragment of tribulation lightning shaped into a blow; those struck are left shaking.",
+  "id": "art_020"
+ },
+ {
+  "name": "Purple Lightning Cut",
+  "ttype": "weapon",
+  "element": "Lightning",
+  "weapon": "Sword",
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A sword cut wrapped in violet lightning; the flesh shakes after.",
+  "id": "art_021"
+ },
+ {
+  "name": "Hollow Breath Palm",
+  "ttype": "strike",
+  "element": "Void",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A strike that leaves qi unmoored; the target's well runs thin.",
+  "id": "art_022"
+ },
+ {
+  "name": "Void Walker's Steadying",
+  "ttype": "support",
+  "element": "Void",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A trained emptiness that steadies the dantian and refills qi.",
+  "id": "art_023"
+ },
+ {
+  "name": "Heavenly Nothing",
+  "ttype": "strike",
+  "element": "Void",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A palm toward nowhere, from which nothing comes back.",
+  "id": "art_024"
+ },
+ {
+  "name": "Iron Rain Needle",
+  "ttype": "strike",
+  "element": "Metal",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Needles of tempered qi that pass through poise.",
+  "id": "art_025"
+ },
+ {
+  "name": "Ten Thousand Blades Return",
+  "ttype": "strike",
+  "element": "Metal",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Spears of qi-forged steel that cut as they pierce.",
+  "id": "art_026"
+ },
+ {
+  "name": "Golden Edge Sovereign",
+  "ttype": "strike",
+  "element": "Metal",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A blade of pure metal qi; the old sword clans swore it was a myth.",
+  "id": "art_027"
+ },
+ {
+  "name": "White Bone Splinter",
+  "ttype": "strike",
+  "element": "Bone",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Splinters of bone-qi that fracture the foe's frame.",
+  "id": "art_028"
+ },
+ {
+  "name": "Skeleton Court Decree",
+  "ttype": "strike",
+  "element": "Bone",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "demonic",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Commands the very bone of an enemy to turn against them.",
+  "id": "art_029"
+ },
+ {
+  "name": "Shadow Opening Strike",
+  "ttype": "strike",
+  "element": "Dark",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Strike from the dark and the first blow lands unmeasured.",
+  "id": "art_030"
+ },
+ {
+  "name": "Heart-Devil Gaze",
+  "ttype": "strike",
+  "element": "Dark",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": true,
+  "align": "demonic",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A look that plants a fear the target cannot fully name.",
+  "id": "art_031"
+ },
+ {
+  "name": "Night Without Dawn",
+  "ttype": "strike",
+  "element": "Dark",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": true,
+  "align": "demonic",
+  "sites": [
+   "tomb",
+   "vault"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "The sun refuses to rise on the struck.",
+  "id": "art_032"
+ },
+ {
+  "name": "Blood Boil Palm",
+  "ttype": "strike",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "blood_compression"
+  },
+  "desc": "Spill your own blood to hit harder; the closer to death, the wilder the force.",
+  "id": "art_033"
+ },
+ {
+  "name": "Crimson Frenzy Fist",
+  "ttype": "strike",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "blood_compression"
+  },
+  "desc": "A berserker's art. Pain is the fuel.",
+  "id": "art_034"
+ },
+ {
+  "name": "Heart-Blood Compression",
+  "ttype": "strike",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": true,
+  "align": "demonic",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "blood_compression"
+  },
+  "desc": "The blood of a hundred, pressed into a single pearl and a single blow.",
+  "id": "art_035"
+ },
+ {
+  "name": "Blood Sea Annihilation",
+  "ttype": "strike",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": true,
+  "align": "demonic",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "blood_compression"
+  },
+  "desc": "A tide of blood that boils the lower realms in their own veins.",
+  "id": "art_036"
+ },
+ {
+  "name": "Poison Needle Flick",
+  "ttype": "strike",
+  "element": "Venom",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "venom_tempering"
+  },
+  "desc": "A hair-thin dart of venom-qi.",
+  "id": "art_037"
+ },
+ {
+  "name": "Ten Thousand Poison Palm",
+  "ttype": "strike",
+  "element": "Venom",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "venom_tempering"
+  },
+  "desc": "A palm slick with a dozen toxins at once.",
+  "id": "art_038"
+ },
+ {
+  "name": "Centipede Court Mantra",
+  "ttype": "strike",
+  "element": "Venom",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": true,
+  "align": "demonic",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "venom_tempering"
+  },
+  "desc": "A chant that wakes the venom sleeping in the blood.",
+  "id": "art_039"
+ },
+ {
+  "name": "Basic Palm Strike",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A plain palm of raw qi; every sect has one.",
+  "id": "art_040"
+ },
+ {
+  "name": "Plain Qi Burst",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 2,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "An unfancy blast of qi that is hard to improve on.",
+  "id": "art_041"
+ },
+ {
+  "name": "Heaven Leveling Palm",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Pure qi, no element, nothing to resist.",
+  "id": "art_042"
+ },
+ {
+  "name": "Wind Splitting Sword",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Sword",
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A clean cut that bleeds.",
+  "id": "art_043"
+ },
+ {
+  "name": "Heavenly Sword Hall First Form",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Sword",
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "The first form of an orthodox sword hall; precise and honest.",
+  "id": "art_044"
+ },
+ {
+  "name": "Nine Swallows Return",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Sword",
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Nine cuts from nine angles, the last always reaching.",
+  "id": "art_045"
+ },
+ {
+  "name": "Tiger Breaking Blade",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Blade",
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A heavy descending chop for hard hitters.",
+  "id": "art_046"
+ },
+ {
+  "name": "Black Tortoise Cleaver",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Blade",
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A cleaver art that stuns what it does not cut.",
+  "id": "art_047"
+ },
+ {
+  "name": "Viper Tooth Dagger",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Dagger",
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Dagger work that favours poison.",
+  "id": "art_048"
+ },
+ {
+  "name": "Shadow Step Dagger",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Dagger",
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A dagger art taught to assassins; it opens veins.",
+  "id": "art_049"
+ },
+ {
+  "name": "Mountain Collapsing Mace",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Mace",
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "The mace art of the old border guard; it stuns.",
+  "id": "art_050"
+ },
+ {
+  "name": "Iron Fist of the Nine Provinces",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Fists",
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A fist art taught in provincial guard halls.",
+  "id": "art_051"
+ },
+ {
+  "name": "Cloud Step",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Light feet; the first lesson of any qinggong.",
+  "id": "art_052"
+ },
+ {
+  "name": "Swallow Stride",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Skimming the ground the way a swallow skims water.",
+  "id": "art_053"
+ },
+ {
+  "name": "Mist Walk Footwork",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Move through a crowd and leave only a rumour.",
+  "id": "art_054"
+ },
+ {
+  "name": "Heavenly Ladder Ascension",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Climb the air itself a step at a time.",
+  "id": "art_055"
+ },
+ {
+  "name": "Iron Cloth",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A hardened skin of trained qi.",
+  "id": "art_056"
+ },
+ {
+  "name": "Diamond Body",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A body that turns edges aside.",
+  "id": "art_057"
+ },
+ {
+  "name": "Turtle Breath",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A breathing art that steadies a hard-trained body against deviation.",
+  "id": "art_058"
+ },
+ {
+  "name": "Immovable Mountain Frame",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A frame that does not move when pushed.",
+  "id": "art_059"
+ },
+ {
+  "name": "Mending Breath",
+  "ttype": "support",
+  "element": null,
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A basic healing breath taught in any village.",
+  "id": "art_060"
+ },
+ {
+  "name": "Qi Gathering Method",
+  "ttype": "support",
+  "element": null,
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A method that returns qi to a drained dantian.",
+  "id": "art_061"
+ },
+ {
+  "name": "Azure Palm",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-1 qi strike art.",
+  "id": "art_062"
+ },
+ {
+  "name": "Golden Palm",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-1 qi strike art.",
+  "id": "art_063"
+ },
+ {
+  "name": "Wandering Pulse",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 2,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-2 qi strike art.",
+  "id": "art_064"
+ },
+ {
+  "name": "Falling Finger",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-2 qi strike art.",
+  "id": "art_065"
+ },
+ {
+  "name": "Ninefold Fist",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-3 qi strike art.",
+  "id": "art_066"
+ },
+ {
+  "name": "Twilight Pulse",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-3 qi strike art.",
+  "id": "art_067"
+ },
+ {
+  "name": "Iron Wave",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 4,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-4 qi strike art.",
+  "id": "art_068"
+ },
+ {
+  "name": "Broken Wave",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 4,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-4 qi strike art.",
+  "id": "art_069"
+ },
+ {
+  "name": "Ninefold Pulse",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-5 qi strike art.",
+  "id": "art_070"
+ },
+ {
+  "name": "Ancient Pulse",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 5,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-5 qi strike art.",
+  "id": "art_071"
+ },
+ {
+  "name": "Azure Pulse",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-6 qi strike art.",
+  "id": "art_072"
+ },
+ {
+  "name": "Ancient Palm",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-6 qi strike art.",
+  "id": "art_073"
+ },
+ {
+  "name": "Roaring Finger",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-7 qi strike art.",
+  "id": "art_074"
+ },
+ {
+  "name": "Jade Finger",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 7,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-7 qi strike art.",
+  "id": "art_075"
+ },
+ {
+  "name": "Hidden Finger",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-8 qi strike art.",
+  "id": "art_076"
+ },
+ {
+  "name": "Hollow Wave",
+  "ttype": "strike",
+  "element": null,
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-8 qi strike art.",
+  "id": "art_077"
+ },
+ {
+  "name": "Nameless Sun Fist",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 1,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-1 fire strike art.",
+  "id": "art_078"
+ },
+ {
+  "name": "Hollow Flame Palm",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-1 fire strike art.",
+  "id": "art_079"
+ },
+ {
+  "name": "Burning Flame Palm",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-2 fire strike art.",
+  "id": "art_080"
+ },
+ {
+  "name": "Wandering Pyre Palm",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-2 fire strike art.",
+  "id": "art_081"
+ },
+ {
+  "name": "Frozen Sun Fist",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-3 fire strike art.",
+  "id": "art_082"
+ },
+ {
+  "name": "Broken Sun Fist",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-3 fire strike art.",
+  "id": "art_083"
+ },
+ {
+  "name": "Burning Ember Burst",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-4 fire strike art.",
+  "id": "art_084"
+ },
+ {
+  "name": "Azure Cinder Fist",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-4 fire strike art.",
+  "id": "art_085"
+ },
+ {
+  "name": "Ninefold Sun Fist",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-5 fire strike art.",
+  "id": "art_086"
+ },
+ {
+  "name": "Broken Cinder Fist",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-5 fire strike art.",
+  "id": "art_087"
+ },
+ {
+  "name": "Nameless Ember Burst",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-6 fire strike art.",
+  "id": "art_088"
+ },
+ {
+  "name": "Rising Ember Burst",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-6 fire strike art.",
+  "id": "art_089"
+ },
+ {
+  "name": "Crimson Ember Burst",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-7 fire strike art.",
+  "id": "art_090"
+ },
+ {
+  "name": "Frozen Ember Burst",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-7 fire strike art.",
+  "id": "art_091"
+ },
+ {
+  "name": "Hollow Pyre Palm",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-8 fire strike art.",
+  "id": "art_092"
+ },
+ {
+  "name": "Jade Flame Palm",
+  "ttype": "strike",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-8 fire strike art.",
+  "id": "art_093"
+ },
+ {
+  "name": "Twilight Rain Fist",
+  "ttype": "strike",
+  "element": "Water",
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-1 water strike art.",
+  "id": "art_094"
+ },
+ {
+  "name": "Sovereign Current Strike",
+  "ttype": "strike",
+  "element": "Water",
+  "weapon": null,
+  "tier": 1,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-1 water strike art.",
+  "id": "art_095"
+ },
+ {
+  "name": "Azure Rain Fist",
+  "ttype": "strike",
+  "element": "Water",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-2 water strike art.",
+  "id": "art_096"
+ },
+ {
+  "name": "Crimson Spring Wave",
+  "ttype": "strike",
+  "element": "Water",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-2 water strike art.",
+  "id": "art_097"
+ },
+ {
+  "name": "Heavenly Rain Fist",
+  "ttype": "strike",
+  "element": "Water",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-3 water strike art.",
+  "id": "art_098"
+ },
+ {
+  "name": "Roaring Current Strike",
+  "ttype": "strike",
+  "element": "Water",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-3 water strike art.",
+  "id": "art_099"
+ },
+ {
+  "name": "Nameless Tide Strike",
+  "ttype": "strike",
+  "element": "Water",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-4 water strike art.",
+  "id": "art_100"
+ },
+ {
+  "name": "Roaring River Palm",
+  "ttype": "strike",
+  "element": "Water",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-4 water strike art.",
+  "id": "art_101"
+ },
+ {
+  "name": "Azure River Palm",
+  "ttype": "strike",
+  "element": "Water",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-5 water strike art.",
+  "id": "art_102"
+ },
+ {
+  "name": "Azure Tide Strike",
+  "ttype": "strike",
+  "element": "Water",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-5 water strike art.",
+  "id": "art_103"
+ },
+ {
+  "name": "Coiled Mist Palm",
+  "ttype": "strike",
+  "element": "Water",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-6 water strike art.",
+  "id": "art_104"
+ },
+ {
+  "name": "Coiled Tide Strike",
+  "ttype": "strike",
+  "element": "Water",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-6 water strike art.",
+  "id": "art_105"
+ },
+ {
+  "name": "Sleeping Current Strike",
+  "ttype": "strike",
+  "element": "Water",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-7 water strike art.",
+  "id": "art_106"
+ },
+ {
+  "name": "Thousand-Hand Mist Palm",
+  "ttype": "strike",
+  "element": "Water",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-7 water strike art.",
+  "id": "art_107"
+ },
+ {
+  "name": "Falling Spring Wave",
+  "ttype": "strike",
+  "element": "Water",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-8 water strike art.",
+  "id": "art_108"
+ },
+ {
+  "name": "Ninefold River Palm",
+  "ttype": "strike",
+  "element": "Water",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-8 water strike art.",
+  "id": "art_109"
+ },
+ {
+  "name": "Broken Root Palm",
+  "ttype": "strike",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-1 wood strike art.",
+  "id": "art_110"
+ },
+ {
+  "name": "Thousand-Hand Bough Fist",
+  "ttype": "strike",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-1 wood strike art.",
+  "id": "art_111"
+ },
+ {
+  "name": "Frozen Thorn Strike",
+  "ttype": "strike",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-2 wood strike art.",
+  "id": "art_112"
+ },
+ {
+  "name": "Silent Root Palm",
+  "ttype": "strike",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-2 wood strike art.",
+  "id": "art_113"
+ },
+ {
+  "name": "Sovereign Thorn Strike",
+  "ttype": "strike",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-3 wood strike art.",
+  "id": "art_114"
+ },
+ {
+  "name": "Sovereign Willow Strike",
+  "ttype": "strike",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-3 wood strike art.",
+  "id": "art_115"
+ },
+ {
+  "name": "Thousand-Hand Vine Fist",
+  "ttype": "strike",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-4 wood strike art.",
+  "id": "art_116"
+ },
+ {
+  "name": "Falling Bough Fist",
+  "ttype": "strike",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-4 wood strike art.",
+  "id": "art_117"
+ },
+ {
+  "name": "Sovereign Root Palm",
+  "ttype": "strike",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-5 wood strike art.",
+  "id": "art_118"
+ },
+ {
+  "name": "Iron Bamboo Palm",
+  "ttype": "strike",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-5 wood strike art.",
+  "id": "art_119"
+ },
+ {
+  "name": "Twilight Thorn Strike",
+  "ttype": "strike",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-6 wood strike art.",
+  "id": "art_120"
+ },
+ {
+  "name": "Azure Root Palm",
+  "ttype": "strike",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-6 wood strike art.",
+  "id": "art_121"
+ },
+ {
+  "name": "Wandering Thorn Strike",
+  "ttype": "strike",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-7 wood strike art.",
+  "id": "art_122"
+ },
+ {
+  "name": "Sleeping Bamboo Palm",
+  "ttype": "strike",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-7 wood strike art.",
+  "id": "art_123"
+ },
+ {
+  "name": "Golden Vine Fist",
+  "ttype": "strike",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-8 wood strike art.",
+  "id": "art_124"
+ },
+ {
+  "name": "Wandering Root Palm",
+  "ttype": "strike",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-8 wood strike art.",
+  "id": "art_125"
+ },
+ {
+  "name": "Ninefold Ridge Strike",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 1,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-1 earth strike art.",
+  "id": "art_126"
+ },
+ {
+  "name": "Sleeping Clay Palm",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-1 earth strike art.",
+  "id": "art_127"
+ },
+ {
+  "name": "Sleeping Ridge Strike",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-2 earth strike art.",
+  "id": "art_128"
+ },
+ {
+  "name": "Sovereign Stone Fist",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-2 earth strike art.",
+  "id": "art_129"
+ },
+ {
+  "name": "Wandering Ridge Strike",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-3 earth strike art.",
+  "id": "art_130"
+ },
+ {
+  "name": "Azure Boulder Fist",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-3 earth strike art.",
+  "id": "art_131"
+ },
+ {
+  "name": "Ninefold Boulder Fist",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-4 earth strike art.",
+  "id": "art_132"
+ },
+ {
+  "name": "Frozen Mountain Palm",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-4 earth strike art.",
+  "id": "art_133"
+ },
+ {
+  "name": "Heavenly Mountain Palm",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-5 earth strike art.",
+  "id": "art_134"
+ },
+ {
+  "name": "Golden Stone Fist",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-5 earth strike art.",
+  "id": "art_135"
+ },
+ {
+  "name": "Golden Quake Strike",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-6 earth strike art.",
+  "id": "art_136"
+ },
+ {
+  "name": "Sovereign Mountain Palm",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-6 earth strike art.",
+  "id": "art_137"
+ },
+ {
+  "name": "Hidden Stone Fist",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-7 earth strike art.",
+  "id": "art_138"
+ },
+ {
+  "name": "Rising Boulder Fist",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-7 earth strike art.",
+  "id": "art_139"
+ },
+ {
+  "name": "Broken Mountain Palm",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-8 earth strike art.",
+  "id": "art_140"
+ },
+ {
+  "name": "Roaring Stone Fist",
+  "ttype": "strike",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-8 earth strike art.",
+  "id": "art_141"
+ },
+ {
+  "name": "Hollow Icicle Strike",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-1 ice strike art.",
+  "id": "art_142"
+ },
+ {
+  "name": "Hidden Glacier Palm",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-1 ice strike art.",
+  "id": "art_143"
+ },
+ {
+  "name": "Jade Frost Palm",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-2 ice strike art.",
+  "id": "art_144"
+ },
+ {
+  "name": "Ancient Rime Needle",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-2 ice strike art.",
+  "id": "art_145"
+ },
+ {
+  "name": "Iron Winter Fist",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-3 ice strike art.",
+  "id": "art_146"
+ },
+ {
+  "name": "Crimson Glacier Palm",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-3 ice strike art.",
+  "id": "art_147"
+ },
+ {
+  "name": "Frozen Frost Palm",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-4 ice strike art.",
+  "id": "art_148"
+ },
+ {
+  "name": "Wandering Glacier Palm",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-4 ice strike art.",
+  "id": "art_149"
+ },
+ {
+  "name": "Iron Glacier Palm",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-5 ice strike art.",
+  "id": "art_150"
+ },
+ {
+  "name": "Nameless Snow Strike",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-5 ice strike art.",
+  "id": "art_151"
+ },
+ {
+  "name": "Twilight Rime Needle",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-6 ice strike art.",
+  "id": "art_152"
+ },
+ {
+  "name": "Broken Icicle Strike",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-6 ice strike art.",
+  "id": "art_153"
+ },
+ {
+  "name": "Broken Rime Needle",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-7 ice strike art.",
+  "id": "art_154"
+ },
+ {
+  "name": "Falling Snow Strike",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-7 ice strike art.",
+  "id": "art_155"
+ },
+ {
+  "name": "Hidden Snow Strike",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-8 ice strike art.",
+  "id": "art_156"
+ },
+ {
+  "name": "Sovereign Glacier Palm",
+  "ttype": "strike",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-8 ice strike art.",
+  "id": "art_157"
+ },
+ {
+  "name": "Frozen Bolt Strike",
+  "ttype": "strike",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-1 lightning strike art.",
+  "id": "art_158"
+ },
+ {
+  "name": "Wandering Flash Fist",
+  "ttype": "strike",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 1,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-1 lightning strike art.",
+  "id": "art_159"
+ },
+ {
+  "name": "Roaring Storm Fist",
+  "ttype": "strike",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-2 lightning strike art.",
+  "id": "art_160"
+ },
+ {
+  "name": "Roaring Thunder Palm",
+  "ttype": "strike",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-2 lightning strike art.",
+  "id": "art_161"
+ },
+ {
+  "name": "Twilight Thunder Palm",
+  "ttype": "strike",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-3 lightning strike art.",
+  "id": "art_162"
+ },
+ {
+  "name": "Ninefold Tempest Strike",
+  "ttype": "strike",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-3 lightning strike art.",
+  "id": "art_163"
+ },
+ {
+  "name": "Golden Tempest Strike",
+  "ttype": "strike",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-4 lightning strike art.",
+  "id": "art_164"
+ },
+ {
+  "name": "Sleeping Spark Palm",
+  "ttype": "strike",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-4 lightning strike art.",
+  "id": "art_165"
+ },
+ {
+  "name": "Golden Storm Fist",
+  "ttype": "strike",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-5 lightning strike art.",
+  "id": "art_166"
+ },
+ {
+  "name": "Twilight Spark Palm",
+  "ttype": "strike",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-5 lightning strike art.",
+  "id": "art_167"
+ },
+ {
+  "name": "Heavenly Storm Fist",
+  "ttype": "strike",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-6 lightning strike art.",
+  "id": "art_168"
+ },
+ {
+  "name": "Broken Tempest Strike",
+  "ttype": "strike",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-6 lightning strike art.",
+  "id": "art_169"
+ },
+ {
+  "name": "Falling Flash Fist",
+  "ttype": "strike",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-7 lightning strike art.",
+  "id": "art_170"
+ },
+ {
+  "name": "Twilight Storm Fist",
+  "ttype": "strike",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-7 lightning strike art.",
+  "id": "art_171"
+ },
+ {
+  "name": "Sovereign Flash Fist",
+  "ttype": "strike",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-8 lightning strike art.",
+  "id": "art_172"
+ },
+ {
+  "name": "Iron Storm Fist",
+  "ttype": "strike",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-8 lightning strike art.",
+  "id": "art_173"
+ },
+ {
+  "name": "Burning Silence Palm",
+  "ttype": "strike",
+  "element": "Void",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-2 void strike art.",
+  "id": "art_174"
+ },
+ {
+  "name": "Falling Nothing Fist",
+  "ttype": "strike",
+  "element": "Void",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-2 void strike art.",
+  "id": "art_175"
+ },
+ {
+  "name": "Azure Abyss Strike",
+  "ttype": "strike",
+  "element": "Void",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-3 void strike art.",
+  "id": "art_176"
+ },
+ {
+  "name": "Coiled Silence Palm",
+  "ttype": "strike",
+  "element": "Void",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-3 void strike art.",
+  "id": "art_177"
+ },
+ {
+  "name": "Sovereign Null Fist",
+  "ttype": "strike",
+  "element": "Void",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-4 void strike art.",
+  "id": "art_178"
+ },
+ {
+  "name": "Nameless Nothing Fist",
+  "ttype": "strike",
+  "element": "Void",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-4 void strike art.",
+  "id": "art_179"
+ },
+ {
+  "name": "Silent Silence Palm",
+  "ttype": "strike",
+  "element": "Void",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-5 void strike art.",
+  "id": "art_180"
+ },
+ {
+  "name": "Crimson Silence Palm",
+  "ttype": "strike",
+  "element": "Void",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-5 void strike art.",
+  "id": "art_181"
+ },
+ {
+  "name": "Iron Hollow Palm",
+  "ttype": "strike",
+  "element": "Void",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-6 void strike art.",
+  "id": "art_182"
+ },
+ {
+  "name": "Burning Hollow Palm",
+  "ttype": "strike",
+  "element": "Void",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-6 void strike art.",
+  "id": "art_183"
+ },
+ {
+  "name": "Twilight Emptiness Strike",
+  "ttype": "strike",
+  "element": "Void",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "Passed down in one family for four generations. A tier-7 void strike art.",
+  "id": "art_184"
+ },
+ {
+  "name": "Heavenly Abyss Strike",
+  "ttype": "strike",
+  "element": "Void",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-7 void strike art.",
+  "id": "art_185"
+ },
+ {
+  "name": "Hidden Nothing Fist",
+  "ttype": "strike",
+  "element": "Void",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-8 void strike art.",
+  "id": "art_186"
+ },
+ {
+  "name": "Burning Abyss Strike",
+  "ttype": "strike",
+  "element": "Void",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-8 void strike art.",
+  "id": "art_187"
+ },
+ {
+  "name": "Nameless Pulse Rending",
+  "ttype": "strike",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "blood_compression"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-2 blood strike art.",
+  "id": "art_188"
+ },
+ {
+  "name": "Azure Blood Palm",
+  "ttype": "strike",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "blood_compression"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-2 blood strike art.",
+  "id": "art_189"
+ },
+ {
+  "name": "Broken Vein Strike",
+  "ttype": "strike",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "blood_compression"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-3 blood strike art.",
+  "id": "art_190"
+ },
+ {
+  "name": "Azure Pulse Rending",
+  "ttype": "strike",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "blood_compression"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-3 blood strike art.",
+  "id": "art_191"
+ },
+ {
+  "name": "Crimson Blood Palm",
+  "ttype": "strike",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "blood_compression"
+  },
+  "desc": "A rough art with a very good second half. A tier-4 blood strike art.",
+  "id": "art_192"
+ },
+ {
+  "name": "Ninefold Vein Strike",
+  "ttype": "strike",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "blood_compression"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-4 blood strike art.",
+  "id": "art_193"
+ },
+ {
+  "name": "Iron Pulse Rending",
+  "ttype": "strike",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "legendary",
+  "forbidden": true,
+  "align": "demonic",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "blood_compression"
+  },
+  "desc": "A rough art with a very good second half. A tier-5 blood strike art.",
+  "id": "art_194"
+ },
+ {
+  "name": "Hollow Crimson Fist",
+  "ttype": "strike",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "blood_compression"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-5 blood strike art.",
+  "id": "art_195"
+ },
+ {
+  "name": "Coiled Blood Palm",
+  "ttype": "strike",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "blood_compression"
+  },
+  "desc": "A rough art with a very good second half. A tier-6 blood strike art.",
+  "id": "art_196"
+ },
+ {
+  "name": "Azure Vein Strike",
+  "ttype": "strike",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "blood_compression"
+  },
+  "desc": "A rough art with a very good second half. A tier-6 blood strike art.",
+  "id": "art_197"
+ },
+ {
+  "name": "Burning Gore Strike",
+  "ttype": "strike",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "blood_compression"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-7 blood strike art.",
+  "id": "art_198"
+ },
+ {
+  "name": "Rising Gore Strike",
+  "ttype": "strike",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "blood_compression"
+  },
+  "desc": "Passed down in one family for four generations. A tier-7 blood strike art.",
+  "id": "art_199"
+ },
+ {
+  "name": "Broken Crimson Fist",
+  "ttype": "strike",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "blood_compression"
+  },
+  "desc": "A rough art with a very good second half. A tier-8 blood strike art.",
+  "id": "art_200"
+ },
+ {
+  "name": "Burning Vein Strike",
+  "ttype": "strike",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": true,
+  "align": "demonic",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "blood_compression"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-8 blood strike art.",
+  "id": "art_201"
+ },
+ {
+  "name": "Wandering Venom Mist",
+  "ttype": "strike",
+  "element": "Venom",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "venom_tempering"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-2 venom strike art.",
+  "id": "art_202"
+ },
+ {
+  "name": "Falling Spider Fist",
+  "ttype": "strike",
+  "element": "Venom",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "venom_tempering"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-2 venom strike art.",
+  "id": "art_203"
+ },
+ {
+  "name": "Sleeping Toxin Needle",
+  "ttype": "strike",
+  "element": "Venom",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "venom_tempering"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-3 venom strike art.",
+  "id": "art_204"
+ },
+ {
+  "name": "Iron Viper Palm",
+  "ttype": "strike",
+  "element": "Venom",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "venom_tempering"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-3 venom strike art.",
+  "id": "art_205"
+ },
+ {
+  "name": "Azure Venom Mist",
+  "ttype": "strike",
+  "element": "Venom",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "venom_tempering"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-4 venom strike art.",
+  "id": "art_206"
+ },
+ {
+  "name": "Nameless Toxin Needle",
+  "ttype": "strike",
+  "element": "Venom",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "venom_tempering"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-4 venom strike art.",
+  "id": "art_207"
+ },
+ {
+  "name": "Jade Scorpion Strike",
+  "ttype": "strike",
+  "element": "Venom",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "venom_tempering"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-5 venom strike art.",
+  "id": "art_208"
+ },
+ {
+  "name": "Roaring Spider Fist",
+  "ttype": "strike",
+  "element": "Venom",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "venom_tempering"
+  },
+  "desc": "Passed down in one family for four generations. A tier-5 venom strike art.",
+  "id": "art_209"
+ },
+ {
+  "name": "Ninefold Scorpion Strike",
+  "ttype": "strike",
+  "element": "Venom",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "venom_tempering"
+  },
+  "desc": "A rough art with a very good second half. A tier-6 venom strike art.",
+  "id": "art_210"
+ },
+ {
+  "name": "Sleeping Gall Palm",
+  "ttype": "strike",
+  "element": "Venom",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "venom_tempering"
+  },
+  "desc": "A rough art with a very good second half. A tier-6 venom strike art.",
+  "id": "art_211"
+ },
+ {
+  "name": "Ancient Spider Fist",
+  "ttype": "strike",
+  "element": "Venom",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "venom_tempering"
+  },
+  "desc": "Passed down in one family for four generations. A tier-7 venom strike art.",
+  "id": "art_212"
+ },
+ {
+  "name": "Frozen Spider Fist",
+  "ttype": "strike",
+  "element": "Venom",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "venom_tempering"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-7 venom strike art.",
+  "id": "art_213"
+ },
+ {
+  "name": "Jade Toxin Needle",
+  "ttype": "strike",
+  "element": "Venom",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "venom_tempering"
+  },
+  "desc": "A rough art with a very good second half. A tier-8 venom strike art.",
+  "id": "art_214"
+ },
+ {
+  "name": "Iron Spider Fist",
+  "ttype": "strike",
+  "element": "Venom",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "master"
+  ],
+  "acquire": {
+   "how": "ritual",
+   "recipe": "venom_tempering"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-8 venom strike art.",
+  "id": "art_215"
+ },
+ {
+  "name": "Sovereign Steel Palm",
+  "ttype": "strike",
+  "element": "Metal",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-2 metal strike art.",
+  "id": "art_216"
+ },
+ {
+  "name": "Crimson Bronze Fist",
+  "ttype": "strike",
+  "element": "Metal",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-2 metal strike art.",
+  "id": "art_217"
+ },
+ {
+  "name": "Hollow Bronze Fist",
+  "ttype": "strike",
+  "element": "Metal",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-3 metal strike art.",
+  "id": "art_218"
+ },
+ {
+  "name": "Jade Needle Rain",
+  "ttype": "strike",
+  "element": "Metal",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-3 metal strike art.",
+  "id": "art_219"
+ },
+ {
+  "name": "Frozen Needle Rain",
+  "ttype": "strike",
+  "element": "Metal",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-4 metal strike art.",
+  "id": "art_220"
+ },
+ {
+  "name": "Frozen Bronze Fist",
+  "ttype": "strike",
+  "element": "Metal",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-4 metal strike art.",
+  "id": "art_221"
+ },
+ {
+  "name": "Nameless Steel Palm",
+  "ttype": "strike",
+  "element": "Metal",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-5 metal strike art.",
+  "id": "art_222"
+ },
+ {
+  "name": "Heavenly Iron Edge",
+  "ttype": "strike",
+  "element": "Metal",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-5 metal strike art.",
+  "id": "art_223"
+ },
+ {
+  "name": "Ninefold Steel Palm",
+  "ttype": "strike",
+  "element": "Metal",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-6 metal strike art.",
+  "id": "art_224"
+ },
+ {
+  "name": "Ancient Needle Rain",
+  "ttype": "strike",
+  "element": "Metal",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-6 metal strike art.",
+  "id": "art_225"
+ },
+ {
+  "name": "Coiled Bronze Fist",
+  "ttype": "strike",
+  "element": "Metal",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-7 metal strike art.",
+  "id": "art_226"
+ },
+ {
+  "name": "Heavenly Gold Strike",
+  "ttype": "strike",
+  "element": "Metal",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-7 metal strike art.",
+  "id": "art_227"
+ },
+ {
+  "name": "Iron Needle Rain",
+  "ttype": "strike",
+  "element": "Metal",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-8 metal strike art.",
+  "id": "art_228"
+ },
+ {
+  "name": "Ninefold Needle Rain",
+  "ttype": "strike",
+  "element": "Metal",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-8 metal strike art.",
+  "id": "art_229"
+ },
+ {
+  "name": "Roaring Bone Palm",
+  "ttype": "strike",
+  "element": "Bone",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-2 bone strike art.",
+  "id": "art_230"
+ },
+ {
+  "name": "Coiled Grave Fist",
+  "ttype": "strike",
+  "element": "Bone",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-2 bone strike art.",
+  "id": "art_231"
+ },
+ {
+  "name": "Sovereign Skull Strike",
+  "ttype": "strike",
+  "element": "Bone",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-3 bone strike art.",
+  "id": "art_232"
+ },
+ {
+  "name": "Nameless Marrow Strike",
+  "ttype": "strike",
+  "element": "Bone",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-3 bone strike art.",
+  "id": "art_233"
+ },
+ {
+  "name": "Golden Skull Strike",
+  "ttype": "strike",
+  "element": "Bone",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-4 bone strike art.",
+  "id": "art_234"
+ },
+ {
+  "name": "Frozen Rib Fist",
+  "ttype": "strike",
+  "element": "Bone",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-4 bone strike art.",
+  "id": "art_235"
+ },
+ {
+  "name": "Sleeping Skull Strike",
+  "ttype": "strike",
+  "element": "Bone",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-5 bone strike art.",
+  "id": "art_236"
+ },
+ {
+  "name": "Jade Marrow Strike",
+  "ttype": "strike",
+  "element": "Bone",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-5 bone strike art.",
+  "id": "art_237"
+ },
+ {
+  "name": "Sleeping Splinter Palm",
+  "ttype": "strike",
+  "element": "Bone",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-6 bone strike art.",
+  "id": "art_238"
+ },
+ {
+  "name": "Heavenly Marrow Strike",
+  "ttype": "strike",
+  "element": "Bone",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-6 bone strike art.",
+  "id": "art_239"
+ },
+ {
+  "name": "Golden Bone Palm",
+  "ttype": "strike",
+  "element": "Bone",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-7 bone strike art.",
+  "id": "art_240"
+ },
+ {
+  "name": "Silent Bone Palm",
+  "ttype": "strike",
+  "element": "Bone",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-7 bone strike art.",
+  "id": "art_241"
+ },
+ {
+  "name": "Ancient Marrow Strike",
+  "ttype": "strike",
+  "element": "Bone",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-8 bone strike art.",
+  "id": "art_242"
+ },
+ {
+  "name": "Silent Marrow Strike",
+  "ttype": "strike",
+  "element": "Bone",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-8 bone strike art.",
+  "id": "art_243"
+ },
+ {
+  "name": "Jade Eclipse Strike",
+  "ttype": "strike",
+  "element": "Dark",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-2 dark strike art.",
+  "id": "art_244"
+ },
+ {
+  "name": "Frozen Gloom Fist",
+  "ttype": "strike",
+  "element": "Dark",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-2 dark strike art.",
+  "id": "art_245"
+ },
+ {
+  "name": "Ninefold Eclipse Strike",
+  "ttype": "strike",
+  "element": "Dark",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-3 dark strike art.",
+  "id": "art_246"
+ },
+ {
+  "name": "Jade Night Fist",
+  "ttype": "strike",
+  "element": "Dark",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-3 dark strike art.",
+  "id": "art_247"
+ },
+ {
+  "name": "Sovereign Umbral Palm",
+  "ttype": "strike",
+  "element": "Dark",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-4 dark strike art.",
+  "id": "art_248"
+ },
+ {
+  "name": "Rising Shadow Palm",
+  "ttype": "strike",
+  "element": "Dark",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "uncommon",
+  "forbidden": true,
+  "align": "demonic",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-4 dark strike art.",
+  "id": "art_249"
+ },
+ {
+  "name": "Rising Dusk Strike",
+  "ttype": "strike",
+  "element": "Dark",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-5 dark strike art.",
+  "id": "art_250"
+ },
+ {
+  "name": "Ancient Gloom Fist",
+  "ttype": "strike",
+  "element": "Dark",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-5 dark strike art.",
+  "id": "art_251"
+ },
+ {
+  "name": "Sleeping Dusk Strike",
+  "ttype": "strike",
+  "element": "Dark",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-6 dark strike art.",
+  "id": "art_252"
+ },
+ {
+  "name": "Nameless Night Fist",
+  "ttype": "strike",
+  "element": "Dark",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-6 dark strike art.",
+  "id": "art_253"
+ },
+ {
+  "name": "Iron Night Fist",
+  "ttype": "strike",
+  "element": "Dark",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-7 dark strike art.",
+  "id": "art_254"
+ },
+ {
+  "name": "Wandering Night Fist",
+  "ttype": "strike",
+  "element": "Dark",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-7 dark strike art.",
+  "id": "art_255"
+ },
+ {
+  "name": "Thousand-Hand Dusk Strike",
+  "ttype": "strike",
+  "element": "Dark",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "inheritance"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-8 dark strike art.",
+  "id": "art_256"
+ },
+ {
+  "name": "Sleeping Shadow Palm",
+  "ttype": "strike",
+  "element": "Dark",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-8 dark strike art.",
+  "id": "art_257"
+ },
+ {
+  "name": "Hollow Fist Barrage",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Fists",
+  "tier": 1,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-1 qi fists art.",
+  "id": "art_258"
+ },
+ {
+  "name": "Sleeping Iron Knuckle",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Fists",
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-2 qi fists art.",
+  "id": "art_259"
+ },
+ {
+  "name": "Heavenly Iron Knuckle",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Fists",
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-3 qi fists art.",
+  "id": "art_260"
+ },
+ {
+  "name": "Iron Iron Knuckle",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Fists",
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-4 qi fists art.",
+  "id": "art_261"
+ },
+ {
+  "name": "Sleeping Tiger Fist",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Fists",
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-5 qi fists art.",
+  "id": "art_262"
+ },
+ {
+  "name": "Hollow Fist Intent",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Fists",
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-6 qi fists art.",
+  "id": "art_263"
+ },
+ {
+  "name": "Roaring Fist Barrage",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Fists",
+  "tier": 7,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-7 qi fists art.",
+  "id": "art_264"
+ },
+ {
+  "name": "Crimson Tiger Fist",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Fists",
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-8 qi fists art.",
+  "id": "art_265"
+ },
+ {
+  "name": "Crimson Sword Rain",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Sword",
+  "tier": 1,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-1 qi sword art.",
+  "id": "art_266"
+ },
+ {
+  "name": "Rising Blade Dance",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Sword",
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-2 qi sword art.",
+  "id": "art_267"
+ },
+ {
+  "name": "Azure Sword Rain",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Sword",
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-3 qi sword art.",
+  "id": "art_268"
+ },
+ {
+  "name": "Nameless Sword Rain",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Sword",
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-4 qi sword art.",
+  "id": "art_269"
+ },
+ {
+  "name": "Hidden Blade Dance",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Sword",
+  "tier": 5,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-5 qi sword art.",
+  "id": "art_270"
+ },
+ {
+  "name": "Jade Sword Intent",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Sword",
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-6 qi sword art.",
+  "id": "art_271"
+ },
+ {
+  "name": "Thousand-Hand Sword Cut",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Sword",
+  "tier": 7,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-7 qi sword art.",
+  "id": "art_272"
+ },
+ {
+  "name": "Burning Sword Rain",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Sword",
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-8 qi sword art.",
+  "id": "art_273"
+ },
+ {
+  "name": "Burning Broad Cut",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Blade",
+  "tier": 1,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-1 qi blade art.",
+  "id": "art_274"
+ },
+ {
+  "name": "Broken Broad Cut",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Blade",
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-2 qi blade art.",
+  "id": "art_275"
+ },
+ {
+  "name": "Wandering Broad Cut",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Blade",
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-3 qi blade art.",
+  "id": "art_276"
+ },
+ {
+  "name": "Coiled Saber Storm",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Blade",
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-4 qi blade art.",
+  "id": "art_277"
+ },
+ {
+  "name": "Crimson Saber Storm",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Blade",
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-5 qi blade art.",
+  "id": "art_278"
+ },
+ {
+  "name": "Azure Blade Chop",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Blade",
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-6 qi blade art.",
+  "id": "art_279"
+ },
+ {
+  "name": "Jade Blade Chop",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Blade",
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-7 qi blade art.",
+  "id": "art_280"
+ },
+ {
+  "name": "Sleeping Broad Cut",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Blade",
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-8 qi blade art.",
+  "id": "art_281"
+ },
+ {
+  "name": "Jade Shadow Stab",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Dagger",
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-1 qi dagger art.",
+  "id": "art_282"
+ },
+ {
+  "name": "Ancient Dagger Dance",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Dagger",
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-2 qi dagger art.",
+  "id": "art_283"
+ },
+ {
+  "name": "Heavenly Fang Thrust",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Dagger",
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-3 qi dagger art.",
+  "id": "art_284"
+ },
+ {
+  "name": "Sleeping Fang Thrust",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Dagger",
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-4 qi dagger art.",
+  "id": "art_285"
+ },
+ {
+  "name": "Golden Dagger Dance",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Dagger",
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-5 qi dagger art.",
+  "id": "art_286"
+ },
+ {
+  "name": "Golden Fang Thrust",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Dagger",
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-6 qi dagger art.",
+  "id": "art_287"
+ },
+ {
+  "name": "Rising Dagger Dance",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Dagger",
+  "tier": 7,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-7 qi dagger art.",
+  "id": "art_288"
+ },
+ {
+  "name": "Hollow Fang Thrust",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Dagger",
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-8 qi dagger art.",
+  "id": "art_289"
+ },
+ {
+  "name": "Rising Hammer Fall",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Mace",
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-1 qi mace art.",
+  "id": "art_290"
+ },
+ {
+  "name": "Wandering Iron Knock",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Mace",
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-2 qi mace art.",
+  "id": "art_291"
+ },
+ {
+  "name": "Hollow Hammer Fall",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Mace",
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-3 qi mace art.",
+  "id": "art_292"
+ },
+ {
+  "name": "Burning Hammer Fall",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Mace",
+  "tier": 4,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-4 qi mace art.",
+  "id": "art_293"
+ },
+ {
+  "name": "Silent Iron Knock",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Mace",
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-5 qi mace art.",
+  "id": "art_294"
+ },
+ {
+  "name": "Sovereign Hammer Fall",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Mace",
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-6 qi mace art.",
+  "id": "art_295"
+ },
+ {
+  "name": "Nameless Hammer Fall",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Mace",
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-7 qi mace art.",
+  "id": "art_296"
+ },
+ {
+  "name": "Golden Hammer Fall",
+  "ttype": "weapon",
+  "element": null,
+  "weapon": "Mace",
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-8 qi mace art.",
+  "id": "art_297"
+ },
+ {
+  "name": "Sovereign Healing Method",
+  "ttype": "support",
+  "element": null,
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-1 qi support art.",
+  "id": "art_298"
+ },
+ {
+  "name": "Roaring Healing Method",
+  "ttype": "support",
+  "element": null,
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-2 qi support art.",
+  "id": "art_299"
+ },
+ {
+  "name": "Hidden Mending Breath",
+  "ttype": "support",
+  "element": null,
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-3 qi support art.",
+  "id": "art_300"
+ },
+ {
+  "name": "Ninefold Mending Breath",
+  "ttype": "support",
+  "element": null,
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-4 qi support art.",
+  "id": "art_301"
+ },
+ {
+  "name": "Silent Healing Method",
+  "ttype": "support",
+  "element": null,
+  "weapon": null,
+  "tier": 5,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-5 qi support art.",
+  "id": "art_302"
+ },
+ {
+  "name": "Broken Mending Breath",
+  "ttype": "support",
+  "element": null,
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-6 qi support art.",
+  "id": "art_303"
+ },
+ {
+  "name": "Roaring Mending Breath",
+  "ttype": "support",
+  "element": null,
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-7 qi support art.",
+  "id": "art_304"
+ },
+ {
+  "name": "Crimson Healing Method",
+  "ttype": "support",
+  "element": null,
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-8 qi support art.",
+  "id": "art_305"
+ },
+ {
+  "name": "Sleeping Lake Mending",
+  "ttype": "support",
+  "element": "Water",
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-1 water support art.",
+  "id": "art_306"
+ },
+ {
+  "name": "Jade Lake Mending",
+  "ttype": "support",
+  "element": "Water",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-2 water support art.",
+  "id": "art_307"
+ },
+ {
+  "name": "Sovereign Spring Restoration",
+  "ttype": "support",
+  "element": "Water",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-3 water support art.",
+  "id": "art_308"
+ },
+ {
+  "name": "Ancient Lake Mending",
+  "ttype": "support",
+  "element": "Water",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-4 water support art.",
+  "id": "art_309"
+ },
+ {
+  "name": "Wandering Spring Restoration",
+  "ttype": "support",
+  "element": "Water",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-5 water support art.",
+  "id": "art_310"
+ },
+ {
+  "name": "Azure Lake Mending",
+  "ttype": "support",
+  "element": "Water",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-6 water support art.",
+  "id": "art_311"
+ },
+ {
+  "name": "Crimson Dew Recovery",
+  "ttype": "support",
+  "element": "Water",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-7 water support art.",
+  "id": "art_312"
+ },
+ {
+  "name": "Frozen Lake Mending",
+  "ttype": "support",
+  "element": "Water",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-8 water support art.",
+  "id": "art_313"
+ },
+ {
+  "name": "Ancient Bark Mending",
+  "ttype": "support",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-1 wood support art.",
+  "id": "art_314"
+ },
+ {
+  "name": "Twilight Greenheart Ward",
+  "ttype": "support",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-2 wood support art.",
+  "id": "art_315"
+ },
+ {
+  "name": "Sovereign Bark Mending",
+  "ttype": "support",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-3 wood support art.",
+  "id": "art_316"
+ },
+ {
+  "name": "Nameless Bark Mending",
+  "ttype": "support",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-4 wood support art.",
+  "id": "art_317"
+ },
+ {
+  "name": "Roaring Bark Mending",
+  "ttype": "support",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-5 wood support art.",
+  "id": "art_318"
+ },
+ {
+  "name": "Frozen Greenheart Ward",
+  "ttype": "support",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-6 wood support art.",
+  "id": "art_319"
+ },
+ {
+  "name": "Broken Greenheart Ward",
+  "ttype": "support",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-7 wood support art.",
+  "id": "art_320"
+ },
+ {
+  "name": "Azure Regrowth Art",
+  "ttype": "support",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-8 wood support art.",
+  "id": "art_321"
+ },
+ {
+  "name": "Sovereign Emptiness Breath",
+  "ttype": "support",
+  "element": "Void",
+  "weapon": null,
+  "tier": 1,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-1 void support art.",
+  "id": "art_322"
+ },
+ {
+  "name": "Twilight Emptiness Breath",
+  "ttype": "support",
+  "element": "Void",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-2 void support art.",
+  "id": "art_323"
+ },
+ {
+  "name": "Wandering Still Mind Method",
+  "ttype": "support",
+  "element": "Void",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-3 void support art.",
+  "id": "art_324"
+ },
+ {
+  "name": "Jade Emptiness Breath",
+  "ttype": "support",
+  "element": "Void",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-4 void support art.",
+  "id": "art_325"
+ },
+ {
+  "name": "Azure Emptiness Breath",
+  "ttype": "support",
+  "element": "Void",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-5 void support art.",
+  "id": "art_326"
+ },
+ {
+  "name": "Iron Still Mind Method",
+  "ttype": "support",
+  "element": "Void",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-6 void support art.",
+  "id": "art_327"
+ },
+ {
+  "name": "Heavenly Emptiness Breath",
+  "ttype": "support",
+  "element": "Void",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-7 void support art.",
+  "id": "art_328"
+ },
+ {
+  "name": "Ancient Emptiness Breath",
+  "ttype": "support",
+  "element": "Void",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-8 void support art.",
+  "id": "art_329"
+ },
+ {
+  "name": "Golden Ashes Return",
+  "ttype": "support",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-5 fire support art.",
+  "id": "art_330"
+ },
+ {
+  "name": "Burning Ashes Return",
+  "ttype": "support",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-6 fire support art.",
+  "id": "art_331"
+ },
+ {
+  "name": "Roaring Ashes Return",
+  "ttype": "support",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-7 fire support art.",
+  "id": "art_332"
+ },
+ {
+  "name": "Jade Ember Rebirth",
+  "ttype": "support",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-8 fire support art.",
+  "id": "art_333"
+ },
+ {
+  "name": "Iron Reed Glide",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 1,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-1 qi movement art.",
+  "id": "art_334"
+ },
+ {
+  "name": "Sovereign Stone Skin",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-1 qi body art.",
+  "id": "art_335"
+ },
+ {
+  "name": "Roaring Cloud Leap",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-1 qi movement art.",
+  "id": "art_336"
+ },
+ {
+  "name": "Nameless Boar Hide Method",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-1 qi body art.",
+  "id": "art_337"
+ },
+ {
+  "name": "Frozen Shadow Step",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-2 qi movement art.",
+  "id": "art_338"
+ },
+ {
+  "name": "Nameless Mountain Core",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-2 qi body art.",
+  "id": "art_339"
+ },
+ {
+  "name": "Coiled Shadow Step",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-2 qi movement art.",
+  "id": "art_340"
+ },
+ {
+  "name": "Iron Mountain Core",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-2 qi body art.",
+  "id": "art_341"
+ },
+ {
+  "name": "Coiled Whisper Walk",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-3 qi movement art.",
+  "id": "art_342"
+ },
+ {
+  "name": "Silent Jade Bone Art",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-3 qi body art.",
+  "id": "art_343"
+ },
+ {
+  "name": "Ancient Lotus Step",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-3 qi movement art.",
+  "id": "art_344"
+ },
+ {
+  "name": "Falling Tortoise Mantle",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-3 qi body art.",
+  "id": "art_345"
+ },
+ {
+  "name": "Jade Wind Footwork",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-4 qi movement art.",
+  "id": "art_346"
+ },
+ {
+  "name": "Roaring Stone Skin",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Taught in the back halls of a small school. A tier-4 qi body art.",
+  "id": "art_347"
+ },
+ {
+  "name": "Hidden Hawk Flight",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 4,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-4 qi movement art.",
+  "id": "art_348"
+ },
+ {
+  "name": "Ninefold Boar Hide Method",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 4,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A once-famous art that fell out of fashion. A tier-4 qi body art.",
+  "id": "art_349"
+ },
+ {
+  "name": "Wandering Whisper Walk",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-5 qi movement art.",
+  "id": "art_350"
+ },
+ {
+  "name": "Falling Jade Bone Art",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 5,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-5 qi body art.",
+  "id": "art_351"
+ },
+ {
+  "name": "Nameless Reed Glide",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-5 qi movement art.",
+  "id": "art_352"
+ },
+ {
+  "name": "Jade Tortoise Mantle",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-5 qi body art.",
+  "id": "art_353"
+ },
+ {
+  "name": "Broken Shadow Step",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Passed down in one family for four generations. A tier-6 qi movement art.",
+  "id": "art_354"
+ },
+ {
+  "name": "Hollow Tortoise Mantle",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rough art with a very good second half. A tier-6 qi body art.",
+  "id": "art_355"
+ },
+ {
+  "name": "Golden Shadow Step",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-6 qi movement art.",
+  "id": "art_356"
+ },
+ {
+  "name": "Broken Bronze Bell Body",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 6,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-6 qi body art.",
+  "id": "art_357"
+ },
+ {
+  "name": "Nameless Lotus Step",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-7 qi movement art.",
+  "id": "art_358"
+ },
+ {
+  "name": "Burning Boar Hide Method",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Said to have been left by a master who never took a disciple. A tier-7 qi body art.",
+  "id": "art_359"
+ },
+ {
+  "name": "Broken Crane Stride",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 7,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-7 qi movement art.",
+  "id": "art_360"
+ },
+ {
+  "name": "Thousand-Hand Mountain Core",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-7 qi body art.",
+  "id": "art_361"
+ },
+ {
+  "name": "Broken Wind Footwork",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-8 qi movement art.",
+  "id": "art_362"
+ },
+ {
+  "name": "Ancient Jade Bone Art",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-8 qi body art.",
+  "id": "art_363"
+ },
+ {
+  "name": "Wandering Crane Stride",
+  "ttype": "movement",
+  "element": null,
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A veteran's art, worn smooth by use. A tier-8 qi movement art.",
+  "id": "art_364"
+ },
+ {
+  "name": "Twilight Jade Bone Art",
+  "ttype": "body",
+  "element": null,
+  "weapon": null,
+  "tier": 8,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Recorded on a scroll found in a flooded cave. A tier-8 qi body art.",
+  "id": "art_365"
+ }
+]

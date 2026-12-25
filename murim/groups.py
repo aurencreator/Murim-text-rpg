@@ -110,6 +110,7 @@ class GroupMixin:
         rng, p = self.rng, self.p
         n["is_alive"], n["hp"] = False, 0
         p["kills"] += 1
+        self._count_kill(n)
         self._deed("virtue", 0.6)
         loot = int(rng.uniform(0.5, 1.5) * 40 * 2.4 ** n["realm"] * 0.8)
         p["money"] += loot

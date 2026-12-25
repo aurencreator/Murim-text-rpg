@@ -5,7 +5,7 @@ The engine decides what happens and tags each beat; the chatbot dramatises it.
 import math
 
 from .data import *
-from . import gen, rules
+from . import gen, rules, library
 
 LEAD_KINDS = ["bamboo forest", "ruined temple", "hidden cave", "misty valley", "river gorge", "dense forest", "old battlefield"]
 SPEAKERS = ["a peddler", "a wandering pilgrim", "a retired soldier", "a tipsy porter", "a herb-gatherer", "a travelling storyteller", "an old woodcutter"]
@@ -188,7 +188,13 @@ class StoryMixin:
         for _ in range(rng.randint(1, 2)):
             k = rng.choices(["manual", "medicine", "weapon", "armor", "herb"], [30, 25, 15, 10, 20])[0]
             rar = rng.choices(RARITIES, [10, 35, 40, 15])[0]
-            cache.append(gen.gen_item(w, rng, tier, kind=k, rarity=rar))
+            made = library.catalog_item(w, rng, tier, "tomb", known=self._held_arts()) if k == "manual" else None
+            cache.append(made or gen.gen_item(w, rng, tier, kind=k, rarity=rar))
+        er = self._prng("cache_el", site).random()
+        if er < 0.08:
+            cache.append(library.gen_element_item(w, self._prng("cache_el2", site)))
+        elif er < 0.095:
+            cache.append(library.gen_element_item(w, self._prng("cache_el2", site), bridge=True))
         sl["cache"] = cache
         sl["description"] = f"{kind.title()} — something valuable lies here."
         lead = {"id": gen.new_id(w, "lead"), "site": site, "guardian": gid, "source": source, "state": "open", "day": self.day,

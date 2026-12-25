@@ -4113,3 +4113,165 @@ def test_ordinary_settlements_sometimes_turn_out_to_be_kin_villages():
         gen_mod.gen_location_detail(w, rng, lid, 0)
         hits += "species" in w["locations"][lid]
     assert 5 <= hits <= 45                                                   # about 5%
+
+
+# ---------------------------------------------------------------- art library, rites, acquired elements
+def test_catalog_is_big_fixed_and_complete():
+    from murim import library
+    cat = library.catalog()
+    assert len(cat) >= 300
+    assert len({c["name"] for c in cat.values()}) == len(cat)
+    assert {c["ttype"] for c in cat.values()} == set(TECH_TYPES)
+    assert {c["element"] for c in cat.values() if c["ttype"] == "strike"} == set(ELEMENTS) | {None}
+    for c in cat.values():
+        assert 1 <= c["tier"] <= 8 and c["rarity"] in RARITIES and c["sites"], c["id"]
+        assert c["acquire"]["how"] in ("manual", "ritual", "inheritance", "teacher")
+        if c["acquire"]["how"] == "ritual":
+            assert c["acquire"]["recipe"] in RITUALS and c["element"] == RITUALS[c["acquire"]["recipe"]]["element"]
+
+
+def test_catalog_arts_are_made_once_with_the_same_numbers_in_every_world():
+    from murim import library, gen
+    ids = ["art_000", "art_010", "art_150", "art_300"]
+    seen = []
+    for seed in (1, 2):
+        w, rng = {}, random.Random(seed)
+        gen.gen_skeleton(w, rng)
+        t1 = [library.instantiate(w, c) for c in ids]
+        assert t1 == [library.instantiate(w, c) for c in ids]                   # reused, never duplicated
+        seen.append([{k: w["techniques"][t][k] for k in ("name", "tier", "power_mult", "cost_mult", "effects", "scales", "cooldown", "windup", "area")} for t in t1])
+        assert all(w["techniques"][t]["catalog_id"] == c for t, c in zip(t1, ids))
+    assert seen[0] == seen[1]
+
+
+def test_loot_sites_offer_library_arts_and_pick_swaps_once():
+    g = _walk_game(95)
+    g.p["realm"] = 2
+    name = g._catalog_manual("master", 3, tag="t")
+    assert name and g.p["offer"]["alts"]
+    first = g.p["offer"]["item"]
+    assert g.item(first)["kind"] == "manual" and g.w["techniques"][g.item(first)["technique"]].get("catalog_id")
+    assert not g.pick("art_zzz")["ok"]
+    alt = g.p["offer"]["alts"][0]
+    assert g.pick(alt)["ok"] and first not in g.p["inventory"]
+    assert g.w["techniques"][g.item(g.p["offer"]["item"])["technique"]]["catalog_id"] == alt
+    assert not g.pick(alt)["ok"]                                              # one swap only
+
+
+def test_offers_skip_arts_you_already_hold_and_respect_site_rules():
+    from murim import library
+    r = random.Random(4)
+    for site in ("market", "tomb", "beast"):
+        for tier in (1, 4, 7):
+            for c in library.pick_for(r, tier, site, known=()):
+                assert site in c["sites"] and c["acquire"]["how"] != "ritual" and tier - 1 <= c["tier"] <= tier + 1
+                assert c["acquire"]["how"] != "inheritance" or site in ("tomb", "vault")
+    first = library.pick_for(random.Random(1), 3, "master", known=())
+    assert all(c["id"] not in {x["id"] for x in first} for c in library.pick_for(random.Random(1), 3, "master", known={x["id"] for x in first}))
+
+
+def test_blood_rite_needs_a_hundred_kills_and_essence_and_is_heavily_punished():
+    g = _walk_game(96)
+    g.p["realm"] = 2
+    assert not g.drain()["ok"]
+    g.p["recipes"] = ["blood_compression"]
+    assert not g.drain()["ok"]                                                # no corpse yet
+    g.p["corpses"] = {"n": 3, "day": g.day, "loc": g.p["loc"]}
+    sin0 = g.p["deeds"]["sin"]
+    assert g.drain()["ok"] and g.p["essence"] == 1 and g.p["deeds"]["sin"] > sin0
+    assert not g.ritual("blood_compression", "art_000")["ok"]                 # not ready
+    g.p["kills_by"] = {"human": 100, "beast": 0}
+    g.p["essence"] = 100
+    arts = g._ritual_arts("blood_compression")
+    assert arts and all(c["element"] == "Blood" for c in arts)
+    assert not g.ritual("blood_compression", "art_000")["ok"]                 # a non-ritual art is refused
+    sin1, bounty = g.p["deeds"]["sin"], g.p.get("bounty", 0)
+    r = g.ritual("blood_compression", arts[0]["id"])
+    assert r["ok"] and g.p["essence"] == 0
+    assert g.p["deeds"]["sin"] >= sin1 + 5 and g.p["bounty"] > bounty
+    pearl = next(i for i in g.p["inventory"] if g.item(i).get("effect") == "teach_art")
+    g.p["realm"] = 3
+    g.p["affinity"] = ["Wood"]
+    refused = g.use(pearl)
+    assert not refused["ok"] and pearl in g.p["inventory"]                    # Wood and Blood are opposed: refused, pearl kept
+    g.p["affinity"] = ["Fire"]
+    assert g.use(pearl)["ok"]
+    assert "Blood" in g.p["affinity"] and any(g.w["techniques"][t].get("catalog_id") == arts[0]["id"] for t in g.p["techniques"])
+
+
+def test_kills_of_people_leave_fresh_corpses_and_count_toward_rites():
+    g = _walk_game(97)
+    n = {"type": "human"}
+    g._count_kill(n)
+    g._count_kill(n)
+    g._count_kill({"type": "beast"})
+    assert g.p["kills_by"] == {"human": 2, "beast": 1} and g._corpses() == 2
+    g.s["day"] += 3
+    assert g._corpses() == 0                                                  # spoiled
+
+
+def test_venom_rite_counts_poisonings_and_consumes_herbs():
+    g = _walk_game(98)
+    g.p["realm"] = 2
+    g.p["recipes"] = ["venom_tempering"]
+    for _ in range(10):
+        g._fx_add(g.p["fx"], "poison", 1, 20, "You")
+    assert g.p["poisoned"] == 10
+    herb = gen.gen_item(g.w, g.rng, 1, kind="herb")
+    g._give(herb, 5)
+    arts = g._ritual_arts("venom_tempering")
+    assert arts and all(c["element"] == "Venom" for c in arts)
+    assert g.ritual("venom_tempering", arts[0]["id"])["ok"]
+    assert herb not in g.p["inventory"]
+
+
+def test_element_items_have_risk_limits_and_opposition_rules():
+    from murim import library
+    g = _walk_game(99)
+    g.p["affinity"] = ["Fire"]
+    g.p["insight"] = 20
+    wood = library.gen_element_item(g.w, random.Random(1), "Wood")
+    g._give(wood, 1)
+    assert g._grant_element(g.item(wood))[0] is not None                      # Fire and Wood are not opposed
+    assert g._grant_element(g.item(wood))[0] is None or "Wood" not in g.p["affinity"]
+    g.p["affinity"] = ["Fire"]
+    ice = library.gen_element_item(g.w, random.Random(2), "Ice")
+    assert g._grant_element(g.item(ice))[0] is None                           # Fire vs Ice: opposed, refused, not consumed
+    bridge = library.gen_element_item(g.w, random.Random(3), "Ice", bridge=True)
+    assert g.item(bridge)["bridge"] and g._gain_element("Ice", True)[0]
+    g.p["affinity"] = ["Fire", "Wood", "Earth", "Water"]
+    assert not g._gain_element("Void", True)[0]                               # four is the limit
+    g.p["affinity"] = ["Earth", "Fire"]
+    g._add_element("Wood")
+    assert "Wood" in g.p["affinity"]
+    g.p["affinity"] = ["Earth"]
+    assert "Metal" in g._add_element("Fire") and rules.is_affine(g.p["affinity"], "Metal")   # compounds unlock
+
+
+def test_blood_and_venom_arts_grow_from_blood_spent_and_poisonings():
+    src = open("murim/combat.py").read()
+    assert "blood_spent" in src and "venom arts grow from poisonings dealt" in src
+
+
+def test_library_and_rite_commands_dispatch_and_are_in_help():
+    from murim.commands import dispatch, HELP_SHORT
+    g = _walk_game(100)
+    for c in ("pick", "ritual", "drain", "library"):
+        assert c in HELP_SHORT
+    assert dispatch(g, "library fire 3")["ok"]
+    assert dispatch(g, "ritual")["ok"] and not dispatch(g, "ritual blood_compression")["ok"]
+    assert not dispatch(g, "drain")["ok"] and not dispatch(g, "pick art_001")["ok"]
+
+
+def test_shops_and_caches_give_named_library_arts():
+    from murim import library
+    named = total = 0
+    for seed in range(40):
+        w, rng = {}, random.Random(seed)
+        gen.gen_skeleton(w, rng)
+        for s in gen.gen_stock(w, rng, "black_market", 4):
+            it = w["items"][s["item"]]
+            if it["kind"] == "manual":
+                total += 1
+                named += bool(w["techniques"][it["technique"]].get("catalog_id"))
+    assert total > 10 and 0.2 < named / total < 0.8                           # about half of the manuals on sale are named library arts

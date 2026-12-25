@@ -32,6 +32,10 @@ class CardMixin:
 
     def _effect_preview(self, it):
         """What this pill would do to you right now (mirrors _apply_item; a test keeps them in step)."""
+        if it["effect"] == "grant_element":
+            return f"binds {it['element'].lower()} to your qi (it can fail and tear at you; opposed elements refuse to share a body" + (" unless bridged" if not it.get("bridge") else "; this one bridges them") + ")"
+        if it["effect"] == "teach_art":
+            return f"teaches the {self.w['techniques'].get(self.w.get('catalog_made', {}).get(it['art']), {}).get('name') or 'art sealed inside it'} and binds {it['grant'].lower()} qi to you"
         pot = it["potency"] * self._fresh(it)
         if it["effect"] in DOSE_EFFECTS:   # the body takes up a range of the nominal dose
             lo, hi = RARITY_DOSE[it["rarity"]]

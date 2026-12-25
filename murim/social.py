@@ -216,6 +216,12 @@ class SocialMixin:
         if p["realm"] < it["req_realm"]:
             return None, f"{self.iname(it)} is too potent for you (requires {REALMS[it['req_realm']]})."
         self._learn_lore(it, 2)                                   # you feel what it does
+        if it["effect"] == "grant_element":
+            ok, msg = self._grant_element(it)
+            return (ok, f"You take {it['name']}: {msg}." if ok else msg)
+        if it["effect"] == "teach_art":
+            ok, msg = self._teach_art_pill(it)
+            return (ok, f"You take {it['name']}. {msg}" if ok else msg)
         pot = it["potency"] * self._fresh(it)                     # dispersed pills are weaker
         ratio = max(0.1, min(3.0, pot / TIER_SCALE[p["realm"]]))
         dose, dose_txt = (1.0, "")

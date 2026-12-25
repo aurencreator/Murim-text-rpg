@@ -130,7 +130,7 @@ def _a(word):
     return ("an " if word[0] in "aeiou" else "a ") + word
 
 
-def gen_item(w, rng, tier, kind=None, rarity=None, for_realm=None, category=None, effect=None, forbidden=False, origin_sect=None, ttype=None, element="any"):
+def gen_item(w, rng, tier, kind=None, rarity=None, for_realm=None, category=None, effect=None, forbidden=False, origin_sect=None, ttype=None, element="any", catalog=None):
     tier = max(1, min(8, tier))
     kind = kind or rng.choices(["weapon", "armor", "medicine", "herb"], [30, 20, 35, 15])[0]
     rarity = rarity or rng.choices(RARITIES, RARITY_W)[0]
@@ -161,7 +161,13 @@ def gen_item(w, rng, tier, kind=None, rarity=None, for_realm=None, category=None
     elif kind == "package":
         it.update(req_realm=0, weight=1.0, name="Sealed Parcel", description="A wax-sealed parcel. Do not open.")
     elif kind == "manual":
-        tid = gen_technique(w, rng, tier, rarity, forbidden=forbidden, origin_sect=origin_sect, ttype=ttype, element=element)
+        if catalog:
+            from . import library
+            tid = library.instantiate(w, catalog)
+            forbidden, rarity = w["techniques"][tid]["forbidden"], w["techniques"][tid]["rarity"]
+            tier, it["tier"], it["rarity"] = w["techniques"][tid]["tier"], w["techniques"][tid]["tier"], rarity
+        else:
+            tid = gen_technique(w, rng, tier, rarity, forbidden=forbidden, origin_sect=origin_sect, ttype=ttype, element=element)
         t = w["techniques"][tid]
         it.update(technique=tid, req_realm=tier - 1, weight=0.4, name=f"Manual: {t['name']}",
                   description=f"{_a(rarity).capitalize()} manual of the {t['name']}" + (" — a forbidden art" if forbidden else "") + ".")
@@ -597,7 +603,9 @@ def gen_stock(w, rng, building, T):
         tier = max(1, min(max_t, rng.choice([1, max_t, max_t])))
         rarity = rng.choices(RARITIES, RARITY_W if building != "black_market" else [30, 30, 28, 12])[0]
         if k == "manual":
-            iid = gen_item(w, rng, tier, kind=k, rarity=rarity, forbidden=(building == "black_market" and rng.random() < 0.35))
+            from . import library
+            made = library.catalog_item(w, rng, tier, "market") if rng.random() < 0.5 else None
+            iid = made or gen_item(w, rng, tier, kind=k, rarity=rarity, forbidden=(building == "black_market" and rng.random() < 0.35))
         elif k == "breakthrough":
             r = rng.randint(0, max(0, min(2, T - 2)))
             iid = gen_item(w, rng, r + 1, kind=k, for_realm=r)

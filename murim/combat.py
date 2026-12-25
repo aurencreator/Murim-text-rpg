@@ -534,6 +534,9 @@ class CombatMixin:
                     p["hp"] -= price
                     P["bmul"] *= BLOOD_PRICE_MULT
                     lines.append(f"You pay {price} HP in blood for the art.")
+                    p["blood_spent"] = p.get("blood_spent", 0) + price
+                    if T:
+                        p["mastery"][T["id"]] = p["mastery"].get(T["id"], 0) + 0.5          # blood arts grow from blood spent
                 else:
                     lines.append("You lack the blood to pay the price; the art comes out thin.")
                 P["bmul"] *= 1 + BLOOD_FRENZY * max(0.0, 1 - p["hp"] / max(1, P["d"]["max_hp"])) * 0.8
@@ -560,6 +563,8 @@ class CombatMixin:
                         txt = self._fx_apply(c["fx_e"], ef["status"], T["tier"], ef["chance"], dealt, P["tpow"] * P["tfit"], res, n["name"], T["name"])
                         if txt:
                             fx_lines.append(txt)
+                            if ef["status"] == "poison":
+                                p["mastery"][T["id"]] = p["mastery"].get(T["id"], 0) + 0.5     # venom arts grow from poisonings dealt
                             if ef["status"] == "shock":
                                 c["e_coat"] = 0
             if kind == "attack" and p["equipped"].get("weapon"):
@@ -818,8 +823,12 @@ class CombatMixin:
         n["is_alive"] = False
         n["hp"] = 0
         p["kills"] += 1
+        self._count_kill(n)
         if n["type"] == "beast":
             got = gen.beast_drops(self.w, rng, n)
+            core = self._beast_core(n)
+            if core:
+                got = list(got) + [core]
             for i in got:
                 self._give(i, 1)
             self._check_quests()

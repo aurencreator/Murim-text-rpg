@@ -423,3 +423,25 @@ SPECIES = {
 SPECIES_MULT_CAP = 2.5          # species x body x affinity never lifts a total above the existing special-body cap
 KIN_VILLAGE_P = 0.05            # chance an ordinary tier-1/2 settlement is a village of a non-human people
 KIN_RESIDENT_P = 0.80           # share of a species village's people who are of that species
+
+
+# ---- the art library, rituals and acquired elements (v2)
+MAX_AFFINITIES = 4
+RITUALS = {
+    "blood_compression": {"name": "Blood Compression Rite", "element": "Blood", "pearl": "Blood Pearl",
+                          "needs": {"human_kills": 100, "essence": 100},
+                          "hint": "Kill a hundred people, drain the blood of each fresh corpse, and press it into a pearl. Eat the pearl and the art is yours.",
+                          "sin_per_essence": 0.8, "days": 3},
+    "venom_tempering": {"name": "Venom Tempering Rite", "element": "Venom", "pearl": "Venom Gall",
+                        "needs": {"poisoned": 10, "herb": 5},
+                        "hint": "Survive being poisoned ten times, then steep five herbs in your own blood. Swallow the gall and your qi takes the venom.",
+                        "sin_per_essence": 0.0, "days": 5},
+}
+ELEMENT_ITEMS = {   # name, tier, where the stories say it lies
+    "Fire": ("Spirit Flame Ember", 3), "Water": ("Ancient Spring Water", 3), "Wood": ("Heartwood Seed", 3), "Earth": ("Mountain Core Stone", 3),
+    "Ice": ("Frost Lotus Heart", 4), "Lightning": ("Thunder-struck Jade", 4), "Void": ("Void Shard", 5),
+}
+BRIDGE_ITEM = ("Yin-Yang Lotus", 6)       # lets a body hold two opposed elements
+GRANT_BASE, GRANT_PER_HELD = 0.85, 0.12
+RECIPE_FIND_P = 0.25                      # chance a tomb, vault or master's hoard also holds a scrap of a ritual
+OFFER_SIZE = 3

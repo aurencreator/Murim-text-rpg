@@ -107,6 +107,10 @@ class TechMixin:
                 ids.append(gen.gen_technique(self.w, rng, tier, rng.choices(RARITIES, [50, 32, 14, 4])[0], ttype=ttype,
                                              element=n["element"],
                                              weapon=n["weapon"], origin_sect=n.get("sect")))
+            from . import library
+            extra = library.catalog_item(self.w, rng, max(1, n["realm"] + 1), "sect", element=n["element"], known=self._held_arts()) if rng.random() < 0.5 else None
+            if extra:                                          # a teacher may know a fixed, named art from the library
+                ids.append(self.item(extra)["technique"])
             n["teaches"] = ids
         return [self._tech(i) for i in n["teaches"]]
 
@@ -285,6 +289,9 @@ class TechMixin:
         if not king and self.rng.random() >= boss_chance:
             return None
         rng = self.rng
+        name = self._catalog_manual("beast" if king else "master", min(8, n["realm"] + 1), element=n.get("element"), tag=n["id"])
+        if name:
+            return name
         forbidden = (not king) and n["allegiance"] == "Unorthodox" and rng.random() < 0.3
         rarity = rng.choices(RARITIES, [10, 35, 40, 15] if king else [30, 40, 25, 5])[0]
         tier = min(8, n["realm"] + 1)

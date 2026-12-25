@@ -23,6 +23,8 @@ class StatusMixin:
     def _fx_add(self, lst, status, tier, basis, name):
         """Put a status on a list, no roll. Returns a line (or '' if a stronger one of the same control status already holds)."""
         lib = STATUS_LIB[status]
+        if status == "poison" and lst is self.p.get("fx"):
+            self.p["poisoned"] = self.p.get("poisoned", 0) + 1                 # counts toward the Venom Tempering Rite
         tier = max(1, min(8, int(tier)))
         rounds = lib["rounds"] + (tier - 1) // 2
         d = max(1, int(basis * lib["coef"] * (1 + 0.1 * (tier - 1)))) if lib["kind"] == "dot" else 0

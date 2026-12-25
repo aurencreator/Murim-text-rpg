@@ -1,7 +1,7 @@
 """Player actions: status, movement, exploration, cultivation, breakthrough."""
 import math
 from .data import *
-from . import rules, gen, events
+from . import rules, gen, events, library
 
 INTENSITY = {"normal": (1.0, 0.0), "hard": (1.8, 0.35), "extreme": (3.0, 1.2)}   # (xp multiplier, deviation per day)
 
@@ -374,9 +374,16 @@ class ActionsMixin:
     def _wild_find(self, loc):
         r, tier = self.rng.random(), min(8, self.p["realm"] + 1)
         if loc["kind"] in ("ruined temple", "hidden cave") and self.rng.random() < 0.2:
+            name = self._catalog_manual("temple" if loc["kind"] == "ruined temple" else "cave", tier)
+            if name:
+                return f"Behind a collapsed shrine you find {name}."
             i = gen.gen_item(self.w, self.rng, tier, kind="manual")
             self._give(i, 1)
             return f"Behind a collapsed shrine you find {self.iname(i)}."
+        if loc["kind"] in ("ruined temple", "hidden cave", "ancient spring") and self._prng("wild_el", loc["id"], self.day).random() < 0.06:
+            i = library.gen_element_item(self.w, self._prng("wild_el2", loc["id"], self.day))
+            self._give(i, 1)
+            return f"Something hums in the stone: you find {self.iname(i)}. (Its power is unknown to you.)"
         if r < 0.45:
             i = gen.gen_item(self.w, self.rng, tier, kind="herb")
             n = self.rng.randint(1, 3)
