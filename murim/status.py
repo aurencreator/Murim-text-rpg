@@ -53,6 +53,9 @@ class StatusMixin:
 
     def _fx_apply(self, lst, status, tier, chance, basis, power, resist, name, src=""):
         """Try to inflict a status. chance x power/(power + resist x 0.35): an art far above the target's stat nearly always lands."""
+        if lst is self.p.get("fx") and status in CONSTITUTIONS[self.p["con"]].get("resist", ()):
+            self.rolls.append(f"{status.title()}: your body turns it aside")
+            return ""
         ch = chance * power / (power + resist * 0.35)
         r = self.rng.random()
         self.rolls.append(f"{status.title()} T{tier}{' (' + src + ')' if src else ''} vs {name}: base {chance * 100:.0f}% × power {power:.1f}/"

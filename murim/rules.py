@@ -145,12 +145,19 @@ def affinity_cost(aff, elem) -> float:
     return OPP_COST if OPPOSED.get(elem) in aff else NONAFF_COST
 
 
+def _con_weight(k, wr, wd):
+    """Odds of one special body: its alignment's weight (neutral bodies get a flat 1) times its rarity tier (60/30/10)."""
+    c = CONSTITUTIONS[k]
+    a = {"righteous": wr, "demonic": wd}.get(c["align"], 1.0)
+    return a * CON_RARITY_W[c.get("rar", 2)]
+
+
 def roll_npc_constitution(rng, allegiance, chance):
     """A special body for a person in the world, or None. Righteous bodies favour orthodox lands, demonic ones demonic sects."""
     if rng.random() >= chance:
         return None
     wr, wd = {"Orthodox": (3.0, 0.3), "Demonic": (0.3, 3.0)}.get(allegiance, (1.0, 1.5))
-    return rng.choices(SPECIAL_CONS, [wr if CONSTITUTIONS[k]["align"] == "righteous" else wd for k in SPECIAL_CONS])[0]
+    return rng.choices(SPECIAL_CONS, [_con_weight(k, wr, wd) for k in SPECIAL_CONS])[0]
 
 
 def roll_affinity(rng, con_elem=None):
@@ -176,7 +183,7 @@ def roll_constitution(rng, virtue=0.0, sin=0.0):
     p, wr, wd = special_odds(virtue, sin)
     if rng.random() < p:
         keys = SPECIAL_CONS
-        return rng.choices(keys, [wr if CONSTITUTIONS[k]["align"] == "righteous" else wd for k in keys])[0]
+        return rng.choices(keys, [_con_weight(k, wr, wd) for k in keys])[0]
     ords = [k for k, c in CONSTITUTIONS.items() if not c.get("special")]
     return rng.choices(ords, [CONSTITUTIONS[k]["w"] for k in ords])[0]
 

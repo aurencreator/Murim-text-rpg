@@ -135,7 +135,42 @@ CONSTITUTIONS.update({
     "netherworld": dict(name="Nine Netherworld Yin Body", w=0, special=True, align="demonic", desc="Frost gathers around you in the dark.",
                         mods={"spirit": 2, "haste": 1}, elem="Ice", prof={"Ice": 2.5}, life=-8, cult=1.4, tech=1.15, dev=1.3),
 })
+CONSTITUTIONS.update({
+    # righteous
+    "azure_dragon": dict(name="Azure Dragon Marrow", w=0, special=True, align="righteous", rar=2, desc="Cool water runs where marrow should be.",
+                         mods={"spirit": 1, "fortitude": 1, "will": 1}, elem="Water", prof={"Water": 2.0}, life=8, cult=1.1, tech=1.05, dev=0.8, pill=1.25),
+    "mountain_sovereign": dict(name="Mountain Sovereign Frame", w=0, special=True, align="righteous", rar=1, desc="You are built like a ridge: slow, vast, and not moved.",
+                               mods={"fortitude": 3, "poise": 1, "haste": -1}, elem="Earth", prof={"Earth": 2.0}, life=12, cult=0.8, tech=1.0, dev=0.6),
+    "ancient_wood": dict(name="Ancient Wood Spirit Body", w=0, special=True, align="righteous", rar=2, desc="Green things lean toward you in winter.",
+                         mods={"fortitude": 2, "spirit": 1}, elem="Wood", prof={"Wood": 2.0}, life=10, cult=1.1, tech=1.05, dev=0.8, pill=1.15),
+    "phoenix": dict(name="Phoenix Rebirth Body", w=0, special=True, align="righteous", rar=3, desc="Embers drift off your skin and refuse to die.",
+                    mods={"spirit": 2, "fortitude": 1, "will": 1}, elem="Fire", prof={"Fire": 2.5}, life=6, cult=1.2, tech=1.15, dev=0.6, pill=1.2, resist=["burn"]),
+    # demonic
+    "crimson_thunder": dict(name="Crimson Thunder Demon Body", w=0, special=True, align="demonic", rar=2, desc="Red lightning crawls under your skin when you are angry.",
+                            mods={"might": 2, "haste": 1}, elem="Lightning", prof={"Lightning": 2.0}, life=-10, cult=1.3, tech=1.2, dev=1.4),
+    "hungry_ghost": dict(name="Hungry Ghost Veins", w=0, special=True, align="demonic", rar=1, desc="Something in your blood is always hungry, and nothing foreign stays in it long.",
+                         mods={"will": 1, "fortitude": 1}, elem=None, prof={}, life=-6, cult=1.2, tech=1.1, dev=1.2, resist=["poison", "sap"]),
+    "heart_devil": dict(name="Heart-Devil Physique", w=0, special=True, align="demonic", rar=3, desc="A second, patient voice lives behind your will.",
+                        mods={"will": 3}, elem="Dark", prof={"Dark": 2.5}, life=-12, cult=1.4, tech=1.25, dev=1.8),
+    # neither
+    "wind_walker": dict(name="Wind-Walker Bone", w=0, special=True, align="neutral", rar=1, desc="Your bones are light and the road is short.",
+                        mods={"haste": 3}, elem=None, prof={}, life=0, cult=1.1, tech=1.0, dev=0.9),
+    "thousand_hand": dict(name="Thousand-Hand Meridians", w=0, special=True, align="neutral", rar=2, desc="Your qi finds more paths than other people's.",
+                          mods={"poise": 1, "will": 1}, elem=None, prof={}, life=0, cult=1.1, tech=1.05, dev=0.9, slots=2),
+    "fate_touched": dict(name="Fate-Touched Body", w=0, special=True, align="neutral", rar=2, desc="Coins land your way and knives, mostly, do not.",
+                         mods={"will": 1}, elem=None, prof={}, life=2, cult=1.1, tech=1.0, dev=1.0, destiny=6),
+    "alchemist_vessel": dict(name="Alchemist's Vessel", w=0, special=True, align="neutral", rar=1, desc="Your body drinks medicine the way dry earth drinks rain.",
+                             mods={"spirit": 1, "fortitude": 1}, elem=None, prof={}, life=4, cult=1.0, tech=1.0, dev=0.9, pill=1.3),
+    "ten_thousand_poison": dict(name="Ten-Thousand Poison Body", w=0, special=True, align="neutral", rar=2, desc="Venom is a kind of weather inside you.",
+                                mods={"fortitude": 2, "haste": 1}, elem="Venom", prof={"Venom": 2.0}, life=-4, cult=1.1, tech=1.15, dev=1.0, resist=["poison"]),
+    "insight_eye": dict(name="Heaven-Defying Insight Eye", w=0, special=True, align="neutral", rar=2, desc="You see the grain in things before they know they have one.",
+                        mods={"spirit": 1, "will": 1}, elem=None, prof={}, life=0, cult=1.1, tech=1.0, dev=1.0, insight=8),
+})
 SPECIAL_CONS = [k for k, c in CONSTITUTIONS.items() if c.get("special")]
+CON_RARITY_W = {1: 6, 2: 3, 3: 1}                        # within an alignment: common specials 60%, rare 30%, legendary 10%
+RARITY_DOSE = {"common": (0.60, 1.00), "uncommon": (0.65, 0.95), "rare": (0.70, 0.90), "legendary": (0.75, 0.85)}   # a same-tier pill lands at about 80% of nominal
+DOSE_BOOST, DOSE_CAP, DOSE_WEAK, DOSE_STRONG = 0.3, 1.5, 0.7, 1.05
+DOSE_EFFECTS = ("heal_hp", "restore_qi", "boost_meter", "cure_deviation", "stat_xp")
 ELEM_MULT_CON = 1.5            # only special constitutions keep this on their own element
 AFFINITY_W = {"Fire": 20, "Water": 20, "Wood": 20, "Earth": 18, "Ice": 14, "Lightning": 12, "Void": 4}      # natural birth affinities
 ART_ELEM_W = {**AFFINITY_W, "Blood": 4, "Venom": 5, "Metal": 3, "Bone": 2, "Dark": 2}                       # elements an art found in the world may have

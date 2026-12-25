@@ -218,6 +218,10 @@ class SocialMixin:
         self._learn_lore(it, 2)                                   # you feel what it does
         pot = it["potency"] * self._fresh(it)                     # dispersed pills are weaker
         ratio = max(0.1, min(3.0, pot / TIER_SCALE[p["realm"]]))
+        dose, dose_txt = (1.0, "")
+        if it["effect"] in DOSE_EFFECTS:
+            dose, dose_txt = self._dose(it)
+            ratio *= dose
         recent = [x for x in p["recent_pills"] if self.day - x <= 3]
         over = len(recent) >= 2
         p["recent_pills"] = recent + [self.day]
@@ -246,7 +250,24 @@ class SocialMixin:
         if over:
             self.add_deviation(4)
             msg += " — but taking pills so close together strains your meridians (+4% deviation)"
-        return True, f"You take {it['name']}: {msg}."
+        return True, f"You take {it['name']}: {msg}{dose_txt}."
+
+    def _dose_boost(self):
+        """(Spirit/Will reading, total boost) from your stats and body."""
+        p = self.p
+        s = max(0.0, min(1.0, (0.6 * p["stats"]["spirit"] + 0.4 * p["stats"]["will"]) / max(1.0, rules.stat_cap(p["realm"], p["layer"]))))
+        return s, min(DOSE_CAP, (1 + DOSE_BOOST * s) * CONSTITUTIONS[p["con"]].get("pill", 1.0))
+
+    def _dose(self, it):
+        """How much of a pill your body takes up: a range by rarity (about 80% of nominal at the same tier), lifted by Spirit and Will and by your body."""
+        p = self.p
+        lo, hi = RARITY_DOSE[it["rarity"]]
+        n = p["pills_taken"] = p.get("pills_taken", 0) + 1
+        roll = self._prng("dose", it["id"], self.day, n).uniform(lo, hi)
+        s, boost = self._dose_boost()
+        dose = roll * boost
+        self.rolls.append(f"Dose: {it['rarity']} range {lo:.0%}–{hi:.0%}, rolled {roll:.0%}; Spirit/Will reading {s:.2f} and body → ×{boost:.2f} = {dose:.0%} of nominal")
+        return dose, (" (a weak dose)" if dose < DOSE_WEAK else " (a strong dose)" if dose > DOSE_STRONG else "")
 
     def _use_item_text(self, iid):
         ok, text = self._apply_item(iid)

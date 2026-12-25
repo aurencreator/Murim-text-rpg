@@ -45,6 +45,7 @@ class Game(SectMixin, BankMixin, StatusMixin, TheftMixin, ForgeMixin, TradeMixin
         base = rules.roll_start_stats(random.Random(f"{seed}:stats"))                 # private dice: the rest of the seed's world is unchanged
         stats = {k: max(2, base[k] + con["mods"].get(k, 0)) for k in STATS}
         destiny, insight = rng.randint(1, 20), rng.randint(1, 20)
+        destiny, insight = min(25, destiny + con.get("destiny", 0)), min(25, insight + con.get("insight", 0))
         affinity = rules.roll_affinity(rng, con["elem"])
         elem = affinity[0]
         life = rules.roll_lifespan_years(rng, stats["fortitude"], destiny, con["life"])

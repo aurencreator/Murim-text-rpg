@@ -1894,26 +1894,33 @@ def test_card_for_unidentified_pill_shows_only_what_you_know():
 
 def test_card_function_numbers_match_what_the_pill_really_does():
     import re
-    for effect, field, grab in (("heal_hp", "hp", r"about (\d+) health"), ("restore_qi", "qi", r"about (\d+) qi")):
-        g = _walk_game(61)
-        g.p["stats"]["fortitude"] = 20
-        g.p["inner_qi"] = 5.0
-        i = _pill(g, effect, tier=1)
+    def span(txt, pat):
+        m = re.search(pat, txt)
+        return float(m.group(1)), float(m.group(2) or m.group(1))
+    for effect, field, grab in (("heal_hp", "hp", r"about (\d+)(?:–(\d+))? health"), ("restore_qi", "qi", r"about (\d+)(?:–(\d+))? qi")):
+        for seed in (61, 71, 81):
+            g = _walk_game(seed)
+            g.p["stats"]["fortitude"] = 20
+            g.p["inner_qi"] = 5.0
+            i = _pill(g, effect, tier=1)
+            g._learn_lore(g.item(i), 2)
+            g._lore_entry(g.item(i))["hidden"] = None
+            d = g.pd()
+            g.p[field] = 1
+            lo, hi = span(g.inspect(i)["text"], grab)
+            cap = d["max_hp" if field == "hp" else "max_qi"] - 1
+            g.use(i)
+            got = g.p[field] - 1
+            assert min(lo, cap) - 1 <= got <= min(hi, cap) + 1, (effect, got, lo, hi)
+    for seed in (62, 72, 82):
+        g = _walk_game(seed)
+        i = _pill(g, "boost_meter", tier=1)
         g._learn_lore(g.item(i), 2)
         g._lore_entry(g.item(i))["hidden"] = None
-        d = g.pd()
-        g.p[field] = 1
-        want = min(int(re.search(grab, g.inspect(i)["text"]).group(1)), d["max_hp" if field == "hp" else "max_qi"] - 1)
+        g.p["meter"] = 0.0
+        lo, hi = span(g.inspect(i)["text"], r"about (\d+)(?:–(\d+))?% to your cultivation")
         g.use(i)
-        assert g.p[field] - 1 == want, (effect, g.p[field] - 1, want)
-    g = _walk_game(62)
-    i = _pill(g, "boost_meter", tier=1)
-    g._learn_lore(g.item(i), 2)
-    g._lore_entry(g.item(i))["hidden"] = None
-    g.p["meter"] = 0.0
-    want = float(re.search(r"about (\d+)% to your cultivation", g.inspect(i)["text"]).group(1))
-    g.use(i)
-    assert abs(g.p["meter"] - want) <= 0.6
+        assert lo - 0.7 <= g.p["meter"] <= hi + 0.7, (g.p["meter"], lo, hi)
 
 
 def test_cards_list_who_can_work_an_item_and_how_smith_tier_matters():
@@ -3700,9 +3707,11 @@ def test_npc_special_body_odds_follow_the_tiers_of_prominence():
         hits = sum(rules.roll_npc_constitution(rng, "Orthodox", chance) is not None for _ in range(20000))
         assert abs(hits / 20000 - chance) < 0.015 + chance * 0.1
     assert NPC_SPECIAL_OTHER == 0.001 and NPC_SPECIAL_LEADER == 0.30 and NPC_SPECIAL_PROMINENT == 0.20
-    righteous = sum(CONSTITUTIONS[rules.roll_npc_constitution(rng, "Orthodox", 1.0)]["align"] == "righteous" for _ in range(2000))
-    demonic = sum(CONSTITUTIONS[rules.roll_npc_constitution(rng, "Demonic", 1.0)]["align"] == "demonic" for _ in range(2000))
-    assert righteous > 1500 and demonic > 1500                                     # bodies follow the lands they grow up in
+    def share(land, align, n=3000):
+        return sum(CONSTITUTIONS[rules.roll_npc_constitution(rng, land, 1.0)]["align"] == align for _ in range(n)) / n
+    assert share("Orthodox", "righteous") > 0.40 and share("Demonic", "demonic") > 0.40      # bodies follow the lands they grow up in
+    assert share("Orthodox", "righteous") > 3 * share("Orthodox", "demonic")
+    assert share("Demonic", "demonic") > 3 * share("Demonic", "righteous")
 
 
 def test_special_npc_gets_the_body_bonuses_and_never_moves_the_world_dice(monkeypatch):
@@ -3947,3 +3956,71 @@ def test_dark_opening_and_ice_crit_bonus():
     foe["hp"], foe["style"] = 10 ** 6, "brute"
     assert "strike out of the dark" in g2.fight("technique", tech=dark["id"])["text"]
     assert "strike out of the dark" not in g2.fight("technique", tech=dark["id"])["text"]      # only the opening round
+
+
+def test_pill_doses_land_in_the_rarity_range_and_never_pass_the_cap():
+    import statistics
+    for rarity, (lo, hi) in RARITY_DOSE.items():
+        g = _walk_game(91)
+        g.p["con"] = "mortal"
+        g.p["stats"]["spirit"] = g.p["stats"]["will"] = 0
+        doses = []
+        for _ in range(60):
+            i = _pill(g, "heal_hp", tier=1, rarity=rarity)
+            doses.append(g._dose(g.item(i))[0])
+        assert lo - 1e-9 <= min(doses) and max(doses) <= hi + 1e-9, rarity
+    assert 0.6 < statistics.mean([RARITY_DOSE[r][0] + RARITY_DOSE[r][1] for r in RARITY_DOSE]) / 2 < 1.0
+    g = _walk_game(92)
+    g.p["con"] = "alchemist_vessel"
+    g.p["stats"]["spirit"] = g.p["stats"]["will"] = 999
+    assert g._dose_boost()[1] <= DOSE_CAP + 1e-9
+
+
+def test_spirit_will_and_a_pill_friendly_body_raise_the_dose_and_words_mark_extremes():
+    g = _walk_game(93)
+    g.p["con"] = "mortal"
+    g.p["stats"]["spirit"] = g.p["stats"]["will"] = 1
+    low = g._dose_boost()[1]
+    g.p["stats"]["spirit"] = g.p["stats"]["will"] = rules.stat_cap(g.p["realm"], g.p["layer"])
+    high = g._dose_boost()[1]
+    g.p["con"] = "alchemist_vessel"
+    vessel = g._dose_boost()[1]
+    assert low < high < vessel <= DOSE_CAP
+    i = _pill(g, "heal_hp", tier=1, rarity="common")
+    seen = {g._dose(g.item(i))[1] for _ in range(80)}
+    assert " (a strong dose)" in seen
+
+
+def test_lifespan_cure_and_conceal_pills_are_not_dosed():
+    assert not {"extend_lifespan", "cure_status", "conceal"} & set(DOSE_EFFECTS)
+
+
+def test_new_special_bodies_are_complete_and_rarity_weights_make_legendary_rare():
+    assert len(SPECIAL_CONS) >= 20
+    for k in SPECIAL_CONS:
+        c = CONSTITUTIONS[k]
+        assert c["align"] in ("righteous", "demonic", "neutral") and c.get("rar", 2) in (1, 2, 3), k
+        assert c["elem"] is None or c["elem"] in ELEMENTS, k
+    rng = random.Random(3)
+    from collections import Counter
+    cnt = Counter(rules.roll_constitution(rng, 0, 0) for _ in range(6000))
+    leg = sum(v for k, v in cnt.items() if k in CONSTITUTIONS and CONSTITUTIONS[k].get("rar", 2) == 3)
+    com = sum(v for k, v in cnt.items() if k in CONSTITUTIONS and CONSTITUTIONS[k].get("rar", 2) == 1)
+    assert com >= leg
+
+
+def test_body_perks_extra_slots_destiny_insight_and_poison_resistance():
+    g = _walk_game(94)
+    g.p["con"] = "mortal"
+    base = g._slot_limit()
+    g.p["con"] = "thousand_hand"
+    assert g._slot_limit() == base + CONSTITUTIONS["thousand_hand"]["slots"]
+    g.p["con"] = "ten_thousand_poison"
+    before = len(g.p["fx"])
+    for _ in range(40):
+        g._fx_apply(g.p["fx"], "poison", 3, 1.0, 3, 50.0, 1.0, "test")
+    assert len(g.p["fx"]) == before                                      # poison never takes hold
+    g.p["con"] = "mortal"
+    for _ in range(40):
+        g._fx_apply(g.p["fx"], "poison", 3, 1.0, 3, 50.0, 1.0, "test")
+    assert any(f["s"] == "poison" for f in g.p["fx"])

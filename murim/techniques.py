@@ -56,7 +56,7 @@ class TechMixin:
         return max(2, int(d))
 
     def _slot_limit(self):
-        return 3 + self.p["realm"]
+        return 3 + self.p["realm"] + CONSTITUTIONS[self.p["con"]].get("slots", 0)
 
     def _passives(self):
         """Haste/Will multiplier and flat poise from slotted movement and body arts."""

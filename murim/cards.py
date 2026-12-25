@@ -32,7 +32,12 @@ class CardMixin:
 
     def _effect_preview(self, it):
         """What this pill would do to you right now (mirrors _apply_item; a test keeps them in step)."""
-        return self._effect_text(it["effect"], it["potency"] * self._fresh(it), it.get("stat"))
+        pot = it["potency"] * self._fresh(it)
+        if it["effect"] in DOSE_EFFECTS:   # the body takes up a range of the nominal dose
+            lo, hi = RARITY_DOSE[it["rarity"]]
+            b = self._dose_boost()[1]
+            return self._effect_text(it["effect"], pot * lo * b, it.get("stat"), hi=pot * hi * b)
+        return self._effect_text(it["effect"], pot, it.get("stat"))
 
     def _recipes_text(self, it):
         """What craftsmen can make of it, and how the craftsman's tier changes the result."""
