@@ -1,0 +1,46 @@
+# Murim text RPG: design decisions
+
+The game is a Python rules engine that only an AI chatbot plays. The chatbot is narrator and DM; the engine owns every number, die and piece of state. This file records what was decided and why, so a new session (or a new person) does not have to rediscover it.
+
+## Principles
+- **The engine decides, the narrator describes.** Facts, numbers, items and arts come from the engine. The chatbot adds words. It may write names and descriptions into sheets, but never stats.
+- **Hidden things stay hidden:** lifespan, legacy karma, exposure, theft heat, NPC special bodies unless sensed. Dice are hidden unless `rolls on`.
+- **Cheap per message:** three MCP tools, a one-screen command list, results of a few lines.
+- **Lazy world:** the great powers exist at the start; everything else is generated when the player arrives, then stored.
+- **Private dice:** anything added later uses private random streams, so seeded worlds do not change.
+- **Chatbot only:** no API narrator, no browser front end.
+
+## Characters
+- Stats (Might, Fortitude, Poise, Haste, Spirit, Will) start random and bounded; each realm has a fixed stat pool, spread by training; a small bonus at each major realm.
+- Hidden lifespan; aging; permadeath. Legacy karma (virtue, sin) shifts the next life's odds of a special body.
+- **Special constitutions:** 20. About 2–5% for the player. NPCs: 20% prominent figures, 30% sect leaders, 0.1% everyone else, with the same bonuses. Righteous, demonic and neutral lines; rarity inside the specials (common, rare, legendary). Perks: elements, extra art slots, Destiny, Insight, resistances, pill absorption. Special bodies are hunted by greedy orthodox and unorthodox powers and by demonic ones, depending on reputation.
+- **Species:** Human, Beastkin, Spirit-kin, Half-blood, Dragon-line. Visible. Stat tilt, lifespan multiplier, cultivation speed, element lean, light social effects. Non-humans start in a village of their own kind.
+
+## Elements
+Twelve. Qi (plain), Fire, Water, Wood, Earth, Ice, Lightning, Void (natural); Blood and Venom (acquired only); Metal, Bone, Dark (compounds of two parents, usable once you hold both).
+- Natural elements can be rolled at birth (1–4 affinities, more is rarer). Blood and Venom cannot.
+- Matching your own element: stronger; non-affine: weaker; opposed pairs (Fire/Ice, Lightning/Water, Wood/Blood, Earth/Void): much weaker and costlier.
+- Each element has a damage factor, a signature status, and a role. See README v2.0.
+- Acquired elements come from items and rites. They can fail, are refused when opposed to a held element (unless bridged), and a body holds at most four.
+
+## Combat
+Tiered arts (tier sets damage and qi cost), eight afflictions, wind-ups, sweep arts, qi coat (three rounds), duck with counter-crit and failure stun, durability on everything usable, hidden crits. Bands and raids: a strong player does not fight a weak band one by one; synergy and group arts make bands stronger.
+
+## Economy and items
+Item cards (type, function, who can work it, freshness, price range), haggling, swindlers, forge (the chatbot fills cards, which then become permanent), stealing, bank and vault, durability and repair that lowers stats, herbs that rot, pills that disperse unless stored. Pills dose within a range (about 80% at the same tier) lifted by Spirit/Will and the body.
+
+## The art library
+- A fixed catalog of cards (name, tier, rarity, type, element, sites, acquire rule). Cards become world sheets once, with the same numbers in every world.
+- Loot sites ask the engine for a few matching cards; the first is the default; the narrator may swap once with `pick`.
+- `acquire` rules: manual, inheritance (tombs and vaults only), ritual (Blood and Venom), teacher.
+- Rites make acquisition a story: kill, drain, compress, eat. Heavy hidden sin and a bounty.
+- Mastery sources differ by element (Blood from blood spent, Venom from poisonings dealt).
+
+## Open ideas, not built
+- Teachers and rumours as routes to ritual recipes (today: loot scraps only).
+- Enemy bodies' resistances.
+- Formation arts, buffs and traps as art kinds.
+- Per-species shops and stronger species prejudice.
+- A balance pass (nothing has been tuned beyond a first pass).
+- A real chatbot playtest: the biggest gap.
+- A licence for the repo: the owner has not chosen one.

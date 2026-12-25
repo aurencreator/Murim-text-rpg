@@ -42,6 +42,7 @@ Every turn re-reads the whole chat, so cost grows fast. After 30 `do` calls in a
 | `rules.py` | pure formulas (damage floor, mastery curve, encumbrance, lifespan…) |
 | `sheets.py` | sheet schemas + validation; the *only* fields an AI may write are free text (name/description) |
 | `gen.py` | offline generators for npcs, items, locations, sects, shops |
+| `library.py` + `catalog.json` | the fixed art library, loot offers, dark rites, element items (built by `tools/build_catalog.py`) |
 | `core.py` / `combat.py` / `actions.py` / `social.py` | engine (time, events, death) · fights & crimes · cultivation & travel · talk, shops, quests |
 | `narrator.py` | plain template text; in chatbot play the chatbot re-voices the facts |
 | `mcp_server.py` | **the game's front end**: just 3 MCP tools (`new_game`, `do`, `recap`) so the chatbot's token cost stays tiny |
@@ -203,3 +204,16 @@ Commands: `steal <person>` (pickpocket), `steal <item_id>` (an item on a shop or
 - **Sensing:** `assess` rolls Insight once per person (harder for higher realms). A good reading adds a hint such as "a steady, sun-like warmth" or "a hollow hunger"; it never names the body. A failed reading is remembered too.
 - Ordinary NPCs keep a single element at x1.0 (giving every enemy an affinity would raise all enemy damage by a quarter).
 
+
+## v2.0: twelve elements, species, pill doses, the art library
+- **Elements (12).** Qi (no element, ×0.85 damage, no side effects), Fire (×1.25, burn, little healing), Water (×0.8, soak, best healing), Wood (×0.8, bind, ward and regeneration), Earth (×0.95, crush), Ice (×1.15, single target, freeze, extra crit), Lightning (×1.1, shock), Void (sap), Blood and Venom (acquired only, see below), and compounds Metal (Earth+Fire, pierces Poise), Bone (Earth+Blood, fracture) and Dark (Void+Blood, dread, a huge opening blow). A compound is yours when you hold both parents. Opposed pairs: Fire/Ice, Lightning/Water, Wood/Blood, Earth/Void.
+- **Blood:** pay HP for damage (never lethal), frenzy as HP falls, extra against lower realms, lifesteal, a little deviation and hidden sin on every cast.
+- **Pill doses:** a dose lands in a range by rarity (common 60–100% … legendary 75–85%, about 80% at the same tier), lifted by Spirit/Will and by your body (cap ×1.5). The card shows the range; "(a weak dose)" / "(a strong dose)" mark the extremes. Lifespan, cure and conceal pills are not dosed.
+- **Special bodies: 20 now** (14 more, including 6 neutral ones for unorthodox, wandering and alchemical lines), with rarity inside the specials (legendary ones are rarer), and perks beyond stats: extra art slots, Destiny, Insight, resistances, pill absorption.
+- **Species** (random at creation, visible): Human 90%, Beastkin 5%, Spirit-kin 3%, Half-blood 1.9%, Dragon-line 0.1%. Each shifts stats, lifespan, cultivation speed and element lean, and warms or cools some lands (an attitude shift, never a lockout). **Non-humans wake in a village of their own people** (about 80% of the villagers share their species), and about 5% of ordinary villages are kin villages.
+- **The art library:** `murim/catalog.json` holds 366 fixed art cards (named arts, fixed numbers) built by `tools/build_catalog.py`. Treasure caches, shops (about half the manuals), bosses, beast kings, temples and caves draw from it. The narrator never invents an art; a found manual comes with a `[loot choice]` line and `pick <id>` swaps it once. `library [element|kind]` lists a few cards for the narrator's reference.
+- **Rites:** Blood and Venom arts have no manuals. `ritual` shows the rites you know (found as scraps in tombs, vaults and masters' hoards); the Blood Compression Rite needs 100 kills of people and 100 `drain`s of fresh corpses (heavy hidden sin, a bounty, Orthodox and Imperial anger) and makes a pearl that teaches a Blood art and binds Blood qi. The Venom Tempering Rite needs ten poisonings survived and five herbs.
+- **Acquired elements:** spirit flames, ancient spring water, heartwoods, beast cores, a Yin-Yang Lotus. Each can fail (hurts and adds deviation), is refused if opposed to an element you hold (unless bridged), and you can hold at most four.
+- **Mastery:** Blood arts grow from blood spent, Venom arts from poisonings dealt.
+- **Layout additions:** `library.py` (catalog, loot, rites, element items), `catalog.json`, `tools/build_catalog.py`.
+- **Honest limits:** no balance pass; recipes are found as loot only (no teachers or rumours yet); enemy bodies' resistances apply to the player only; species social effects are light; none of it has been tried in a real chatbot yet.
