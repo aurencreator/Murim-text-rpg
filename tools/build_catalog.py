@@ -181,10 +181,68 @@ def generated():
     return out
 
 
+# ---- rites: every ritual art and every signature art of tier 3+ has its own rite; the higher the tier, the more it asks and the likelier it fails.
+PLACES = {"Fire": ["hidden cave"], "Water": ["ancient spring"], "Wood": ["ancient spring", "hidden cave"], "Earth": ["hidden cave"], "Ice": ["hidden cave"],
+          "Lightning": ["ruined temple", "hidden cave"], "Void": ["ruined temple"], "Metal": ["hidden cave"], "Bone": ["ruined temple"], "Dark": ["hidden cave", "ruined temple"],
+          "Blood": ["ruined temple"], "Venom": ["hidden cave"]}
+POOL = {   # requirement kinds an element's rites may ask for, in rough order of how much they suit the element (the first is always asked)
+    "Blood": ["human_kills", "essence", "higher_kills", "hp_cost"], "Venom": ["poisoned", "herb", "beast_kills", "hp_cost"],
+    "Fire": ["core", "hp_cost", "place", "herb", "silver"], "Water": ["place", "herb", "silver", "core"], "Wood": ["herb", "core", "place", "silver"],
+    "Earth": ["weapon", "place", "hp_cost", "core", "silver"], "Ice": ["place", "hp_cost", "core", "herb"],
+    "Lightning": ["core", "hp_cost", "higher_kills", "place"], "Void": ["silver", "place", "hp_cost", "higher_kills"],
+    "Metal": ["weapon", "silver", "core", "beast_kills"], "Bone": ["beast_kills", "human_kills", "hp_cost", "place"],
+    "Dark": ["human_kills", "higher_kills", "place", "hp_cost"], None: ["silver", "herb", "beast_kills", "weapon", "place"],
+}
+HEAVY = {"Blood": 1.0, "Dark": 0.8, "Bone": 0.4, "Venom": 0.3}      # hidden sin per tier point, by element
+
+
+def scale(base, tier, k):
+    return max(1, int(round(base * k ** (tier - 3))))
+
+
+def amount(kind, t, el, r):
+    if kind == "human_kills":
+        return max(100, scale(100, t, 1.35)) if el == "Blood" else scale(40, t, 1.35)
+    if kind == "essence":
+        return scale(60, t, 1.35)
+    return {"beast_kills": scale(15, t, 1.4), "poisoned": scale(8, t, 1.3), "herb": scale(4, t, 1.35), "core": 1 + (t - 3) // 2 if t > 2 else 1,
+            "silver": int(40 * 2.4 ** (t - 1)), "weapon": max(1, t - 1), "hp_cost": round(min(0.8, 0.25 + 0.05 * (t - 3)), 2),
+            "higher_kills": scale(5, t, 1.3)}.get(kind, 1)
+
+
+def make_rite(c):
+    t, el = c["tier"], c["element"]
+    r = random.Random("rite:" + c["name"])
+    pool = POOL.get(el if c["ttype"] in ("strike", "support") else None, POOL[None])
+    n = min(len(pool), 2 + (t >= 5) + (t >= 7))
+    kinds = [pool[0]] + r.sample(pool[1:], n - 1)
+    needs = {}
+    for k in kinds:
+        if k == "place":
+            needs[k] = r.choice(PLACES.get(el, ["hidden cave", "ruined temple", "ancient spring"]))
+        elif k == "weapon":
+            needs[k] = max(1, t - 1)                       # sacrifice a weapon of at least this tier
+        elif k == "core":
+            needs[k] = {"element": el if el in ("Fire", "Water", "Wood", "Earth", "Ice", "Lightning", "Void") else None, "n": amount("core", t, el, r)}
+        elif k == "herb":
+            needs[k] = {"n": amount("herb", t, el, r), "rarity": 0 if t < 4 else 2 if t < 7 else 3}
+        elif k == "higher_kills":
+            needs[k] = {"n": amount(k, t, el, r), "realm": max(0, (t - 1) // 2)}
+        else:
+            needs[k] = amount(k, t, el, r)
+    return {"name": f"Rite of the {c['name']}", "needs": needs, "fail": round(min(0.55, 0.03 + 0.06 * (t - 1)), 2), "days": 1 + t,
+            "sin": round(HEAVY.get(el, 0.0) * t, 1), "bounty": el in ("Blood", "Dark") and "human_kills" in needs}
+
+
 def build():
     cards = H + generated()
     for i, c in enumerate(cards):
         c["id"] = f"art_{i:03d}"
+    nsig = len(H)
+    for i, c in enumerate(cards):
+        if c["acquire"]["how"] == "ritual" or (i < nsig and c["tier"] >= 3):
+            c["rite"] = make_rite(c)
+        c["acquire"].pop("recipe", None)
     names = [c["name"] for c in cards]
     assert len(names) == len(set(names)), "duplicate names"
     return cards

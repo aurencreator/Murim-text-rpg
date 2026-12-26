@@ -18,7 +18,21 @@
    "how": "manual"
   },
   "desc": "A palm that gathers a small sun in the hand; the first art every Yang Body dreams of.",
-  "id": "art_000"
+  "id": "art_000",
+  "rite": {
+   "name": "Rite of the Nine Suns Burning Palm",
+   "needs": {
+    "core": {
+     "element": "Fire",
+     "n": 1
+    },
+    "silver": 230
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Heavenly Scarlet Burst",
@@ -39,7 +53,21 @@
    "how": "manual"
   },
   "desc": "A held breath of fire released in one detonation. It needs a moment to gather.",
-  "id": "art_001"
+  "id": "art_001",
+  "rite": {
+   "name": "Rite of the Heavenly Scarlet Burst",
+   "needs": {
+    "core": {
+     "element": "Fire",
+     "n": 1
+    },
+    "hp_cost": 0.3
+   },
+   "fail": 0.21,
+   "days": 5,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Crimson Lotus Cremation",
@@ -58,7 +86,22 @@
    "how": "manual"
   },
   "desc": "Petals of flame bloom around the target and close. Sects burned its name from their records.",
-  "id": "art_002"
+  "id": "art_002",
+  "rite": {
+   "name": "Rite of the Crimson Lotus Cremation",
+   "needs": {
+    "core": {
+     "element": "Fire",
+     "n": 2
+    },
+    "hp_cost": 0.35,
+    "silver": 1327
+   },
+   "fail": 0.27,
+   "days": 6,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Phoenix Rebirth Flame",
@@ -77,7 +120,22 @@
    "how": "inheritance"
   },
   "desc": "A phoenix fire that mends flesh and burns away ill. The only healing art Fire ever learned.",
-  "id": "art_003"
+  "id": "art_003",
+  "rite": {
+   "name": "Rite of the Phoenix Rebirth Flame",
+   "needs": {
+    "core": {
+     "element": "Fire",
+     "n": 2
+    },
+    "hp_cost": 0.4,
+    "place": "hidden cave"
+   },
+   "fail": 0.33,
+   "days": 7,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Cinder Step Palm",
@@ -140,7 +198,18 @@
    "how": "manual"
   },
   "desc": "Water that finds every gap; low in force, hard to turn aside.",
-  "id": "art_006"
+  "id": "art_006",
+  "rite": {
+   "name": "Rite of the Nine Rivers Palm",
+   "needs": {
+    "place": "ancient spring",
+    "silver": 230
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Moonwell Restoration",
@@ -161,7 +230,22 @@
    "how": "manual"
   },
   "desc": "The deepest healing art of the water schools; the moon is its well.",
-  "id": "art_007"
+  "id": "art_007",
+  "rite": {
+   "name": "Rite of the Moonwell Restoration",
+   "needs": {
+    "place": "ancient spring",
+    "silver": 1327,
+    "herb": {
+     "n": 7,
+     "rarity": 2
+    }
+   },
+   "fail": 0.27,
+   "days": 6,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Tide Drowning Force",
@@ -181,7 +265,22 @@
    "how": "manual"
   },
   "desc": "A crushing swell of qi that soaks a foe and leaves them heavy.",
-  "id": "art_008"
+  "id": "art_008",
+  "rite": {
+   "name": "Rite of the Tide Drowning Force",
+   "needs": {
+    "place": "ancient spring",
+    "core": {
+     "element": "Water",
+     "n": 2
+    },
+    "silver": 3185
+   },
+   "fail": 0.33,
+   "days": 7,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Ancient Bark Shield",
@@ -223,7 +322,21 @@
    "how": "manual"
   },
   "desc": "Roots of qi that bind a foe's feet.",
-  "id": "art_010"
+  "id": "art_010",
+  "rite": {
+   "name": "Rite of the Green Thorn Palm",
+   "needs": {
+    "herb": {
+     "n": 4,
+     "rarity": 0
+    },
+    "place": "hidden cave"
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Ten Thousand Leaves Regrowth",
@@ -244,7 +357,25 @@
    "how": "manual"
   },
   "desc": "Wounds close like spring; a slow, steady cure.",
-  "id": "art_011"
+  "id": "art_011",
+  "rite": {
+   "name": "Rite of the Ten Thousand Leaves Regrowth",
+   "needs": {
+    "herb": {
+     "n": 7,
+     "rarity": 2
+    },
+    "silver": 1327,
+    "core": {
+     "element": "Wood",
+     "n": 2
+    }
+   },
+   "fail": 0.27,
+   "days": 6,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "World Tree Bulwark",
@@ -263,7 +394,26 @@
    "how": "inheritance"
   },
   "desc": "A ward of a tree older than the sects. Almost nothing breaks it quickly.",
-  "id": "art_012"
+  "id": "art_012",
+  "rite": {
+   "name": "Rite of the World Tree Bulwark",
+   "needs": {
+    "herb": {
+     "n": 13,
+     "rarity": 3
+    },
+    "silver": 7644,
+    "core": {
+     "element": "Wood",
+     "n": 3
+    },
+    "place": "hidden cave"
+   },
+   "fail": 0.39,
+   "days": 8,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Mountain Pressing Fist",
@@ -284,7 +434,18 @@
    "how": "manual"
   },
   "desc": "A fist that lands as if a mountain fell; it staggers more than it wounds.",
-  "id": "art_013"
+  "id": "art_013",
+  "rite": {
+   "name": "Rite of the Mountain Pressing Fist",
+   "needs": {
+    "weapon": 2,
+    "hp_cost": 0.25
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Stone Heart Palm",
@@ -305,7 +466,18 @@
    "how": "manual"
   },
   "desc": "Qi packed dense as granite, shaping a palm that cracks guards.",
-  "id": "art_014"
+  "id": "art_014",
+  "rite": {
+   "name": "Rite of the Stone Heart Palm",
+   "needs": {
+    "weapon": 3,
+    "place": "hidden cave"
+   },
+   "fail": 0.21,
+   "days": 5,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Earth Dragon Turning",
@@ -325,7 +497,19 @@
    "how": "manual"
   },
   "desc": "The ground itself heaves under the foe's feet.",
-  "id": "art_015"
+  "id": "art_015",
+  "rite": {
+   "name": "Rite of the Earth Dragon Turning",
+   "needs": {
+    "weapon": 5,
+    "hp_cost": 0.4,
+    "place": "hidden cave"
+   },
+   "fail": 0.33,
+   "days": 7,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Frost Needle Strike",
@@ -367,7 +551,18 @@
    "how": "manual"
   },
   "desc": "Cold that sinks past armour. One foe, no mercy.",
-  "id": "art_017"
+  "id": "art_017",
+  "rite": {
+   "name": "Rite of the Nine Winters Palm",
+   "needs": {
+    "place": "hidden cave",
+    "hp_cost": 0.3
+   },
+   "fail": 0.21,
+   "days": 5,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Absolute Zero Seal",
@@ -386,7 +581,26 @@
    "how": "manual"
   },
   "desc": "Time itself seems to slow around the target.",
-  "id": "art_018"
+  "id": "art_018",
+  "rite": {
+   "name": "Rite of the Absolute Zero Seal",
+   "needs": {
+    "place": "hidden cave",
+    "hp_cost": 0.45,
+    "herb": {
+     "n": 13,
+     "rarity": 3
+    },
+    "core": {
+     "element": "Ice",
+     "n": 3
+    }
+   },
+   "fail": 0.39,
+   "days": 8,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Thunder Step Palm",
@@ -407,7 +621,21 @@
    "how": "manual"
   },
   "desc": "A palm that lands before the thunder does.",
-  "id": "art_019"
+  "id": "art_019",
+  "rite": {
+   "name": "Rite of the Thunder Step Palm",
+   "needs": {
+    "core": {
+     "element": "Lightning",
+     "n": 1
+    },
+    "place": "ruined temple"
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Heavenly Tribulation Fist",
@@ -426,7 +654,25 @@
    "how": "manual"
   },
   "desc": "A fragment of tribulation lightning shaped into a blow; those struck are left shaking.",
-  "id": "art_020"
+  "id": "art_020",
+  "rite": {
+   "name": "Rite of the Heavenly Tribulation Fist",
+   "needs": {
+    "core": {
+     "element": "Lightning",
+     "n": 2
+    },
+    "hp_cost": 0.35,
+    "higher_kills": {
+     "n": 8,
+     "realm": 2
+    }
+   },
+   "fail": 0.27,
+   "days": 6,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Purple Lightning Cut",
@@ -447,7 +693,18 @@
    "how": "manual"
   },
   "desc": "A sword cut wrapped in violet lightning; the flesh shakes after.",
-  "id": "art_021"
+  "id": "art_021",
+  "rite": {
+   "name": "Rite of the Purple Lightning Cut",
+   "needs": {
+    "silver": 552,
+    "place": "ruined temple"
+   },
+   "fail": 0.21,
+   "days": 5,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Hollow Breath Palm",
@@ -468,7 +725,18 @@
    "how": "manual"
   },
   "desc": "A strike that leaves qi unmoored; the target's well runs thin.",
-  "id": "art_022"
+  "id": "art_022",
+  "rite": {
+   "name": "Rite of the Hollow Breath Palm",
+   "needs": {
+    "silver": 230,
+    "hp_cost": 0.25
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Void Walker's Steadying",
@@ -489,7 +757,21 @@
    "how": "manual"
   },
   "desc": "A trained emptiness that steadies the dantian and refills qi.",
-  "id": "art_023"
+  "id": "art_023",
+  "rite": {
+   "name": "Rite of the Void Walker's Steadying",
+   "needs": {
+    "silver": 552,
+    "higher_kills": {
+     "n": 6,
+     "realm": 1
+    }
+   },
+   "fail": 0.21,
+   "days": 5,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Heavenly Nothing",
@@ -508,7 +790,23 @@
    "how": "manual"
   },
   "desc": "A palm toward nowhere, from which nothing comes back.",
-  "id": "art_024"
+  "id": "art_024",
+  "rite": {
+   "name": "Rite of the Heavenly Nothing",
+   "needs": {
+    "silver": 7644,
+    "higher_kills": {
+     "n": 14,
+     "realm": 3
+    },
+    "place": "ruined temple",
+    "hp_cost": 0.45
+   },
+   "fail": 0.39,
+   "days": 8,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Iron Rain Needle",
@@ -529,7 +827,21 @@
    "how": "manual"
   },
   "desc": "Needles of tempered qi that pass through poise.",
-  "id": "art_025"
+  "id": "art_025",
+  "rite": {
+   "name": "Rite of the Iron Rain Needle",
+   "needs": {
+    "weapon": 2,
+    "core": {
+     "element": null,
+     "n": 1
+    }
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Ten Thousand Blades Return",
@@ -550,7 +862,19 @@
    "how": "manual"
   },
   "desc": "Spears of qi-forged steel that cut as they pierce.",
-  "id": "art_026"
+  "id": "art_026",
+  "rite": {
+   "name": "Rite of the Ten Thousand Blades Return",
+   "needs": {
+    "weapon": 4,
+    "silver": 1327,
+    "beast_kills": 29
+   },
+   "fail": 0.27,
+   "days": 6,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Golden Edge Sovereign",
@@ -569,7 +893,23 @@
    "how": "manual"
   },
   "desc": "A blade of pure metal qi; the old sword clans swore it was a myth.",
-  "id": "art_027"
+  "id": "art_027",
+  "rite": {
+   "name": "Rite of the Golden Edge Sovereign",
+   "needs": {
+    "weapon": 6,
+    "silver": 7644,
+    "beast_kills": 58,
+    "core": {
+     "element": null,
+     "n": 3
+    }
+   },
+   "fail": 0.39,
+   "days": 8,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "White Bone Splinter",
@@ -590,7 +930,18 @@
    "how": "manual"
   },
   "desc": "Splinters of bone-qi that fracture the foe's frame.",
-  "id": "art_028"
+  "id": "art_028",
+  "rite": {
+   "name": "Rite of the White Bone Splinter",
+   "needs": {
+    "beast_kills": 15,
+    "human_kills": 40
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 1.2,
+   "bounty": false
+  }
  },
  {
   "name": "Skeleton Court Decree",
@@ -611,7 +962,19 @@
    "how": "manual"
   },
   "desc": "Commands the very bone of an enemy to turn against them.",
-  "id": "art_029"
+  "id": "art_029",
+  "rite": {
+   "name": "Rite of the Skeleton Court Decree",
+   "needs": {
+    "beast_kills": 29,
+    "hp_cost": 0.35,
+    "place": "ruined temple"
+   },
+   "fail": 0.27,
+   "days": 6,
+   "sin": 2.0,
+   "bounty": false
+  }
  },
  {
   "name": "Shadow Opening Strike",
@@ -632,7 +995,18 @@
    "how": "manual"
   },
   "desc": "Strike from the dark and the first blow lands unmeasured.",
-  "id": "art_030"
+  "id": "art_030",
+  "rite": {
+   "name": "Rite of the Shadow Opening Strike",
+   "needs": {
+    "human_kills": 40,
+    "place": "ruined temple"
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 2.4,
+   "bounty": true
+  }
  },
  {
   "name": "Heart-Devil Gaze",
@@ -653,7 +1027,22 @@
    "how": "manual"
   },
   "desc": "A look that plants a fear the target cannot fully name.",
-  "id": "art_031"
+  "id": "art_031",
+  "rite": {
+   "name": "Rite of the Heart-Devil Gaze",
+   "needs": {
+    "human_kills": 73,
+    "higher_kills": {
+     "n": 8,
+     "realm": 2
+    },
+    "place": "ruined temple"
+   },
+   "fail": 0.27,
+   "days": 6,
+   "sin": 4.0,
+   "bounty": true
+  }
  },
  {
   "name": "Night Without Dawn",
@@ -672,7 +1061,23 @@
    "how": "manual"
   },
   "desc": "The sun refuses to rise on the struck.",
-  "id": "art_032"
+  "id": "art_032",
+  "rite": {
+   "name": "Rite of the Night Without Dawn",
+   "needs": {
+    "human_kills": 133,
+    "hp_cost": 0.45,
+    "place": "hidden cave",
+    "higher_kills": {
+     "n": 14,
+     "realm": 3
+    }
+   },
+   "fail": 0.39,
+   "days": 8,
+   "sin": 5.6,
+   "bounty": true
+  }
  },
  {
   "name": "Blood Boil Palm",
@@ -687,11 +1092,21 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "blood_compression"
+   "how": "ritual"
   },
   "desc": "Spill your own blood to hit harder; the closer to death, the wilder the force.",
-  "id": "art_033"
+  "id": "art_033",
+  "rite": {
+   "name": "Rite of the Blood Boil Palm",
+   "needs": {
+    "human_kills": 100,
+    "essence": 60
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 3.0,
+   "bounty": true
+  }
  },
  {
   "name": "Crimson Frenzy Fist",
@@ -706,11 +1121,21 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "blood_compression"
+   "how": "ritual"
   },
   "desc": "A berserker's art. Pain is the fuel.",
-  "id": "art_034"
+  "id": "art_034",
+  "rite": {
+   "name": "Rite of the Crimson Frenzy Fist",
+   "needs": {
+    "human_kills": 135,
+    "hp_cost": 0.3
+   },
+   "fail": 0.21,
+   "days": 5,
+   "sin": 4.0,
+   "bounty": true
+  }
  },
  {
   "name": "Heart-Blood Compression",
@@ -725,11 +1150,25 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "blood_compression"
+   "how": "ritual"
   },
   "desc": "The blood of a hundred, pressed into a single pearl and a single blow.",
-  "id": "art_035"
+  "id": "art_035",
+  "rite": {
+   "name": "Rite of the Heart-Blood Compression",
+   "needs": {
+    "human_kills": 182,
+    "higher_kills": {
+     "n": 8,
+     "realm": 2
+    },
+    "hp_cost": 0.35
+   },
+   "fail": 0.27,
+   "days": 6,
+   "sin": 5.0,
+   "bounty": true
+  }
  },
  {
   "name": "Blood Sea Annihilation",
@@ -744,11 +1183,26 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "blood_compression"
+   "how": "ritual"
   },
   "desc": "A tide of blood that boils the lower realms in their own veins.",
-  "id": "art_036"
+  "id": "art_036",
+  "rite": {
+   "name": "Rite of the Blood Sea Annihilation",
+   "needs": {
+    "human_kills": 332,
+    "hp_cost": 0.45,
+    "essence": 199,
+    "higher_kills": {
+     "n": 14,
+     "realm": 3
+    }
+   },
+   "fail": 0.39,
+   "days": 8,
+   "sin": 7.0,
+   "bounty": true
+  }
  },
  {
   "name": "Poison Needle Flick",
@@ -763,11 +1217,21 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "venom_tempering"
+   "how": "ritual"
   },
   "desc": "A hair-thin dart of venom-qi.",
-  "id": "art_037"
+  "id": "art_037",
+  "rite": {
+   "name": "Rite of the Poison Needle Flick",
+   "needs": {
+    "poisoned": 6,
+    "beast_kills": 11
+   },
+   "fail": 0.09,
+   "days": 3,
+   "sin": 0.6,
+   "bounty": false
+  }
  },
  {
   "name": "Ten Thousand Poison Palm",
@@ -782,11 +1246,24 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "venom_tempering"
+   "how": "ritual"
   },
   "desc": "A palm slick with a dozen toxins at once.",
-  "id": "art_038"
+  "id": "art_038",
+  "rite": {
+   "name": "Rite of the Ten Thousand Poison Palm",
+   "needs": {
+    "poisoned": 10,
+    "herb": {
+     "n": 5,
+     "rarity": 2
+    }
+   },
+   "fail": 0.21,
+   "days": 5,
+   "sin": 1.2,
+   "bounty": false
+  }
  },
  {
   "name": "Centipede Court Mantra",
@@ -801,11 +1278,22 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "venom_tempering"
+   "how": "ritual"
   },
   "desc": "A chant that wakes the venom sleeping in the blood.",
-  "id": "art_039"
+  "id": "art_039",
+  "rite": {
+   "name": "Rite of the Centipede Court Mantra",
+   "needs": {
+    "poisoned": 18,
+    "beast_kills": 41,
+    "hp_cost": 0.4
+   },
+   "fail": 0.33,
+   "days": 7,
+   "sin": 1.8,
+   "bounty": false
+  }
  },
  {
   "name": "Basic Palm Strike",
@@ -868,7 +1356,18 @@
    "how": "manual"
   },
   "desc": "Pure qi, no element, nothing to resist.",
-  "id": "art_042"
+  "id": "art_042",
+  "rite": {
+   "name": "Rite of the Heaven Leveling Palm",
+   "needs": {
+    "silver": 552,
+    "beast_kills": 21
+   },
+   "fail": 0.21,
+   "days": 5,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Wind Splitting Sword",
@@ -907,7 +1406,18 @@
    "how": "manual"
   },
   "desc": "The first form of an orthodox sword hall; precise and honest.",
-  "id": "art_044"
+  "id": "art_044",
+  "rite": {
+   "name": "Rite of the Heavenly Sword Hall First Form",
+   "needs": {
+    "silver": 230,
+    "weapon": 2
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Nine Swallows Return",
@@ -928,7 +1438,22 @@
    "how": "manual"
   },
   "desc": "Nine cuts from nine angles, the last always reaching.",
-  "id": "art_045"
+  "id": "art_045",
+  "rite": {
+   "name": "Rite of the Nine Swallows Return",
+   "needs": {
+    "silver": 1327,
+    "herb": {
+     "n": 7,
+     "rarity": 2
+    },
+    "beast_kills": 29
+   },
+   "fail": 0.27,
+   "days": 6,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Tiger Breaking Blade",
@@ -949,7 +1474,21 @@
    "how": "manual"
   },
   "desc": "A heavy descending chop for hard hitters.",
-  "id": "art_046"
+  "id": "art_046",
+  "rite": {
+   "name": "Rite of the Tiger Breaking Blade",
+   "needs": {
+    "silver": 230,
+    "herb": {
+     "n": 4,
+     "rarity": 0
+    }
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Black Tortoise Cleaver",
@@ -970,7 +1509,19 @@
    "how": "manual"
   },
   "desc": "A cleaver art that stuns what it does not cut.",
-  "id": "art_047"
+  "id": "art_047",
+  "rite": {
+   "name": "Rite of the Black Tortoise Cleaver",
+   "needs": {
+    "silver": 1327,
+    "place": "ruined temple",
+    "weapon": 4
+   },
+   "fail": 0.27,
+   "days": 6,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Viper Tooth Dagger",
@@ -1012,7 +1563,21 @@
    "how": "manual"
   },
   "desc": "A dagger art taught to assassins; it opens veins.",
-  "id": "art_049"
+  "id": "art_049",
+  "rite": {
+   "name": "Rite of the Shadow Step Dagger",
+   "needs": {
+    "silver": 552,
+    "herb": {
+     "n": 5,
+     "rarity": 2
+    }
+   },
+   "fail": 0.21,
+   "days": 5,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Mountain Collapsing Mace",
@@ -1033,7 +1598,21 @@
    "how": "manual"
   },
   "desc": "The mace art of the old border guard; it stuns.",
-  "id": "art_050"
+  "id": "art_050",
+  "rite": {
+   "name": "Rite of the Mountain Collapsing Mace",
+   "needs": {
+    "silver": 230,
+    "herb": {
+     "n": 4,
+     "rarity": 0
+    }
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Iron Fist of the Nine Provinces",
@@ -1054,7 +1633,18 @@
    "how": "manual"
   },
   "desc": "A fist art taught in provincial guard halls.",
-  "id": "art_051"
+  "id": "art_051",
+  "rite": {
+   "name": "Rite of the Iron Fist of the Nine Provinces",
+   "needs": {
+    "silver": 552,
+    "place": "hidden cave"
+   },
+   "fail": 0.21,
+   "days": 5,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Cloud Step",
@@ -1096,7 +1686,18 @@
    "how": "manual"
   },
   "desc": "Skimming the ground the way a swallow skims water.",
-  "id": "art_053"
+  "id": "art_053",
+  "rite": {
+   "name": "Rite of the Swallow Stride",
+   "needs": {
+    "silver": 230,
+    "weapon": 2
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Mist Walk Footwork",
@@ -1117,7 +1718,18 @@
    "how": "manual"
   },
   "desc": "Move through a crowd and leave only a rumour.",
-  "id": "art_054"
+  "id": "art_054",
+  "rite": {
+   "name": "Rite of the Mist Walk Footwork",
+   "needs": {
+    "silver": 552,
+    "place": "hidden cave"
+   },
+   "fail": 0.21,
+   "days": 5,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Heavenly Ladder Ascension",
@@ -1136,7 +1748,19 @@
    "how": "manual"
   },
   "desc": "Climb the air itself a step at a time.",
-  "id": "art_055"
+  "id": "art_055",
+  "rite": {
+   "name": "Rite of the Heavenly Ladder Ascension",
+   "needs": {
+    "silver": 3185,
+    "beast_kills": 41,
+    "weapon": 5
+   },
+   "fail": 0.33,
+   "days": 7,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Iron Cloth",
@@ -1178,7 +1802,18 @@
    "how": "manual"
   },
   "desc": "A body that turns edges aside.",
-  "id": "art_057"
+  "id": "art_057",
+  "rite": {
+   "name": "Rite of the Diamond Body",
+   "needs": {
+    "silver": 552,
+    "beast_kills": 21
+   },
+   "fail": 0.21,
+   "days": 5,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Turtle Breath",
@@ -1199,7 +1834,21 @@
    "how": "manual"
   },
   "desc": "A breathing art that steadies a hard-trained body against deviation.",
-  "id": "art_058"
+  "id": "art_058",
+  "rite": {
+   "name": "Rite of the Turtle Breath",
+   "needs": {
+    "silver": 230,
+    "herb": {
+     "n": 4,
+     "rarity": 0
+    }
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Immovable Mountain Frame",
@@ -1218,7 +1867,19 @@
    "how": "manual"
   },
   "desc": "A frame that does not move when pushed.",
-  "id": "art_059"
+  "id": "art_059",
+  "rite": {
+   "name": "Rite of the Immovable Mountain Frame",
+   "needs": {
+    "silver": 3185,
+    "beast_kills": 41,
+    "place": "ancient spring"
+   },
+   "fail": 0.33,
+   "days": 7,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Mending Breath",
@@ -1260,7 +1921,18 @@
    "how": "manual"
   },
   "desc": "A method that returns qi to a drained dantian.",
-  "id": "art_061"
+  "id": "art_061",
+  "rite": {
+   "name": "Rite of the Qi Gathering Method",
+   "needs": {
+    "silver": 230,
+    "weapon": 2
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 0.0,
+   "bounty": false
+  }
  },
  {
   "name": "Azure Palm",
@@ -3873,11 +4545,21 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "blood_compression"
+   "how": "ritual"
   },
   "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-2 blood strike art.",
-  "id": "art_188"
+  "id": "art_188",
+  "rite": {
+   "name": "Rite of the Nameless Pulse Rending",
+   "needs": {
+    "human_kills": 100,
+    "essence": 44
+   },
+   "fail": 0.09,
+   "days": 3,
+   "sin": 2.0,
+   "bounty": true
+  }
  },
  {
   "name": "Azure Blood Palm",
@@ -3892,11 +4574,24 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "blood_compression"
+   "how": "ritual"
   },
   "desc": "Said to have been left by a master who never took a disciple. A tier-2 blood strike art.",
-  "id": "art_189"
+  "id": "art_189",
+  "rite": {
+   "name": "Rite of the Azure Blood Palm",
+   "needs": {
+    "human_kills": 100,
+    "higher_kills": {
+     "n": 4,
+     "realm": 0
+    }
+   },
+   "fail": 0.09,
+   "days": 3,
+   "sin": 2.0,
+   "bounty": true
+  }
  },
  {
   "name": "Broken Vein Strike",
@@ -3911,11 +4606,21 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "blood_compression"
+   "how": "ritual"
   },
   "desc": "A once-famous art that fell out of fashion. A tier-3 blood strike art.",
-  "id": "art_190"
+  "id": "art_190",
+  "rite": {
+   "name": "Rite of the Broken Vein Strike",
+   "needs": {
+    "human_kills": 100,
+    "essence": 60
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 3.0,
+   "bounty": true
+  }
  },
  {
   "name": "Azure Pulse Rending",
@@ -3930,11 +4635,21 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "blood_compression"
+   "how": "ritual"
   },
   "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-3 blood strike art.",
-  "id": "art_191"
+  "id": "art_191",
+  "rite": {
+   "name": "Rite of the Azure Pulse Rending",
+   "needs": {
+    "human_kills": 100,
+    "essence": 60
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 3.0,
+   "bounty": true
+  }
  },
  {
   "name": "Crimson Blood Palm",
@@ -3949,11 +4664,24 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "blood_compression"
+   "how": "ritual"
   },
   "desc": "A rough art with a very good second half. A tier-4 blood strike art.",
-  "id": "art_192"
+  "id": "art_192",
+  "rite": {
+   "name": "Rite of the Crimson Blood Palm",
+   "needs": {
+    "human_kills": 135,
+    "higher_kills": {
+     "n": 6,
+     "realm": 1
+    }
+   },
+   "fail": 0.21,
+   "days": 5,
+   "sin": 4.0,
+   "bounty": true
+  }
  },
  {
   "name": "Ninefold Vein Strike",
@@ -3968,11 +4696,24 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "blood_compression"
+   "how": "ritual"
   },
   "desc": "Said to have been left by a master who never took a disciple. A tier-4 blood strike art.",
-  "id": "art_193"
+  "id": "art_193",
+  "rite": {
+   "name": "Rite of the Ninefold Vein Strike",
+   "needs": {
+    "human_kills": 135,
+    "higher_kills": {
+     "n": 6,
+     "realm": 1
+    }
+   },
+   "fail": 0.21,
+   "days": 5,
+   "sin": 4.0,
+   "bounty": true
+  }
  },
  {
   "name": "Iron Pulse Rending",
@@ -3987,11 +4728,25 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "blood_compression"
+   "how": "ritual"
   },
   "desc": "A rough art with a very good second half. A tier-5 blood strike art.",
-  "id": "art_194"
+  "id": "art_194",
+  "rite": {
+   "name": "Rite of the Iron Pulse Rending",
+   "needs": {
+    "human_kills": 182,
+    "higher_kills": {
+     "n": 8,
+     "realm": 2
+    },
+    "hp_cost": 0.35
+   },
+   "fail": 0.27,
+   "days": 6,
+   "sin": 5.0,
+   "bounty": true
+  }
  },
  {
   "name": "Hollow Crimson Fist",
@@ -4006,11 +4761,25 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "blood_compression"
+   "how": "ritual"
   },
   "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-5 blood strike art.",
-  "id": "art_195"
+  "id": "art_195",
+  "rite": {
+   "name": "Rite of the Hollow Crimson Fist",
+   "needs": {
+    "human_kills": 182,
+    "higher_kills": {
+     "n": 8,
+     "realm": 2
+    },
+    "hp_cost": 0.35
+   },
+   "fail": 0.27,
+   "days": 6,
+   "sin": 5.0,
+   "bounty": true
+  }
  },
  {
   "name": "Coiled Blood Palm",
@@ -4025,11 +4794,22 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "blood_compression"
+   "how": "ritual"
   },
   "desc": "A rough art with a very good second half. A tier-6 blood strike art.",
-  "id": "art_196"
+  "id": "art_196",
+  "rite": {
+   "name": "Rite of the Coiled Blood Palm",
+   "needs": {
+    "human_kills": 246,
+    "hp_cost": 0.4,
+    "essence": 148
+   },
+   "fail": 0.33,
+   "days": 7,
+   "sin": 6.0,
+   "bounty": true
+  }
  },
  {
   "name": "Azure Vein Strike",
@@ -4044,11 +4824,25 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "blood_compression"
+   "how": "ritual"
   },
   "desc": "A rough art with a very good second half. A tier-6 blood strike art.",
-  "id": "art_197"
+  "id": "art_197",
+  "rite": {
+   "name": "Rite of the Azure Vein Strike",
+   "needs": {
+    "human_kills": 246,
+    "higher_kills": {
+     "n": 11,
+     "realm": 2
+    },
+    "essence": 148
+   },
+   "fail": 0.33,
+   "days": 7,
+   "sin": 6.0,
+   "bounty": true
+  }
  },
  {
   "name": "Burning Gore Strike",
@@ -4063,11 +4857,26 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "blood_compression"
+   "how": "ritual"
   },
   "desc": "Recorded on a scroll found in a flooded cave. A tier-7 blood strike art.",
-  "id": "art_198"
+  "id": "art_198",
+  "rite": {
+   "name": "Rite of the Burning Gore Strike",
+   "needs": {
+    "human_kills": 332,
+    "higher_kills": {
+     "n": 14,
+     "realm": 3
+    },
+    "hp_cost": 0.45,
+    "essence": 199
+   },
+   "fail": 0.39,
+   "days": 8,
+   "sin": 7.0,
+   "bounty": true
+  }
  },
  {
   "name": "Rising Gore Strike",
@@ -4082,11 +4891,26 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "blood_compression"
+   "how": "ritual"
   },
   "desc": "Passed down in one family for four generations. A tier-7 blood strike art.",
-  "id": "art_199"
+  "id": "art_199",
+  "rite": {
+   "name": "Rite of the Rising Gore Strike",
+   "needs": {
+    "human_kills": 332,
+    "higher_kills": {
+     "n": 14,
+     "realm": 3
+    },
+    "essence": 199,
+    "hp_cost": 0.45
+   },
+   "fail": 0.39,
+   "days": 8,
+   "sin": 7.0,
+   "bounty": true
+  }
  },
  {
   "name": "Broken Crimson Fist",
@@ -4101,11 +4925,26 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "blood_compression"
+   "how": "ritual"
   },
   "desc": "A rough art with a very good second half. A tier-8 blood strike art.",
-  "id": "art_200"
+  "id": "art_200",
+  "rite": {
+   "name": "Rite of the Broken Crimson Fist",
+   "needs": {
+    "human_kills": 448,
+    "essence": 269,
+    "higher_kills": {
+     "n": 19,
+     "realm": 3
+    },
+    "hp_cost": 0.5
+   },
+   "fail": 0.45,
+   "days": 9,
+   "sin": 8.0,
+   "bounty": true
+  }
  },
  {
   "name": "Burning Vein Strike",
@@ -4120,11 +4959,26 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "blood_compression"
+   "how": "ritual"
   },
   "desc": "A once-famous art that fell out of fashion. A tier-8 blood strike art.",
-  "id": "art_201"
+  "id": "art_201",
+  "rite": {
+   "name": "Rite of the Burning Vein Strike",
+   "needs": {
+    "human_kills": 448,
+    "higher_kills": {
+     "n": 19,
+     "realm": 3
+    },
+    "hp_cost": 0.5,
+    "essence": 269
+   },
+   "fail": 0.45,
+   "days": 9,
+   "sin": 8.0,
+   "bounty": true
+  }
  },
  {
   "name": "Wandering Venom Mist",
@@ -4139,11 +4993,24 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "venom_tempering"
+   "how": "ritual"
   },
   "desc": "A once-famous art that fell out of fashion. A tier-2 venom strike art.",
-  "id": "art_202"
+  "id": "art_202",
+  "rite": {
+   "name": "Rite of the Wandering Venom Mist",
+   "needs": {
+    "poisoned": 6,
+    "herb": {
+     "n": 3,
+     "rarity": 0
+    }
+   },
+   "fail": 0.09,
+   "days": 3,
+   "sin": 0.6,
+   "bounty": false
+  }
  },
  {
   "name": "Falling Spider Fist",
@@ -4158,11 +5025,21 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "venom_tempering"
+   "how": "ritual"
   },
   "desc": "A once-famous art that fell out of fashion. A tier-2 venom strike art.",
-  "id": "art_203"
+  "id": "art_203",
+  "rite": {
+   "name": "Rite of the Falling Spider Fist",
+   "needs": {
+    "poisoned": 6,
+    "beast_kills": 11
+   },
+   "fail": 0.09,
+   "days": 3,
+   "sin": 0.6,
+   "bounty": false
+  }
  },
  {
   "name": "Sleeping Toxin Needle",
@@ -4177,11 +5054,21 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "venom_tempering"
+   "how": "ritual"
   },
   "desc": "A once-famous art that fell out of fashion. A tier-3 venom strike art.",
-  "id": "art_204"
+  "id": "art_204",
+  "rite": {
+   "name": "Rite of the Sleeping Toxin Needle",
+   "needs": {
+    "poisoned": 8,
+    "hp_cost": 0.25
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 0.9,
+   "bounty": false
+  }
  },
  {
   "name": "Iron Viper Palm",
@@ -4196,11 +5083,21 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "venom_tempering"
+   "how": "ritual"
   },
   "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-3 venom strike art.",
-  "id": "art_205"
+  "id": "art_205",
+  "rite": {
+   "name": "Rite of the Iron Viper Palm",
+   "needs": {
+    "poisoned": 8,
+    "beast_kills": 15
+   },
+   "fail": 0.15,
+   "days": 4,
+   "sin": 0.9,
+   "bounty": false
+  }
  },
  {
   "name": "Azure Venom Mist",
@@ -4215,11 +5112,24 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "venom_tempering"
+   "how": "ritual"
   },
   "desc": "Copied out by a wandering scholar and sold to anyone who asked. A tier-4 venom strike art.",
-  "id": "art_206"
+  "id": "art_206",
+  "rite": {
+   "name": "Rite of the Azure Venom Mist",
+   "needs": {
+    "poisoned": 10,
+    "herb": {
+     "n": 5,
+     "rarity": 2
+    }
+   },
+   "fail": 0.21,
+   "days": 5,
+   "sin": 1.2,
+   "bounty": false
+  }
  },
  {
   "name": "Nameless Toxin Needle",
@@ -4234,11 +5144,21 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "venom_tempering"
+   "how": "ritual"
   },
   "desc": "Taught in the back halls of a small school. A tier-4 venom strike art.",
-  "id": "art_207"
+  "id": "art_207",
+  "rite": {
+   "name": "Rite of the Nameless Toxin Needle",
+   "needs": {
+    "poisoned": 10,
+    "beast_kills": 21
+   },
+   "fail": 0.21,
+   "days": 5,
+   "sin": 1.2,
+   "bounty": false
+  }
  },
  {
   "name": "Jade Scorpion Strike",
@@ -4253,11 +5173,22 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "venom_tempering"
+   "how": "ritual"
   },
   "desc": "Taught in the back halls of a small school. A tier-5 venom strike art.",
-  "id": "art_208"
+  "id": "art_208",
+  "rite": {
+   "name": "Rite of the Jade Scorpion Strike",
+   "needs": {
+    "poisoned": 14,
+    "hp_cost": 0.35,
+    "beast_kills": 29
+   },
+   "fail": 0.27,
+   "days": 6,
+   "sin": 1.5,
+   "bounty": false
+  }
  },
  {
   "name": "Roaring Spider Fist",
@@ -4272,11 +5203,22 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "venom_tempering"
+   "how": "ritual"
   },
   "desc": "Passed down in one family for four generations. A tier-5 venom strike art.",
-  "id": "art_209"
+  "id": "art_209",
+  "rite": {
+   "name": "Rite of the Roaring Spider Fist",
+   "needs": {
+    "poisoned": 14,
+    "hp_cost": 0.35,
+    "beast_kills": 29
+   },
+   "fail": 0.27,
+   "days": 6,
+   "sin": 1.5,
+   "bounty": false
+  }
  },
  {
   "name": "Ninefold Scorpion Strike",
@@ -4291,11 +5233,25 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "venom_tempering"
+   "how": "ritual"
   },
   "desc": "A rough art with a very good second half. A tier-6 venom strike art.",
-  "id": "art_210"
+  "id": "art_210",
+  "rite": {
+   "name": "Rite of the Ninefold Scorpion Strike",
+   "needs": {
+    "poisoned": 18,
+    "beast_kills": 41,
+    "herb": {
+     "n": 10,
+     "rarity": 2
+    }
+   },
+   "fail": 0.33,
+   "days": 7,
+   "sin": 1.8,
+   "bounty": false
+  }
  },
  {
   "name": "Sleeping Gall Palm",
@@ -4310,11 +5266,22 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "venom_tempering"
+   "how": "ritual"
   },
   "desc": "A rough art with a very good second half. A tier-6 venom strike art.",
-  "id": "art_211"
+  "id": "art_211",
+  "rite": {
+   "name": "Rite of the Sleeping Gall Palm",
+   "needs": {
+    "poisoned": 18,
+    "beast_kills": 41,
+    "hp_cost": 0.4
+   },
+   "fail": 0.33,
+   "days": 7,
+   "sin": 1.8,
+   "bounty": false
+  }
  },
  {
   "name": "Ancient Spider Fist",
@@ -4329,11 +5296,26 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "venom_tempering"
+   "how": "ritual"
   },
   "desc": "Passed down in one family for four generations. A tier-7 venom strike art.",
-  "id": "art_212"
+  "id": "art_212",
+  "rite": {
+   "name": "Rite of the Ancient Spider Fist",
+   "needs": {
+    "poisoned": 23,
+    "hp_cost": 0.45,
+    "herb": {
+     "n": 13,
+     "rarity": 3
+    },
+    "beast_kills": 58
+   },
+   "fail": 0.39,
+   "days": 8,
+   "sin": 2.1,
+   "bounty": false
+  }
  },
  {
   "name": "Frozen Spider Fist",
@@ -4348,11 +5330,26 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "venom_tempering"
+   "how": "ritual"
   },
   "desc": "Taught in the back halls of a small school. A tier-7 venom strike art.",
-  "id": "art_213"
+  "id": "art_213",
+  "rite": {
+   "name": "Rite of the Frozen Spider Fist",
+   "needs": {
+    "poisoned": 23,
+    "beast_kills": 58,
+    "herb": {
+     "n": 13,
+     "rarity": 3
+    },
+    "hp_cost": 0.45
+   },
+   "fail": 0.39,
+   "days": 8,
+   "sin": 2.1,
+   "bounty": false
+  }
  },
  {
   "name": "Jade Toxin Needle",
@@ -4367,11 +5364,26 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "venom_tempering"
+   "how": "ritual"
   },
   "desc": "A rough art with a very good second half. A tier-8 venom strike art.",
-  "id": "art_214"
+  "id": "art_214",
+  "rite": {
+   "name": "Rite of the Jade Toxin Needle",
+   "needs": {
+    "poisoned": 30,
+    "beast_kills": 81,
+    "herb": {
+     "n": 18,
+     "rarity": 3
+    },
+    "hp_cost": 0.5
+   },
+   "fail": 0.45,
+   "days": 9,
+   "sin": 2.4,
+   "bounty": false
+  }
  },
  {
   "name": "Iron Spider Fist",
@@ -4386,11 +5398,26 @@
    "master"
   ],
   "acquire": {
-   "how": "ritual",
-   "recipe": "venom_tempering"
+   "how": "ritual"
   },
   "desc": "Said to have been left by a master who never took a disciple. A tier-8 venom strike art.",
-  "id": "art_215"
+  "id": "art_215",
+  "rite": {
+   "name": "Rite of the Iron Spider Fist",
+   "needs": {
+    "poisoned": 30,
+    "hp_cost": 0.5,
+    "beast_kills": 81,
+    "herb": {
+     "n": 18,
+     "rarity": 3
+    }
+   },
+   "fail": 0.45,
+   "days": 9,
+   "sin": 2.4,
+   "bounty": false
+  }
  },
  {
   "name": "Sovereign Steel Palm",

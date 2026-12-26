@@ -33,7 +33,7 @@ Item cards (type, function, who can work it, freshness, price range), haggling, 
 - A fixed catalog of cards (name, tier, rarity, type, element, sites, acquire rule). Cards become world sheets once, with the same numbers in every world.
 - Loot sites ask the engine for a few matching cards; the first is the default; the narrator may swap once with `pick`.
 - `acquire` rules: manual, inheritance (tombs and vaults only), ritual (Blood and Venom), teacher.
-- Rites make acquisition a story: kill, drain, compress, eat. Heavy hidden sin and a bounty. Recipes come from loot scraps or from dark masters (rumour, then teaching, by attitude).
+- Rites make acquisition a story. Every ritual art (Blood, Venom) and every signature art of tier 3+ has its own rite: a unique name and 2–4 demands (kills, drained blood, poisonings, herbs, cores, a sacrificed weapon, silver, life, a place, higher-realm kills). The higher the tier the more it asks and the likelier it fails. Failure loses the ingredients and hurts. Heavy hidden sin and a bounty for blood and dark rites. Rites come from loot scraps or from dark masters (rumour, then teaching, by attitude). Tier 1–2 arts are plain manuals; they need no rite.
 - Mastery sources differ by element (Blood from blood spent, Venom from poisonings dealt).
 
 ## Open ideas, not built

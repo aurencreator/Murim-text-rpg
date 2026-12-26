@@ -289,7 +289,11 @@ def gen_npc(w, rng, role, loc_id, allegiance, *, sect=None, realm=0, layer=None,
         if len(held) > 1:
             n["elements"] = held
         if role in ("elder", "hidden master") and allegiance in ("Unorthodox", "Demonic") and er.random() < NPC_RITE_P:
-            n["rites"] = [er.choices(["blood_compression", "venom_tempering"], [6, 4] if allegiance == "Demonic" else [4, 6])[0]]
+            from . import library
+            want = ("Blood", "Dark", "Bone", "Venom") if allegiance == "Demonic" else ("Venom", "Bone", "Dark", "Blood")
+            pool = [c for c in library.catalog().values() if "rite" in c and c["element"] in want and 2 <= c["tier"] <= realm + 2]
+            if pool:                                    # a master teaches the rite of one art, shaped by what their lands practise
+                n["rites"] = [er.choices(pool, [3 if c["element"] == want[0] else 2 if c["element"] == want[1] else 1 for c in pool])[0]["id"]]
     n["hp"] = rules.derived(n)["max_hp"]
     require_valid("npc", n)
     w["npcs"][n["id"]] = n

@@ -434,16 +434,6 @@ NPC_ELEM_COUNT_PROM = [(1, 60), (2, 28), (3, 8), (4, 3), (5, 1)]   # notable peo
 NPC_RITE_P = 0.35                                                # share of demonic/unorthodox elders and hidden masters who know a dark rite
 RITE_TEACH_ATT, RITE_RUMOUR_ATT = 50, 25                         # attitude needed to be taught a rite / to hear a rumour of one
 ELEM_CAP_W = [(2, 68.0), (3, 18.0), (4, 8.0), (5, 3.5), (6, 1.5), (7, 0.7), (8, 0.3)]   # how many elements a body can hold; only the Myriad Dao Body holds them all
-RITUALS = {
-    "blood_compression": {"name": "Blood Compression Rite", "element": "Blood", "pearl": "Blood Pearl",
-                          "needs": {"human_kills": 100, "essence": 100},
-                          "hint": "Kill a hundred people, drain the blood of each fresh corpse, and press it into a pearl. Eat the pearl and the art is yours.",
-                          "sin_per_essence": 0.8, "days": 3},
-    "venom_tempering": {"name": "Venom Tempering Rite", "element": "Venom", "pearl": "Venom Gall",
-                        "needs": {"poisoned": 10, "herb": 5},
-                        "hint": "Survive being poisoned ten times, then steep five herbs in your own blood. Swallow the gall and your qi takes the venom.",
-                        "sin_per_essence": 0.0, "days": 5},
-}
 ELEMENT_ITEMS = {   # name, tier, where the stories say it lies
     "Fire": ("Spirit Flame Ember", 3), "Water": ("Ancient Spring Water", 3), "Wood": ("Heartwood Seed", 3), "Earth": ("Mountain Core Stone", 3),
     "Ice": ("Frost Lotus Heart", 4), "Lightning": ("Thunder-struck Jade", 4), "Void": ("Void Shard", 5),

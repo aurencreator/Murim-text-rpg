@@ -131,7 +131,7 @@ class LibraryMixin:
             return self._fail("Nothing like that in the library.")
         return self._finish(True, f"Library ({len(rows)} match; showing 8; for the narrator's reference only):\n" + "\n".join(rows[:8]), kind="library")
 
-    # ------------------------------------------------------------ rites
+    # ------------------------------------------------------------ rites: every ritual art and every signature art of tier 3+ has its own rite
     def rites(self, target=""):
         """Ask a demonic or unorthodox master about dark rites: a stranger gets nothing, an acquaintance a rumour, a friend the rite itself (for a price)."""
         p = self.p
@@ -143,37 +143,23 @@ class LibraryMixin:
             return self._finish(True, f"{n['name']} gives you a blank look; whatever they know, it is not that.", kind="rites", npc=n["id"])
         if att < RITE_RUMOUR_ATT:
             return self._finish(True, f"{n['name']} studies you and says nothing. Not to a stranger.", kind="rites", npc=n["id"])
-        k = n["rites"][0]
-        R = RITUALS[k]
-        if k in p.get("recipes", []):
-            return self._finish(True, f"{n['name']} nods: you already know the {R['name']}.", kind="rites", npc=n["id"])
+        cid = n["rites"][0]
+        c = catalog()[cid]
+        if cid in p.get("recipes", []):
+            return self._finish(True, f"{n['name']} nods: you already know the {c['rite']['name']}.", kind="rites", npc=n["id"])
         if att < RITE_TEACH_ATT:
             rumours = p.setdefault("rumours", [])
-            if k not in rumours:
-                rumours.append(k)
-            return self._finish(True, f"{n['name']} lowers their voice. A rumour, only: " + R["hint"].split(".")[0] + ". Earn their trust if you want the whole of it.", kind="rites", npc=n["id"])
-        price = int(40 * 2.4 ** n["realm"])
+            if cid not in rumours:
+                rumours.append(cid)
+            k = next(iter(c["rite"]["needs"]))
+            return self._finish(True, f"{n['name']} lowers their voice. A rumour, only: there is a rite for the {c['name']}, and it begins with {self._need_phrase(k, c['rite']['needs'][k])}. Earn their trust if you want the whole of it.", kind="rites", npc=n["id"])
+        price = int(40 * 2.4 ** c["tier"])
         if p["money"] < price:
-            return self._fail(f"{n['name']} will teach you the {R['name']} for {rules.money_str(price)}; you cannot pay it.")
+            return self._fail(f"{n['name']} will teach you the {c['rite']['name']} for {rules.money_str(price)}; you cannot pay it.")
         p["money"] -= price
-        p.setdefault("recipes", []).append(k)
+        p.setdefault("recipes", []).append(cid)
         self._deed("sin", 1.0)
-        return self._finish(True, f"For {rules.money_str(price)}, {n['name']} teaches you the {R['name']}: {R['hint']}", kind="rites", npc=n["id"])
-
-    def _corpses(self):
-        c = self.p.get("corpses") or {}
-        return c.get("n", 0) if c.get("day", -9) >= self.day - 1 and c.get("loc") == self.p["loc"] else 0
-
-    def _count_kill(self, n):
-        p = self.p
-        kb = p.setdefault("kills_by", {"human": 0, "beast": 0})
-        if n["type"] == "beast":
-            kb["beast"] += 1
-            return
-        kb["human"] += 1
-        c = p.get("corpses") or {}
-        fresh = c.get("n", 0) if (c.get("day", -9) >= self.day - 1 and c.get("loc") == p["loc"]) else 0
-        p["corpses"] = {"n": fresh + 1, "day": self.day, "loc": p["loc"]}
+        return self._finish(True, f"For {rules.money_str(price)}, {n['name']} teaches you the {c['rite']['name']} ({cid}). Use `ritual {cid}` to see what it demands.", kind="rites", npc=n["id"])
 
     def _maybe_recipe(self, site):
         if site not in ("tomb", "vault", "master"):
@@ -182,92 +168,186 @@ class LibraryMixin:
         if r.random() >= RECIPE_FIND_P:
             return
         known = self.p.setdefault("recipes", [])
-        left = [k for k in RITUALS if k not in known]
+        top = self.p["realm"] + 2
+        left = [c for c in catalog().values() if "rite" in c and c["id"] not in known and c["tier"] <= top and c["id"] not in self._held_arts()]
         if left:
-            k = r.choice(left)
-            known.append(k)
-            self._note(f"✦ Among the papers you find the {RITUALS[k]['name']}: {RITUALS[k]['hint']} (use `ritual` to see how far you are.)")
+            c = r.choice(left)
+            known.append(c["id"])
+            self._note(f"✦ Among the papers you find the {c['rite']['name']} ({c['id']}). (Use `ritual {c['id']}` to see what it demands.)")
 
-    def drain(self):
+    @staticmethod
+    def _need_phrase(k, v):
+        n = v["n"] if isinstance(v, dict) else v
+        if k == "herb":
+            grade = f" of {['common', 'uncommon', 'rare', 'legendary'][v['rarity']]} grade or better" if v["rarity"] else ""
+            return f"{n} herbs{grade}"
+        if k == "core":
+            return f"{n} {(v['element'] or 'element').lower()} core{'s' if n > 1 else ''}"
+        if k == "higher_kills":
+            return f"{n} foes of {REALMS[v['realm']]} or higher killed"
+        if k == "silver":
+            return f"{rules.money_str(n)} burned as offering"
+        if k == "hp_cost":
+            return f"{int(n * 100)}% of your life poured out"
+        if k == "weapon":
+            return f"a weapon of tier {n}+ broken as sacrifice"
+        if k == "place":
+            return f"a {v}"
+        return {"human_kills": "people killed", "beast_kills": "beasts killed", "essence": "measures of drained blood", "poisoned": "poisonings survived"}[k].join([f"{n} ", ""])
+
+    def _rite_have(self, k, v):
+        """How much of a rite's requirement you have: (have, need, met)."""
         p = self.p
-        if self.s["combat"]:
-            return self._fail("Not while fighting.")
-        if "blood_compression" not in p.get("recipes", []):
-            return self._fail("You know no rite that would use a corpse's blood.")
-        if not self._corpses():
-            return self._fail("There is no fresh corpse here to drain.")
-        p["corpses"]["n"] -= 1
-        p["essence"] = p.get("essence", 0) + 1
-        self._deed("sin", RITUALS["blood_compression"]["sin_per_essence"])
-        p["fac_aff"]["Orthodox"] = p["fac_aff"].get("Orthodox", 0) - 0.5
-        self._expose(4, witnesses=1)
-        need = RITUALS["blood_compression"]["needs"]["essence"]
-        return self._finish(True, f"You drain the blood and keep it ({p['essence']}/{need} essence).", kind="drain")
+        if k == "human_kills":
+            return p.get("kills_by", {}).get("human", 0), v, p.get("kills_by", {}).get("human", 0) >= v
+        if k == "beast_kills":
+            return p.get("kills_by", {}).get("beast", 0), v, p.get("kills_by", {}).get("beast", 0) >= v
+        if k == "essence":
+            return p.get("essence", 0), v, p.get("essence", 0) >= v
+        if k == "poisoned":
+            return p.get("poisoned", 0), v, p.get("poisoned", 0) >= v
+        if k == "silver":
+            return p["money"], v, p["money"] >= v
+        if k == "hp_cost":
+            return p["hp"], int(self.pd()["max_hp"] * v) + 1, p["hp"] > int(self.pd()["max_hp"] * v) + 1
+        if k == "place":
+            return 1 if self.loc()["kind"] == v else 0, 1, self.loc()["kind"] == v
+        if k == "weapon":
+            have = sum(1 for i in p["inventory"] if self.item(i)["kind"] == "weapon" and self.item(i)["tier"] >= v and i not in p["equipped"].values())
+            return have, 1, have >= 1
+        if k == "herb":
+            have = sum(n for i, n in p["inventory"].items() if self.item(i)["kind"] == "herb" and RARITIES.index(self.item(i)["rarity"]) >= v["rarity"])
+            return have, v["n"], have >= v["n"]
+        if k == "core":
+            have = sum(n for i, n in p["inventory"].items() if self.item(i).get("effect") == "grant_element" and (not v["element"] or self.item(i)["element"] == v["element"]))
+            return have, v["n"], have >= v["n"]
+        if k == "higher_kills":
+            have = sum(n for r_, n in p.get("kills_realm", {}).items() if int(r_) >= v["realm"])
+            return have, v["n"], have >= v["n"]
+        return 0, 1, False
 
-    def _ritual_arts(self, recipe):
-        known = self._held_arts()
-        return [c for c in catalog().values() if c["acquire"].get("recipe") == recipe and c["id"] not in known and c["tier"] <= self.p["realm"] + 1]
-
-    def _ritual_progress(self, k):
-        p, need = self.p, RITUALS[k]["needs"]
-        have = {"human_kills": p.get("kills_by", {}).get("human", 0), "essence": p.get("essence", 0), "poisoned": p.get("poisoned", 0),
-                "herb": sum(n for i, n in p["inventory"].items() if self.item(i)["kind"] == "herb")}
-        return have, need
-
-    def ritual(self, recipe="", art_id=""):
+    def _rite_consume(self, k, v):
         p = self.p
-        if self.s["combat"]:
-            return self._fail("Not while fighting.")
-        known = p.get("recipes", [])
-        if not recipe:
-            if not known:
-                return self._finish(True, "You know no rites.", kind="ritual")
-            rows = []
-            for k in known:
-                have, need = self._ritual_progress(k)
-                rows.append(f"{k}: {RITUALS[k]['name']} — " + ", ".join(f"{x.replace('_', ' ')} {min(have[x], v)}/{v}" for x, v in need.items()) + f". {RITUALS[k]['hint']}")
-            return self._finish(True, "\n".join(rows), kind="ritual")
-        if recipe not in RITUALS or recipe not in known:
-            return self._fail("You know no such rite.")
-        R = RITUALS[recipe]
-        have, need = self._ritual_progress(recipe)
-        short = [f"{x.replace('_', ' ')} {have[x]}/{v}" for x, v in need.items() if have[x] < v]
-        if short:
-            return self._fail("The rite is not yet ready: " + ", ".join(short) + ".")
-        arts = self._ritual_arts(recipe)
-        if not arts:
-            return self._fail("There is no art left for you to take from this rite at your realm.")
-        if art_id not in {c["id"] for c in arts}:
-            return self._fail("Choose the art the pearl will hold: " + "; ".join(f"{c['id']} {c['name']} (T{c['tier']} {c['rarity']})" for c in arts[:6]))
-        if recipe == "venom_tempering":
-            left = 5
-            for i in [i for i in list(p["inventory"]) if self.item(i)["kind"] == "herb"]:
+        if k == "essence":
+            p["essence"] -= v
+        elif k == "silver":
+            p["money"] -= v
+        elif k == "hp_cost":
+            p["hp"] -= int(self.pd()["max_hp"] * v)
+        elif k == "weapon":
+            i = next(i for i in p["inventory"] if self.item(i)["kind"] == "weapon" and self.item(i)["tier"] >= v and i not in p["equipped"].values())
+            self._remove_item(i, 1)
+        elif k in ("herb", "core"):
+            left = v["n"]
+            for i in list(p["inventory"]):
+                it = self.item(i)
+                if k == "herb" and not (it["kind"] == "herb" and RARITIES.index(it["rarity"]) >= v["rarity"]):
+                    continue
+                if k == "core" and not (it.get("effect") == "grant_element" and (not v["element"] or it["element"] == v["element"])):
+                    continue
                 take = min(left, p["inventory"][i])
                 self._remove_item(i, take)
                 left -= take
                 if not left:
                     break
-        else:
-            p["essence"] -= need["essence"]
+
+    def _needs_essence(self):
+        return any("essence" in catalog()[c]["rite"]["needs"] for c in self.p.get("recipes", []) if c in catalog() and "rite" in catalog()[c])
+
+    def drain(self):
+        p = self.p
+        if self.s["combat"]:
+            return self._fail("Not while fighting.")
+        if not self._needs_essence():
+            return self._fail("You know no rite that would use a corpse's blood.")
+        if not self._corpses():
+            return self._fail("There is no fresh corpse here to drain.")
+        p["corpses"]["n"] -= 1
+        p["essence"] = p.get("essence", 0) + 1
+        self._deed("sin", 0.8)
+        p["fac_aff"]["Orthodox"] = p["fac_aff"].get("Orthodox", 0) - 0.5
+        self._expose(4, witnesses=1)
+        return self._finish(True, f"You drain the blood and keep it ({p['essence']} measures).", kind="drain")
+
+    def _corpses(self):
+        c = self.p.get("corpses") or {}
+        return c.get("n", 0) if c.get("day", -9) >= self.day - 1 and c.get("loc") == self.p["loc"] else 0
+
+    def _count_kill(self, n):
+        p = self.p
+        kb = p.setdefault("kills_by", {"human": 0, "beast": 0})
+        kr = p.setdefault("kills_realm", {})
+        kr[str(n["realm"])] = kr.get(str(n["realm"]), 0) + 1
+        if n["type"] == "beast":
+            kb["beast"] += 1
+            return
+        kb["human"] += 1
+        c = p.get("corpses") or {}
+        fresh = c.get("n", 0) if (c.get("day", -9) >= self.day - 1 and c.get("loc") == p["loc"]) else 0
+        p["corpses"] = {"n": fresh + 1, "day": self.day, "loc": p["loc"]}
+
+    def ritual(self, art_id=""):
+        """No argument: the rites you know and how far along each is. With an art id: attempt that art's rite."""
+        p = self.p
+        if self.s["combat"]:
+            return self._fail("Not while fighting.")
+        cat = catalog()
+        known = [c for c in p.get("recipes", []) if c in cat and "rite" in cat[c]]
+        if not art_id:
+            if not known:
+                return self._finish(True, "You know no rites.", kind="ritual")
+            rows = []
+            for cid in known[:6]:
+                c = cat[cid]
+                st = [self._rite_have(k, v) for k, v in c["rite"]["needs"].items()]
+                rows.append(f"{cid}: {c['rite']['name']} (T{c['tier']}, {int(c['rite']['fail'] * 100)}% base failure): {sum(1 for x in st if x[2])}/{len(st)} demands met")
+            return self._finish(True, "\n".join(rows) + ("\n(more known; name one)" if len(known) > 6 else ""), kind="ritual")
+        if art_id not in known:
+            return self._fail("You know no such rite.")
+        c = cat[art_id]
+        R = c["rite"]
+        if art_id in self._held_arts():
+            return self._fail("You already know that art.")
+        if c["tier"] > p["realm"] + 1:
+            return self._fail("The art is beyond your realm.")
+        rows, short = [], []
+        for k, v in R["needs"].items():
+            have, need, ok = self._rite_have(k, v)
+            rows.append(f"{self._need_phrase(k, v)}: {'ready' if ok else f'{min(have, need)}/{need}' if k not in ('place', 'silver') else 'not met'}")
+            if not ok:
+                short.append(self._need_phrase(k, v))
+        if short:
+            return self._fail(f"The {R['name']} is not ready. It demands: " + "; ".join(rows) + ".")
+        for k, v in R["needs"].items():
+            self._rite_consume(k, v)
         n = self._run_days(R["days"])
         if self.dead:
             return self._finish(False, "You died during the rite.", kind="ritual")
-        c = catalog()[art_id]
-        iid = gen.gen_item(self.w, self.rng, c["tier"], kind="medicine", rarity=c["rarity"], effect="heal_hp")
-        it = self.w["items"][iid]
-        it.update(effect="teach_art", art=art_id, grant=R["element"], name=f"{R['pearl']} of the {c['name']}",
-                  description=f"A {R['pearl'].lower()} made in the {R['name']}. Whoever takes it learns the {c['name']} and the qi of {R['element']}.")
-        it.pop("shelf", None)
-        it["req_realm"] = max(0, c["tier"] - 2)
-        self.w["items"][iid] = it
-        self._give(iid, 1)
-        self._deed("sin", 5.0 if recipe == "blood_compression" else 1.0)
-        if recipe == "blood_compression":
-            p["bounty"] = p.get("bounty", 0) + int(60 * 2.4 ** p["realm"])
+        d = self.pd()
+        fail = max(0.02, R["fail"] - min(0.15, 0.004 * p["insight"] + 0.003 * p["destiny"]))
+        roll = self._prng("rite", art_id, self.day, p.get("pills_taken", 0), p["kills"]).random()
+        self.rolls.append(f"Rite: base failure {R['fail'] * 100:.0f}% − Insight/Destiny → {fail * 100:.0f}%; rolled {roll * 100:.0f}")
+        if R["sin"]:
+            self._deed("sin", R["sin"])
+        if R["bounty"]:
+            p["bounty"] = p.get("bounty", 0) + int(60 * 2.4 ** c["tier"])
             p["fac_aff"]["Orthodox"] = p["fac_aff"].get("Orthodox", 0) - 20
             p["fac_aff"]["Imperial"] = p["fac_aff"].get("Imperial", 0) - 10
             self._expose(15, witnesses=3)
-        return self._finish(True, f"After {n} days of the {R['name']} you hold {it['name']} ({iid}). Taking it (`use {iid}`) teaches the art and gives you {R['element']} qi.", kind="ritual")
+        if roll < fail:
+            p["hp"] = max(1, p["hp"] - int(d["max_hp"] * 0.3))
+            self.add_deviation(10 + 4 * c["tier"])
+            return self._finish(False, f"After {n} days the {R['name']} collapses; what you gathered is lost and the qi lashes back (HP lost, deviation up).", kind="ritual")
+        grant = c["element"] if c["element"] in ("Blood", "Venom") else None
+        kind = "Blood Pearl" if c["element"] == "Blood" else "Venom Gall" if c["element"] == "Venom" else "Rite Scroll"
+        iid = gen.gen_item(self.w, self.rng, c["tier"], kind="medicine", rarity=c["rarity"], effect="heal_hp")
+        it = self.w["items"][iid]
+        it.update(effect="teach_art", art=art_id, grant=grant, name=f"{kind} of the {c['name']}",
+                  description=f"Made in the {R['name']}. Whoever takes it learns the {c['name']}" + (f" and the qi of {grant}." if grant else "."))
+        it.pop("shelf", None)
+        it["req_realm"] = max(0, c["tier"] - 2)
+        self._give(iid, 1)
+        return self._finish(True, f"After {n} days of the {R['name']} you hold {it['name']} ({iid}). Taking it (`use {iid}`) teaches the art.", kind="ritual")
 
     # ------------------------------------------------------------ acquired elements
     def _gain_element(self, el, bridge=False):
@@ -309,16 +389,18 @@ class LibraryMixin:
 
     def _teach_art_pill(self, it):
         p = self.p
-        ok, text, _ = self._gain_element(it["grant"], False)
-        if not ok and "already" not in text:
-            return None, text
+        ok, text = False, ""
+        if it.get("grant"):
+            ok, text, _ = self._gain_element(it["grant"], False)
+            if not ok and "already" not in text:
+                return None, text
         tid = instantiate(self.w, it["art"])
         t = self.w["techniques"][tid]
         ok2, ltext = self._learn(t, "")
         if not ok2:
             return None, ltext
         extra = ""
-        if ok and it["grant"] not in p["affinity"]:
+        if ok and it.get("grant") and it["grant"] not in p["affinity"]:
             extra = " " + self._add_element(it["grant"])
         return True, ltext + extra
 

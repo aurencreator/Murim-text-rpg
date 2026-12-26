@@ -4127,7 +4127,9 @@ def test_catalog_is_big_fixed_and_complete():
         assert 1 <= c["tier"] <= 8 and c["rarity"] in RARITIES and c["sites"], c["id"]
         assert c["acquire"]["how"] in ("manual", "ritual", "inheritance", "teacher")
         if c["acquire"]["how"] == "ritual":
-            assert c["acquire"]["recipe"] in RITUALS and c["element"] == RITUALS[c["acquire"]["recipe"]]["element"]
+            assert "rite" in c and c["element"] in ("Blood", "Venom")
+        if "rite" in c:
+            assert c["rite"]["name"] and c["rite"]["needs"] and 0 < c["rite"]["fail"] < 0.6 and c["rite"]["days"] >= 2
 
 
 def test_catalog_arts_are_made_once_with_the_same_numbers_in_every_world():
@@ -4170,59 +4172,135 @@ def test_offers_skip_arts_you_already_hold_and_respect_site_rules():
     assert all(c["id"] not in {x["id"] for x in first} for c in library.pick_for(random.Random(1), 3, "master", known={x["id"] for x in first}))
 
 
-def test_blood_rite_needs_a_hundred_kills_and_essence_and_is_heavily_punished():
+def _rite_card(pred):
+    from murim import library
+    return next(c for c in library.catalog().values() if "rite" in c and pred(c))
+
+
+def test_every_ritual_art_and_signature_art_of_tier_three_has_its_own_rite_and_harder_with_tier():
+    from murim import library
+    cat = library.catalog()
+    rites = [c for c in cat.values() if "rite" in c]
+    assert len({c["rite"]["name"] for c in rites}) == len(rites) >= 70                        # all unique
+    assert all("rite" in c for c in cat.values() if c["acquire"]["how"] == "ritual")
+    assert all("rite" not in c or c["tier"] >= 2 for c in cat.values())
+    blood = sorted((c for c in rites if c["element"] == "Blood"), key=lambda c: c["tier"])
+    lo, hi = blood[0], blood[-1]
+    assert hi["rite"]["needs"]["human_kills"] > lo["rite"]["needs"]["human_kills"] >= 100
+    assert hi["rite"]["fail"] > lo["rite"]["fail"] and hi["rite"]["days"] > lo["rite"]["days"] and len(hi["rite"]["needs"]) >= len(lo["rite"]["needs"])
+    assert len({tuple(sorted(c["rite"]["needs"])) for c in rites}) > 10                        # not all the same recipe
+
+
+def test_blood_rite_needs_the_kills_and_blood_it_asks_for_and_is_heavily_punished():
     g = _walk_game(96)
-    g.p["realm"] = 2
-    assert not g.drain()["ok"]
-    g.p["recipes"] = ["blood_compression"]
-    assert not g.drain()["ok"]                                                # no corpse yet
+    c = _rite_card(lambda c: c["element"] == "Blood" and c["tier"] == 3)
+    g.p["realm"], g.p["insight"], g.p["destiny"] = 3, 1, 1
+    assert not g.drain()["ok"] and not g.ritual(c["id"])["ok"]                                  # you know no rite yet
+    g.p["recipes"] = [c["id"]]
+    assert "demands" in g.ritual(c["id"])["text"]
+    needs = c["rite"]["needs"]
     g.p["corpses"] = {"n": 3, "day": g.day, "loc": g.p["loc"]}
     sin0 = g.p["deeds"]["sin"]
     assert g.drain()["ok"] and g.p["essence"] == 1 and g.p["deeds"]["sin"] > sin0
-    assert not g.ritual("blood_compression", "art_000")["ok"]                 # not ready
-    g.p["kills_by"] = {"human": 100, "beast": 0}
-    g.p["essence"] = 100
-    arts = g._ritual_arts("blood_compression")
-    assert arts and all(c["element"] == "Blood" for c in arts)
-    assert not g.ritual("blood_compression", "art_000")["ok"]                 # a non-ritual art is refused
+    assert not g.ritual(c["id"])["ok"]                                                          # not ready
+    g.p["kills_by"] = {"human": needs["human_kills"], "beast": 0}
+    g.p["essence"] = needs["essence"]
+    g.p["kills_realm"] = {"3": 99, "2": 99, "1": 99, "0": 99}
+    g.p["hp"] = g.pd()["max_hp"]
     sin1, bounty = g.p["deeds"]["sin"], g.p.get("bounty", 0)
-    r = g.ritual("blood_compression", arts[0]["id"])
-    assert r["ok"] and g.p["essence"] == 0
-    assert g.p["deeds"]["sin"] >= sin1 + 5 and g.p["bounty"] > bounty
+    g.p["insight"] = g.p["destiny"] = 20
+    c["rite"]["fail"] = 0.02
+    r = g.ritual(c["id"])
+    assert r["ok"] and g.p["essence"] == 0 and g.p["deeds"]["sin"] >= sin1 + c["rite"]["sin"] and g.p["bounty"] > bounty
     pearl = next(i for i in g.p["inventory"] if g.item(i).get("effect") == "teach_art")
-    g.p["realm"] = 3
     g.p["affinity"] = ["Wood"]
     refused = g.use(pearl)
-    assert not refused["ok"] and pearl in g.p["inventory"]                    # Wood and Blood are opposed: refused, pearl kept
+    assert not refused["ok"] and pearl in g.p["inventory"]                                      # Wood and Blood are opposed: refused, pearl kept
     g.p["affinity"] = ["Fire"]
-    assert g.use(pearl)["ok"]
-    assert "Blood" in g.p["affinity"] and any(g.w["techniques"][t].get("catalog_id") == arts[0]["id"] for t in g.p["techniques"])
+    assert g.use(pearl)["ok"] and "Blood" in g.p["affinity"]
+    assert any(g.w["techniques"][t].get("catalog_id") == c["id"] for t in g.p["techniques"])
+
+
+def _satisfy_rite(g, c):
+    """Give the player exactly what a card's rite demands (and a place to do it)."""
+    from murim import library
+    n = c["rite"]["needs"]
+    g.p.update(realm=max(g.p["realm"], c["tier"] - 1), insight=1, destiny=1, money=10 ** 7)
+    g.p["hp"] = g.pd()["max_hp"]
+    g.p["kills_by"] = {"human": n.get("human_kills", 0), "beast": n.get("beast_kills", 0)}
+    g.p["essence"], g.p["poisoned"] = n.get("essence", 0), n.get("poisoned", 0)
+    g.p["kills_realm"] = {str(n["higher_kills"]["realm"]): n["higher_kills"]["n"]} if "higher_kills" in n else {}
+    if "herb" in n:
+        g._give(gen.gen_item(g.w, g.rng, 5, kind="herb", rarity="legendary"), n["herb"]["n"])
+    if "core" in n:
+        g._give(library.gen_element_item(g.w, random.Random(1), n["core"]["element"] or "Fire"), n["core"]["n"])
+    if "weapon" in n:
+        g._give(gen.gen_item(g.w, g.rng, 8, kind="weapon"), 1)
+    if "place" in n:
+        g.loc()["kind"] = n["place"]
+
+
+def test_a_failed_rite_costs_everything_and_hurts_and_a_lucky_one_succeeds():
+    c = _rite_card(lambda c: c["element"] == "Venom" and c["tier"] == 3)
+    results = []
+    for seed in range(40):
+        g = _walk_game(300 + seed)
+        _satisfy_rite(g, c)
+        g.p["recipes"] = [c["id"]]
+        c["rite"]["fail"] = 0.55
+        hp0, dev0 = g.p["hp"], g.p.get("deviation", 0)
+        r = g.ritual(c["id"])
+        results.append(r["ok"])
+        if not r["ok"]:
+            assert g.p["hp"] < hp0 and g.p["deviation"] > dev0 and not any(g.item(i).get("effect") == "teach_art" for i in g.p["inventory"])
+            assert g.p["poisoned"] == c["rite"]["needs"]["poisoned"]                              # counted, never spent
+        else:
+            assert any(g.item(i).get("effect") == "teach_art" for i in g.p["inventory"])
+    assert 8 < sum(results) < 36                                                                  # luck decides it
+
+
+def test_rite_requirements_each_check_and_consume_what_they_name():
+    g = _walk_game(98)
+    g.p["realm"] = 3
+    g.p["hp"] = g.pd()["max_hp"]
+    mx = g.pd()["max_hp"]
+    assert g._rite_have("silver", 100)[2] is (g.p["money"] >= 100)
+    assert not g._rite_have("hp_cost", 0.99)[2] and g._rite_have("hp_cost", 0.3)[2]
+    assert not g._rite_have("place", "ruined temple")[2]
+    w = gen.gen_item(g.w, g.rng, 5, kind="weapon")
+    g._give(w, 1)
+    assert g._rite_have("weapon", 5)[2] and not g._rite_have("weapon", 7)[2]
+    g._rite_consume("weapon", 5)
+    assert w not in g.p["inventory"]
+    from murim import library
+    core = library.gen_element_item(g.w, random.Random(1), "Fire")
+    g._give(core, 2)
+    assert g._rite_have("core", {"element": "Fire", "n": 2})[2] and not g._rite_have("core", {"element": "Ice", "n": 1})[2]
+    g._rite_consume("core", {"element": "Fire", "n": 2})
+    assert core not in g.p["inventory"]
+    g.p["kills_realm"] = {"1": 3, "3": 4}
+    assert g._rite_have("higher_kills", {"n": 7, "realm": 1})[2] and not g._rite_have("higher_kills", {"n": 7, "realm": 2})[2]
+    g._rite_consume("hp_cost", 0.3)
+    assert g.p["hp"] <= mx - int(mx * 0.3) + 1
 
 
 def test_kills_of_people_leave_fresh_corpses_and_count_toward_rites():
     g = _walk_game(97)
-    n = {"type": "human"}
+    n = {"type": "human", "realm": 1}
     g._count_kill(n)
     g._count_kill(n)
-    g._count_kill({"type": "beast"})
+    g._count_kill({"type": "beast", "realm": 0})
+    assert g.p["kills_realm"] == {"1": 2, "0": 1}
     assert g.p["kills_by"] == {"human": 2, "beast": 1} and g._corpses() == 2
     g.s["day"] += 3
     assert g._corpses() == 0                                                  # spoiled
 
 
-def test_venom_rite_counts_poisonings_and_consumes_herbs():
-    g = _walk_game(98)
-    g.p["realm"] = 2
-    g.p["recipes"] = ["venom_tempering"]
+def test_poisonings_are_counted_for_rites():
+    g = _walk_game(99)
     for _ in range(10):
         g._fx_add(g.p["fx"], "poison", 1, 20, "You")
     assert g.p["poisoned"] == 10
-    herb = gen.gen_item(g.w, g.rng, 1, kind="herb")
-    g._give(herb, 5)
-    arts = g._ritual_arts("venom_tempering")
-    assert arts and all(c["element"] == "Venom" for c in arts)
-    assert g.ritual("venom_tempering", arts[0]["id"])["ok"]
-    assert herb not in g.p["inventory"]
 
 
 def test_element_items_have_risk_limits_and_opposition_rules():
@@ -4259,7 +4337,7 @@ def test_library_and_rite_commands_dispatch_and_are_in_help():
     for c in ("pick", "ritual", "drain", "library"):
         assert c in HELP_SHORT
     assert dispatch(g, "library fire 3")["ok"]
-    assert dispatch(g, "ritual")["ok"] and not dispatch(g, "ritual blood_compression")["ok"]
+    assert dispatch(g, "ritual")["ok"] and not dispatch(g, "ritual art_010")["ok"]
     assert not dispatch(g, "drain")["ok"] and not dispatch(g, "pick art_001")["ok"]
 
 
@@ -4365,15 +4443,16 @@ def test_a_special_body_resists_afflictions_for_enemies_too():
 def test_dark_masters_teach_rites_by_trust_and_rumours_come_first():
     g = _walk_game(121)
     g.p["money"] = 10 ** 6
+    c = _rite_card(lambda c: c["element"] == "Blood" and c["tier"] == 3)
     m = g.npc(g.loc()["residents"][0])
-    m.update(rites=["blood_compression"], allegiance="Demonic", role="elder", realm=0, type="human")
+    m.update(rites=[c["id"]], allegiance="Demonic", role="elder", realm=0, type="human")
     m["name"] = "Old Mu"
     g.p["recipes"] = []
     for att, expect in ((-40, "stranger"), (30, "rumour"), (80, "teaches")):
         m["affinity"] = att
         text = g.rites("Old Mu")["text"]
         assert expect in text, (att, text)
-    assert "blood_compression" in g.p["recipes"] and "blood_compression" in g.p["rumours"]
+    assert c["id"] in g.p["recipes"] and c["id"] in g.p["rumours"]
     assert "already know" in g.rites("Old Mu")["text"]
     other = g.npc(g.loc()["residents"][1])
     other.pop("rites", None)
@@ -4383,9 +4462,25 @@ def test_dark_masters_teach_rites_by_trust_and_rumours_come_first():
 def test_some_dark_elders_and_hidden_masters_know_rites_and_assess_shows_their_qi():
     ns = _npcs(150, roles=("elder", "hidden master"), al="Demonic", notable=True)
     with_rites = [n for n in ns if n.get("rites")]
-    assert 0.15 < len(with_rites) / len(ns) < 0.55 and all(n["rites"][0] in RITUALS for n in with_rites)
+    assert 0.15 < len(with_rites) / len(ns) < 0.55 and all("rite" in __import__("murim.library", fromlist=["x"]).catalog()[n["rites"][0]] for n in with_rites)
     assert not any(n.get("rites") for n in _npcs(60, roles=("elder",), al="Orthodox"))
     g = _walk_game(122)
     n = g.npc(g.loc()["residents"][0])
     n["element"], n["elements"] = "Fire", ["Fire", "Wood"]
     assert "their qi runs fire and wood" in g._qi_text(n)
+
+
+def test_every_rite_can_actually_be_completed_when_its_demands_are_met():
+    from murim import library
+    for c in [c for c in library.catalog().values() if "rite" in c]:
+        for seed in range(6):
+            g = _walk_game(500 + seed)
+            _satisfy_rite(g, c)
+            g.p["recipes"] = [c["id"]]
+            g.p["insight"] = g.p["destiny"] = 20
+            if g.ritual(c["id"])["ok"]:
+                pill = next(i for i in g.p["inventory"] if g.item(i).get("effect") == "teach_art")
+                assert g.item(pill)["art"] == c["id"]
+                break
+        else:
+            raise AssertionError(c["id"] + " " + str(c["rite"]))
