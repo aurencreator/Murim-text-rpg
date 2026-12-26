@@ -98,7 +98,7 @@ class Core:
             self._sweep()
         notes, self.notes = self.notes, []
         if len(notes) > 4:                                    # keep important lines, summarise the rest
-            key = ("⚠", "☠", "✦", "✔", "✖", "BREAKTHROUGH", "MAJOR")
+            key = ("⚠", "☠", "✦", "✔", "✖", "↑", "BREAKTHROUGH", "MAJOR")
             keep = ([x for x in notes if any(k in x for k in key)] + [x for x in notes if not any(k in x for k in key)])[:4]
             notes = [x for x in notes if x in keep] + [f"(+{len(notes) - 4} more minor events)"]
         offer = self._forge_note() if (not self.dead and self.s.get("player")) else ""

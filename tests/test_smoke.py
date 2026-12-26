@@ -4531,3 +4531,13 @@ def test_meditation_respects_the_stat_pool(tmp_path):
     before = dict(g.p["stats"])
     g.meditate(2)                                                 # too short to open a new layer
     assert g.p["layer"] == 0 and g.p["stats"] == before
+
+
+def test_stat_rise_is_never_buried_by_minor_events(tmp_path):
+    g = Game.new("Loud", seed=11, path=tmp_path / "l.json")
+    for k in range(6):
+        g._note(f"[Day {k} · event · setback] a small trouble")
+    g._note("↑ Spirit rises to 7.")                                # arrives last, after the minor ones
+    text = g._finish(True, "You sit.")["text"]
+    assert "↑ Spirit rises to 7." in text
+    assert "more minor events" in text                              # the minor ones were still summarised
