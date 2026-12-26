@@ -58,6 +58,10 @@ class StatusMixin:
         if lst is self.p.get("fx") and status in CONSTITUTIONS[self.p["con"]].get("resist", ()):
             self.rolls.append(f"{status.title()}: your body turns it aside")
             return ""
+        cb = self.s.get("combat")
+        if cb and lst is cb.get("fx_e") and cb.get("e_con") and status in CONSTITUTIONS[cb["e_con"]].get("resist", ()):
+            self.rolls.append(f"{status.title()}: their body turns it aside")           # special bodies resist for enemies too
+            return ""
         ch = chance * power / (power + resist * 0.35)
         r = self.rng.random()
         self.rolls.append(f"{status.title()} T{tier}{' (' + src + ')' if src else ''} vs {name}: base {chance * 100:.0f}% × power {power:.1f}/"
@@ -126,10 +130,10 @@ class StatusMixin:
                 self._note(f"The {f['s']} runs its course.")
 
     # ------------------------------------------------------------ what enemies inflict
-    def _enemy_status(self, n, kind):
-        """(status, base chance) an enemy's blow may carry: their element on a technique, their style's habit on a plain blow."""
+    def _enemy_status(self, n, kind, element=None):
+        """(status, base chance) an enemy's blow may carry: the element they struck with on a technique, their style's habit on a plain blow."""
         if kind == "technique":
-            s = ELEM_STATUS.get(n.get("element"))
+            s = ELEM_STATUS.get(element or n.get("element"))
             return (s, STATUS_ENEMY_CHANCE) if s else (None, 0)
         s = STYLE_STATUS.get(n["style"])
         return (s, STATUS_ENEMY_CHANCE) if s else (None, 0)

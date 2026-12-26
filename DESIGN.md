@@ -33,14 +33,15 @@ Item cards (type, function, who can work it, freshness, price range), haggling, 
 - A fixed catalog of cards (name, tier, rarity, type, element, sites, acquire rule). Cards become world sheets once, with the same numbers in every world.
 - Loot sites ask the engine for a few matching cards; the first is the default; the narrator may swap once with `pick`.
 - `acquire` rules: manual, inheritance (tombs and vaults only), ritual (Blood and Venom), teacher.
-- Rites make acquisition a story: kill, drain, compress, eat. Heavy hidden sin and a bounty.
+- Rites make acquisition a story: kill, drain, compress, eat. Heavy hidden sin and a bounty. Recipes come from loot scraps or from dark masters (rumour, then teaching, by attitude).
 - Mastery sources differ by element (Blood from blood spent, Venom from poisonings dealt).
 
 ## Open ideas, not built
-- Teachers and rumours as routes to ritual recipes (today: loot scraps only).
-- Enemy bodies' resistances.
 - Formation arts, buffs and traps as art kinds.
 - Per-species shops and stronger species prejudice.
 - A balance pass (nothing has been tuned beyond a first pass).
 - A real chatbot playtest: the biggest gap.
 - A licence for the repo: the owner has not chosen one.
+
+## NPCs and elements
+NPCs follow the player's rules: an element capacity (2 to 8, or all for a Myriad body), no opposed pairs without a Myriad body, compounds from parents. They only hold several elements less often. Special bodies resist afflictions for enemies as for the player.

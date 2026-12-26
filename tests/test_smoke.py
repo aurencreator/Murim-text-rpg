@@ -4312,3 +4312,80 @@ def test_capacity_blocks_new_elements_and_myriad_body_bridges_opposites():
     del g.p["elem_cap"]
     g.p["con"], g.p["affinity"] = "mortal", ["Fire", "Wood", "Earth"]
     assert rules.elem_cap(g.p) == 3                                            # older saves keep what they hold
+
+
+# ---------------------------------------------------------------- NPC element capacity, enemy resistance, rites taught by people
+def _npcs(n_seeds, **kw):
+    import murim.gen as gen_mod
+    out = []
+    for s in range(n_seeds):
+        w, rng = {}, random.Random(s)
+        gen_mod.gen_skeleton(w, rng)
+        loc = next(iter(w["locations"]))
+        for role in kw.get("roles", ("farmer", "wandering swordsman", "elder")):
+            out.append(w["npcs"][gen_mod.gen_npc(w, rng, role, loc, kw.get("al", "Unorthodox"), realm=kw.get("realm", 1), notable=kw.get("notable", False))])
+    return out
+
+
+def test_npcs_obey_the_same_element_limits_as_players_with_fewer_multi_element_bodies():
+    ordinary = [n for n in _npcs(120, roles=("farmer", "merchant", "wandering swordsman")) if n.get("element")]
+    prominent = [n for n in _npcs(120, roles=("elder", "hidden master"), notable=True) if n.get("element")]
+    for n in ordinary + prominent:
+        held = n.get("elements") or [n["element"]]
+        assert 2 <= n["elem_cap"] <= len(ELEM_HOLDABLE) and len(held) <= n["elem_cap"] and len(set(held)) == len(held)
+        if not CONSTITUTIONS[n["con"]].get("cap_all") if n.get("con") else True:
+            assert not any(OPPOSED.get(a) == b for a in held for b in held)          # no opposed pairs without a Myriad body
+    multi = lambda ns: sum(len(n.get("elements") or []) > 1 for n in ns) / len(ns)
+    assert multi(prominent) > multi(ordinary) and multi(ordinary) < 0.2
+
+
+def test_npc_with_several_elements_may_use_any_and_compounds_unlock_from_parents():
+    assert set(rules.usable_elements(["Earth", "Fire"])) == {"Earth", "Fire", "Metal"}
+    assert rules.usable_elements(["Fire"]) == ["Fire"]
+    held = rules.npc_elements(random.Random(1), "Fire", 5, True, "Demonic")
+    assert held[0] == "Fire" and len(held) <= 5 and not any(OPPOSED.get(a) == b for a in held for b in held)
+    assert rules.npc_elements(random.Random(1), None, 5, True, "Demonic") == []
+    big = [rules.npc_elements(random.Random(i), "Fire", len(ELEM_HOLDABLE), True, "Demonic", myriad=True) for i in range(60)]
+    assert any("Ice" in h for h in big)                                         # a Myriad NPC may hold opposed elements
+
+
+def test_a_special_body_resists_afflictions_for_enemies_too():
+    g = _walk_game(120)
+    n = g.npc(g.loc()["residents"][0])
+    n["con"] = "ten_thousand_poison"
+    g.s["combat"] = {"enemy": n["id"], "round": 1, "lethal": False, "e_qi": 5, "fx_e": [], "cd": {}, "e_con": n["con"]}
+    for _ in range(40):
+        g._fx_apply(g.s["combat"]["fx_e"], "poison", 3, 1.0, 5, 50.0, 1.0, n["name"])
+    assert not g.s["combat"]["fx_e"]
+    for _ in range(40):
+        g._fx_apply(g.s["combat"]["fx_e"], "burn", 3, 1.0, 5, 50.0, 1.0, n["name"])
+    assert g.s["combat"]["fx_e"]
+
+
+def test_dark_masters_teach_rites_by_trust_and_rumours_come_first():
+    g = _walk_game(121)
+    g.p["money"] = 10 ** 6
+    m = g.npc(g.loc()["residents"][0])
+    m.update(rites=["blood_compression"], allegiance="Demonic", role="elder", realm=0, type="human")
+    m["name"] = "Old Mu"
+    g.p["recipes"] = []
+    for att, expect in ((-40, "stranger"), (30, "rumour"), (80, "teaches")):
+        m["affinity"] = att
+        text = g.rites("Old Mu")["text"]
+        assert expect in text, (att, text)
+    assert "blood_compression" in g.p["recipes"] and "blood_compression" in g.p["rumours"]
+    assert "already know" in g.rites("Old Mu")["text"]
+    other = g.npc(g.loc()["residents"][1])
+    other.pop("rites", None)
+    assert "not that" in g.rites(other["name"])["text"]
+
+
+def test_some_dark_elders_and_hidden_masters_know_rites_and_assess_shows_their_qi():
+    ns = _npcs(150, roles=("elder", "hidden master"), al="Demonic", notable=True)
+    with_rites = [n for n in ns if n.get("rites")]
+    assert 0.15 < len(with_rites) / len(ns) < 0.55 and all(n["rites"][0] in RITUALS for n in with_rites)
+    assert not any(n.get("rites") for n in _npcs(60, roles=("elder",), al="Orthodox"))
+    g = _walk_game(122)
+    n = g.npc(g.loc()["residents"][0])
+    n["element"], n["elements"] = "Fire", ["Fire", "Wood"]
+    assert "their qi runs fire and wood" in g._qi_text(n)

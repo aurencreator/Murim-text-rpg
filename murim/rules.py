@@ -177,6 +177,30 @@ def roll_elem_cap(rng, con=None):
     return rng.choices([c for c, _ in ELEM_CAP_W], [w for _, w in ELEM_CAP_W])[0]
 
 
+def npc_elements(rng, elem, cap, prominent, allegiance, species="human", myriad=False):
+    """The elements an NPC holds: the same limits as a player (capacity, no opposed pairs unless Myriad), just fewer of them."""
+    table = NPC_ELEM_COUNT_PROM if (prominent or myriad) else NPC_ELEM_COUNT
+    n = min(cap, rng.choices([c for c, _ in table], [w for _, w in table])[0])
+    if elem not in ELEM_HOLDABLE:
+        return []                                            # people with no qi element (farmers and the like) hold none
+    held = [elem]
+    lean = SPECIES[species]["lean"]
+    pool = {e: w * (3 if e in lean else 1) for e, w in AFFINITY_W.items()}
+    if allegiance in ("Unorthodox", "Demonic"):
+        pool.update({"Blood": 2, "Venom": 2})
+    while len(held) < n:
+        cand = {e: w for e, w in pool.items() if e not in held and (myriad or not any(OPPOSED.get(h) == e for h in held))}
+        if not cand:
+            break
+        held.append(rng.choices(list(cand), list(cand.values()))[0])
+    return held
+
+
+def usable_elements(held):
+    """What an NPC (or player) can wield: what they hold plus every compound whose parents they hold."""
+    return list(held) + [c for c, (a, b) in COMPOUNDS.items() if a in held and b in held and c not in held]
+
+
 def elem_cap(p):
     """A player's element capacity (older saves: whatever they already hold, at least two)."""
     return p.get("elem_cap") or max(2, len(p.get("affinity", [])))

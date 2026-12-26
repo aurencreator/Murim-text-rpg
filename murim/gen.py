@@ -279,6 +279,17 @@ def gen_npc(w, rng, role, loc_id, allegiance, *, sect=None, realm=0, layer=None,
         n["con"] = con
     if sp != "human":
         n["species"] = sp
+    if ROLE_TYPE[role] != "beast":
+        er = random.Random(hash(rng.getstate()) ^ int(nid.split("_")[1]) ^ 0xE1E)       # private stream: holds the element capacity and the rites they know
+        myriad = bool(con and CONSTITUTIONS[con].get("cap_all"))
+        prominent = bool(notable or leader or role in ("elder", "hidden master"))
+        cap = rules.roll_elem_cap(er, CONSTITUTIONS[con] if con else None)
+        held = rules.npc_elements(er, elem, cap, prominent, allegiance, sp, myriad)
+        n["elem_cap"] = cap
+        if len(held) > 1:
+            n["elements"] = held
+        if role in ("elder", "hidden master") and allegiance in ("Unorthodox", "Demonic") and er.random() < NPC_RITE_P:
+            n["rites"] = [er.choices(["blood_compression", "venom_tempering"], [6, 4] if allegiance == "Demonic" else [4, 6])[0]]
     n["hp"] = rules.derived(n)["max_hp"]
     require_valid("npc", n)
     w["npcs"][n["id"]] = n

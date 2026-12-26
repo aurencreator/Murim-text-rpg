@@ -132,6 +132,34 @@ class LibraryMixin:
         return self._finish(True, f"Library ({len(rows)} match; showing 8; for the narrator's reference only):\n" + "\n".join(rows[:8]), kind="library")
 
     # ------------------------------------------------------------ rites
+    def rites(self, target=""):
+        """Ask a demonic or unorthodox master about dark rites: a stranger gets nothing, an acquaintance a rumour, a friend the rite itself (for a price)."""
+        p = self.p
+        n = self._find_npc(target) if target else None
+        if not n or n["type"] == "beast":
+            return self._fail("Name someone here to ask (rites <name>).")
+        att = self.attitude(n)
+        if not n.get("rites"):
+            return self._finish(True, f"{n['name']} gives you a blank look; whatever they know, it is not that.", kind="rites", npc=n["id"])
+        if att < RITE_RUMOUR_ATT:
+            return self._finish(True, f"{n['name']} studies you and says nothing. Not to a stranger.", kind="rites", npc=n["id"])
+        k = n["rites"][0]
+        R = RITUALS[k]
+        if k in p.get("recipes", []):
+            return self._finish(True, f"{n['name']} nods: you already know the {R['name']}.", kind="rites", npc=n["id"])
+        if att < RITE_TEACH_ATT:
+            rumours = p.setdefault("rumours", [])
+            if k not in rumours:
+                rumours.append(k)
+            return self._finish(True, f"{n['name']} lowers their voice. A rumour, only: " + R["hint"].split(".")[0] + ". Earn their trust if you want the whole of it.", kind="rites", npc=n["id"])
+        price = int(40 * 2.4 ** n["realm"])
+        if p["money"] < price:
+            return self._fail(f"{n['name']} will teach you the {R['name']} for {rules.money_str(price)}; you cannot pay it.")
+        p["money"] -= price
+        p.setdefault("recipes", []).append(k)
+        self._deed("sin", 1.0)
+        return self._finish(True, f"For {rules.money_str(price)}, {n['name']} teaches you the {R['name']}: {R['hint']}", kind="rites", npc=n["id"])
+
     def _corpses(self):
         c = self.p.get("corpses") or {}
         return c.get("n", 0) if c.get("day", -9) >= self.day - 1 and c.get("loc") == self.p["loc"] else 0

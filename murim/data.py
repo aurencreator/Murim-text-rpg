@@ -429,6 +429,10 @@ KIN_RESIDENT_P = 0.80           # share of a species village's people who are of
 
 # ---- the art library, rituals and acquired elements (v2)
 ELEM_HOLDABLE = [e for e in ELEMENTS if e not in COMPOUNDS]    # compounds are never held; they unlock from their parents
+NPC_ELEM_COUNT = [(1, 93), (2, 6), (3, 1)]                      # ordinary people rarely hold more than one element
+NPC_ELEM_COUNT_PROM = [(1, 60), (2, 28), (3, 8), (4, 3), (5, 1)]   # notable people, elders, hidden masters and leaders more often (still capped by capacity)
+NPC_RITE_P = 0.35                                                # share of demonic/unorthodox elders and hidden masters who know a dark rite
+RITE_TEACH_ATT, RITE_RUMOUR_ATT = 50, 25                         # attitude needed to be taught a rite / to hear a rumour of one
 ELEM_CAP_W = [(2, 68.0), (3, 18.0), (4, 8.0), (5, 3.5), (6, 1.5), (7, 0.7), (8, 0.3)]   # how many elements a body can hold; only the Myriad Dao Body holds them all
 RITUALS = {
     "blood_compression": {"name": "Blood Compression Rite", "element": "Blood", "pearl": "Blood Pearl",

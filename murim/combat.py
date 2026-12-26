@@ -87,7 +87,7 @@ class CombatMixin:
             con = CONSTITUTIONS[n["con"]]
             eb = max(CON_CAP_SPECIAL[0], min(CON_CAP_SPECIAL[1], (ELEM_MULT_CON if con["elem"] and con["elem"] == n["element"] else 1.0) * con.get("tech", 1.0)))
         return dict(name=n["name"], d=d, weapon_power=n["gear"]["weapon_power"], cat=n["weapon"], mw=m,
-                    elem=n["element"], me=m, realm=n["realm"], elem_bonus=eb)
+                    elem=n["element"], elems=rules.usable_elements(n.get("elements") or [n["element"]]) if n["element"] else [], me=m, realm=n["realm"], elem_bonus=eb)
 
     def _sense_special(self, n):
         """One Insight roll per person: a strong reading hints that their body is not ordinary, never what it is."""
@@ -230,6 +230,15 @@ class CombatMixin:
         return rules.evasion_chance(P["d"]["haste"], P["d"]["will"], self.p["destiny"], E["d"]["haste"], E["d"]["will"], n.get("destiny", 10))
 
     @staticmethod
+    def _qi_text(n):
+        if n["type"] == "beast":
+            return ""
+        el = n.get("elements") or ([n["element"]] if n.get("element") else [])
+        if not el:
+            return ""
+        return "their qi runs " + " and ".join(e.lower() for e in el) + "; "
+
+    @staticmethod
     def _sp_tag(n):
         sp = rules.species_of(n)
         return "" if sp == "human" else SPECIES[sp]["name"].lower() + " "
@@ -244,14 +253,14 @@ class CombatMixin:
             else:
                 return self._finish(True, f"{n['name']} ({n['cover']}): you cannot read them at all. Perhaps nothing, perhaps far more than you can measure.", kind="assess", npc=n["id"])
         return self._finish(True, f"{n['name']} ({self._sp_tag(n)}{n['role']}, {REALMS[n['realm']]} {LAYERS[n['layer']]}, {STYLES[n['style']]['name']}): "
-                                  f"they {self._gear_text(n)}. You judge a fight to be {self._threat(n)}. Your duck odds against them: about "
+                                  f"{self._qi_text(n)}they {self._gear_text(n)}. You judge a fight to be {self._threat(n)}. Your duck odds against them: about "
                                   f"{self._duck_odds(n) * 100:.0f}%." + self._sense_special(n) + self._band_text(n), kind="assess", npc=n["id"])
 
     # ------------------------------------------------------------ starting a fight
     def _start_combat(self, npc_id, lethal=True, ambush_text="", disrupted=False):
         n = self.npc(npc_id)
         E = self._cb_npc(n)
-        self.s["combat"] = {"enemy": npc_id, "round": 0, "lethal": lethal, "e_qi": E["d"]["max_qi"], "fx_e": [], "cd": {}}
+        self.s["combat"] = {"enemy": npc_id, "round": 0, "lethal": lethal, "e_qi": E["d"]["max_qi"], "fx_e": [], "cd": {}, "e_con": n.get("con")}
         if self.loc()["tier"] >= 1 and not n.get("temp"):
             self._expose(3, witnesses=2)
         g = self._group_of(n) if lethal else None
@@ -591,6 +600,8 @@ class CombatMixin:
             if kind == "technique":
                 c["e_qi"] -= ecost
             cv = c.get("e_coat_bonus", 0.0) if (kind == "attack" and c.get("e_coat", 0) > 0) else 0.0
+            if kind == "technique" and len(E.get("elems", ())) > 1:
+                E["elem"] = rng.choice(E["elems"])                      # a body with several elements uses any of them
             dmg, crit, info = self._hit(E, P, kind, defending=(action == "defend"), coat=cv, force_crit=force)
             self.rolls.append(self._fmt_hit(n["name"], info, dmg, crit))
             if st.get("dirty") and c["round"] == 1:
@@ -610,7 +621,7 @@ class CombatMixin:
                 c.pop("charge")
                 lines.append("The blow breaks your concentration; the gathered qi is lost.")
             if p["hp"] > 0:
-                sx, base_ch = self._enemy_status(n, kind)
+                sx, base_ch = self._enemy_status(n, kind, E.get("elem"))
                 if sx:
                     tier = min(8, n["realm"] + 1)
                     txt = self._fx_apply(p["fx"], sx, tier, base_ch, dmg, rules.tech_power(tier - 1), P["d"][STATUS_LIB[sx]["res"]], "You", n["name"])
