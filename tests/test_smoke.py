@@ -4484,3 +4484,50 @@ def test_every_rite_can_actually_be_completed_when_its_demands_are_met():
                 break
         else:
             raise AssertionError(c["id"] + " " + str(c["rite"]))
+
+
+def _record_xp(g, fn):
+    """Run fn and return {stat: total raw xp offered} by watching _add_stat_xp."""
+    seen = {}
+    real = g._add_stat_xp
+
+    def spy(stat, amount, scale=False):
+        seen[stat] = seen.get(stat, 0.0) + amount
+        return real(stat, amount, scale)
+
+    g._add_stat_xp = spy
+    try:
+        fn()
+    finally:
+        g._add_stat_xp = real
+    return seen
+
+
+def test_meditation_trains_spirit_and_will(tmp_path):
+    g = Game.new("Sit", seed=5, path=tmp_path / "m.json")
+    normal = _record_xp(g, lambda: g.meditate(10))
+    assert set(normal) == {"spirit", "will"}                      # no other stat
+    assert normal["spirit"] > normal["will"] > 0                  # mostly Spirit
+    h = Game.new("Sit2", seed=5, path=tmp_path / "m2.json")
+    hard = _record_xp(h, lambda: h.meditate(10, "hard"))
+    assert hard["spirit"] > normal["spirit"]                      # harder sitting gives more
+
+
+def test_meditation_slower_than_training_spirit(tmp_path):
+    a = Game.new("A", seed=6, path=tmp_path / "a.json")
+    b = Game.new("B", seed=6, path=tmp_path / "b.json")
+    med = _record_xp(a, lambda: a.meditate(5))
+    trn = _record_xp(b, lambda: b.train("spirit", 5))
+    assert med["spirit"] < trn["spirit"]
+    assert med["spirit"] + med["will"] < trn["spirit"]            # even both together are slower than focused training
+
+
+def test_meditation_respects_the_stat_pool(tmp_path):
+    from murim import rules
+    g = Game.new("Full", seed=7, path=tmp_path / "f.json")
+    cap = rules.pool_cap(g.p["realm"], g.p["layer"])
+    while sum(g.p["stats"].values()) < cap:
+        g.p["stats"][min(g.p["stats"], key=lambda k: g.p["stats"][k])] += 1
+    before = dict(g.p["stats"])
+    g.meditate(2)                                                 # too short to open a new layer
+    assert g.p["layer"] == 0 and g.p["stats"] == before

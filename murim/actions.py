@@ -263,6 +263,9 @@ class ActionsMixin:
 
         def day():
             r = p["realm"]
+            hurt = 0.6 if self.injured() else 1.0
+            for st, xp in MEDITATE_XP.items():
+                self._add_stat_xp(st, xp * xm * hurt, scale=True)
             p["inner_qi"] += 0.012 * (1 + p["insight"] / 20) * cult * 1.6 ** r * xm * (0.6 if self.injured() else 1.0)
             if not (p["layer"] == 3 and p["meter"] >= 100):
                 p["meter"] += 100 / (45 * 1.7 ** r) * (1 + p["insight"] / 40) * xm

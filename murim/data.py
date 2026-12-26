@@ -368,6 +368,7 @@ NEEDS_STAT = {"movement": "haste", "body": "fortitude", "support": "spirit"}
 
 # ---------------------------------------------------------------- training: which stats each kind of practice builds (weights sum to 100)
 PRACTICE_XP = 0.4               # of a normal training day's xp
+MEDITATE_XP = {"spirit": 0.35, "will": 0.15}   # stat xp per meditation day (a `train` day is 1.0 on one stat); scales with intensity like train
 PRACTICE_STATS = {
     "Fists": {"might": 35, "fortitude": 35, "poise": 20, "haste": 10},
     "Sword": {"poise": 35, "might": 30, "haste": 20, "fortitude": 15},
