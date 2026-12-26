@@ -38,6 +38,7 @@ Item cards (type, function, who can work it, freshness, price range), haggling, 
 
 ## Open ideas, not built
 - Formation arts, buffs and traps as art kinds.
+- **Combat window (idea, build only on request):** reduce combat tokens by (A) a hosted combat page opened from a compact link, (B) an in-chat artifact created once and updated per fight, or (C) a compact combat mode with one short line per round. Recommended order: C, then test B on the player's plan, then A. Results come back as a short code that the engine sanity-checks.
 - **Teaching (planned):** teacher grade (a teacher's realm caps tier and sets learning speed and starting mastery), a comprehension roll (full, partial or failed learning), other ways to pay (task, rank, favour, matching virtue or sin), one mentor at a time (lessons, remembers you, inheritance), and disciples who can carry an art into the next life.
 - **Rewards (planned):** a reward menu per quest (silver, library item, favour, teacher introduction, site lead, rite scrap; the narrator picks, the engine validates), reward scaling by risk and giver tier, bonus conditions, titles and regional reputation, favours owed.
 - Per-species shops and stronger species prejudice.
