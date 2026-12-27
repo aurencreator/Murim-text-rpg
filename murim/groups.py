@@ -58,7 +58,7 @@ class GroupMixin:
             E = self._cb_npc(m)
             my = self._my_dpr(E, 0.9)
             ttk = m["hp"] * (1 + (S - 1) * 0.5) / my
-            hit = max(1.0, (E["d"]["might"] * 2 + E["weapon_power"]) * 0.9 * S - P["d"]["poise_total"])
+            hit = max(1.0, (rules.melee_stat(E["d"], E["cat"]) * 2 + E["weapon_power"]) * 0.9 * S - P["d"]["poise_total"])
             loss += ttk * hit
             left.remove(m)
         loss *= RAID_K

@@ -113,7 +113,7 @@ class CombatMixin:
         T = a.get("tech") if kind == "technique" else None
         fa, fb = a.get("fxm") or {}, b.get("fxm") or {}
         if T and T["ttype"] == "weapon":                                  # a weapon art is a physical blow, amplified; its tier adds raw power
-            base = (a["d"]["might"] * 2 + a["weapon_power"] + coat + a.get("tpow", 0.0) * 0.5) * T["power_mult"] * (FORBIDDEN_MULT if T["forbidden"] else 1.0)
+            base = (rules.melee_stat(a["d"], a["cat"]) * 2 + a["weapon_power"] + coat + a.get("tpow", 0.0) * 0.5) * T["power_mult"] * (FORBIDDEN_MULT if T["forbidden"] else 1.0)
             m = a["tm"]
             mit = b["d"]["poise_total"] * (1 - a.get("w_pierce", 0.0))
         elif kind == "technique":
@@ -128,7 +128,7 @@ class CombatMixin:
             m = a["tm"] if T else a["me"]
             mit = b["d"]["poise_total"] * (METAL_PIERCE if el == "Metal" else 1.0) if el in PHYSICAL_ELEMS else b["d"]["spirit"] * 0.6 + b["d"]["poise_total"] * 0.15
         else:
-            base = a["d"]["might"] * 2 + a["weapon_power"] + coat
+            base = rules.melee_stat(a["d"], a["cat"]) * 2 + a["weapon_power"] + coat
             m = a["mw"]
             mit = b["d"]["poise_total"] * (1 - a.get("w_pierce", 0.0))
         lo, hi = rules.damage_range(base, m)
@@ -183,7 +183,7 @@ class CombatMixin:
         """Sustained damage per round you can deal to E: your weapon, or a slotted attack art (counting its wind-up and
         cooldown, with the weapon filling the cooldown rounds), whichever is better. Used only for estimates."""
         P = self._cb_player()
-        phys = max(1.0, (P["d"]["might"] * 2 + P["weapon_power"]) * k - E["d"]["poise_total"])
+        phys = max(1.0, (rules.melee_stat(P["d"], P["cat"]) * 2 + P["weapon_power"]) * k - E["d"]["poise_total"])
         best, real_rng = phys, self.rng
         self.rng = random.Random(0)                                  # estimates must not disturb the game's dice
         try:
@@ -198,7 +198,7 @@ class CombatMixin:
                 art = rules.mitigate((info["lo"] + info["hi"]) / 2 * P["tfit"] * (SWEEP_SINGLE if T.get("area") == "sweep" else 1.0), info["mit"])
                 w, cd = T.get("windup", 0), T.get("cooldown", 0)
                 if w:                                                # a heavy hitter keeps breaking the charge
-                    blow = max(1.0, E["d"]["might"] * 2 + E["weapon_power"] - P["d"]["poise_total"])
+                    blow = max(1.0, rules.melee_stat(E["d"], E["cat"]) * 2 + E["weapon_power"] - P["d"]["poise_total"])
                     keep = 0.8 if blow < WINDUP_INTERRUPT * self.pd()["max_hp"] else 0.15       # chance one charging round survives
                     art *= keep ** w
                 best = max(best, (art * (1 + WINDUP_MULT * w) + phys * cd) / (w + 1 + cd))
@@ -208,7 +208,7 @@ class CombatMixin:
 
     def _threat(self, n):
         P, E = self._cb_player(), self._cb_npc(n)
-        e_atk = E["d"]["might"] * 2 + E["weapon_power"]
+        e_atk = rules.melee_stat(E["d"], E["cat"]) * 2 + E["weapon_power"]
         ttk_p = n["hp"] / self._my_dpr(E)
         ttk_e = max(1, self.p["hp"]) / max(1.0, e_atk * 0.8 - P["d"]["poise_total"])
         r = ttk_e / max(0.01, ttk_p)
@@ -421,6 +421,7 @@ class CombatMixin:
         if S > 1:
             E["d"] = dict(E["d"])
             E["d"]["might"] *= S
+            E["d"]["melee_mult"] = S                                  # the other stats behind a dagger or sword blow scale too
             E["d"]["spirit"] *= S
             E["weapon_power"] *= S
         lines = []

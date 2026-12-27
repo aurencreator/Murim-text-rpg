@@ -4858,3 +4858,78 @@ def test_weapon_lines_and_crafted_weapons_carry_the_named_kind(monkeypatch):
     assert r["ok"]
     made = g.item(r["brief"]["item"])
     assert made["base"] == "Dagger" and made["weight"] == round((WEAPON_WEIGHT["Dagger"] + 0.3 * made["tier"]) * WEAPON_TRAITS["Dagger"]["weight"], 1)
+
+
+# ---------------------------------------------------------------- the stat behind each weapon's blow
+def _stats(**kw):
+    d = dict(might=10.0, fortitude=10.0, poise=10.0, haste=10.0, will=10.0, spirit=10.0)
+    d.update(kw)
+    return d
+
+
+def test_every_weapon_type_has_a_damage_stat_mix_that_sums_to_one():
+    assert set(WEAPON_DMG_STATS) == set(WEAPONS)
+    for cat, shares in WEAPON_DMG_STATS.items():
+        assert sum(shares.values()) == pytest.approx(1.0) and all(k in STATS for k in shares)
+    assert WEAPON_DMG_STATS["Mace"] == {"might": 1.0}
+    assert "haste" in WEAPON_DMG_STATS["Dagger"] and "poise" in WEAPON_DMG_STATS["Sword"]
+    assert "fortitude" in WEAPON_DMG_STATS["Blade"] and "fortitude" in WEAPON_DMG_STATS["Fists"]
+
+
+def test_equal_stats_hit_the_same_with_every_weapon_and_build_matching_pays():
+    even = _stats()
+    for cat in WEAPONS:
+        assert rules.melee_stat(even, cat) == pytest.approx(10.0)         # nothing is stronger by itself
+    fast = _stats(haste=30.0)
+    assert rules.melee_stat(fast, "Dagger") == pytest.approx(0.6 * 30 + 0.4 * 10)
+    assert rules.melee_stat(fast, "Mace") == pytest.approx(10.0)          # a mace ignores your Haste
+    assert rules.melee_stat(fast, "Dagger") > rules.melee_stat(fast, "Sword")
+    tough = _stats(fortitude=30.0)
+    assert rules.melee_stat(tough, "Blade") == pytest.approx(0.75 * 10 + 0.25 * 30)
+    assert rules.melee_stat(tough, "Fists") == pytest.approx(0.6 * 10 + 0.4 * 30)
+    steady = _stats(poise=30.0)
+    assert rules.melee_stat(steady, "Sword") == pytest.approx(0.6 * 10 + 0.4 * 30)
+    assert rules.melee_stat(_stats(might=30.0), "Dagger") < rules.melee_stat(_stats(might=30.0), "Mace")
+    assert rules.melee_stat(even, "Claws") == 10.0                         # an unknown category falls back to Might
+
+
+def test_band_synergy_scales_the_non_might_shares_only_once():
+    d = _stats(haste=20.0, melee_mult=2.0)
+    assert rules.melee_stat(d, "Dagger") == pytest.approx(0.6 * 20 * 2 + 0.4 * 10)      # Might is scaled elsewhere, directly
+    assert rules.melee_stat(d, "Mace") == pytest.approx(10.0)
+
+
+def test_plain_blows_use_the_weapons_stat_mix_for_you_and_for_them():
+    g, n = _fight_setup()
+    P, E = g._cb_player(), g._cb_npc(n)
+    P["weapon_power"] = E["weapon_power"] = 0.0
+    P["w_pierce"] = P["w_crit"] = 0.0
+    for who in (P, E):
+        who["d"] = dict(who["d"], **_stats(might=10.0, haste=30.0, poise=20.0, fortitude=40.0))
+    expect = {"Mace": 10.0, "Dagger": 0.6 * 30 + 0.4 * 10, "Sword": 0.6 * 10 + 0.4 * 20, "Blade": 0.75 * 10 + 0.25 * 40, "Fists": 0.6 * 10 + 0.4 * 40}
+    for cat, stat in expect.items():
+        P["cat"], E["cat"] = cat, cat
+        assert g._hit(P, E, "attack")[2]["hi"] == pytest.approx(stat * 2), cat       # your blow
+        assert g._hit(E, P, "attack")[2]["hi"] == pytest.approx(stat * 2), cat       # theirs, same rule
+
+
+def test_weapon_arts_also_use_the_weapons_stat_mix():
+    g, n = _fight_setup()
+    P, E = g._cb_player(), g._cb_npc(n)
+    P["weapon_power"], P["w_pierce"], P["w_crit"] = 0.0, 0.0, 0.0
+    P["d"] = dict(P["d"], **_stats(might=10.0, haste=30.0))
+    P["cat"] = "Dagger"
+    P["tech"] = dict(ttype="weapon", power_mult=1.0, forbidden=False, element=None, id="x", weapon="Dagger")
+    P["tm"] = 0.0
+    hi = g._hit(P, E, "technique")[2]["hi"]
+    assert hi == pytest.approx((0.6 * 30 + 0.4 * 10) * 2)                          # no art power added in this stub
+
+
+def test_weapon_cards_say_what_drives_the_blow():
+    g = Game.new("Card", seed=14)
+    for cat, base in (("Mace", "Iron Mace"), ("Dagger", "Stiletto"), ("Sword", "Jian")):
+        it = _wield(g, base)
+        text = g.item_card(next(i for i, v in g.p["inventory"].items() if g.item(i) is it))["text"]
+        assert rules.melee_note(cat) in text
+    assert rules.melee_note("Mace") == "damage from Might"
+    assert rules.melee_note("Dagger") == "damage from Haste 60%, Might 40%"

@@ -43,6 +43,9 @@ WEAPONS = ["Fists", "Sword", "Blade", "Dagger", "Mace"]
 WEAPON_REQ = {"Fists": {}, "Sword": {"might": 5}, "Blade": {"might": 6},
               "Dagger": {"haste": 6}, "Mace": {"might": 8}}
 WEAPON_WEIGHT = {"Fists": 1.0, "Sword": 2.0, "Blade": 3.0, "Dagger": 1.0, "Mace": 5.0}
+# Which stats drive a weapon's blow (shares sum to 1; at equal stats every weapon hits the same, so this rewards matching build to weapon).
+WEAPON_DMG_STATS = {"Fists": {"might": 0.6, "fortitude": 0.4}, "Sword": {"might": 0.6, "poise": 0.4}, "Blade": {"might": 0.75, "fortitude": 0.25},
+                    "Dagger": {"haste": 0.6, "might": 0.4}, "Mace": {"might": 1.0}}
 WEAPON_BASE = {"Fists": ["Iron Knuckles", "Wrapped Gauntlets", "Bone Claws"],
                "Sword": ["Longsword", "Jian", "Straight Sword"],
                "Blade": ["Saber", "Broadblade", "Crescent Blade"],

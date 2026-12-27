@@ -121,8 +121,23 @@ def item_value(kind: str, tier: int, rarity: str) -> int:
     return int(base * 2.4 ** (tier - 1) * RARITY_MULT[rarity] ** 1.5)
 
 
-def physical_hit(att: dict, att_power: float, att_mastery: float, rng) -> float:
-    return vary(att["might"] * 2 + att_power, att_mastery, rng)
+def melee_stat(d: dict, cat) -> float:
+    """The stat behind a weapon's blow: a mix by weapon type (a mace is all Might, a dagger leans on Haste). Band synergy ('melee_mult')
+    scales the shares other than Might, since Might itself is scaled directly."""
+    mult = d.get("melee_mult", 1.0)
+    return sum(wt * d[k] * (1.0 if k == "might" else mult) for k, wt in WEAPON_DMG_STATS.get(cat, {"might": 1.0}).items())
+
+
+def melee_note(cat) -> str:
+    shares = WEAPON_DMG_STATS.get(cat, {"might": 1.0})
+    if len(shares) == 1:
+        return f"damage from {next(iter(shares)).title()}"
+    return "damage from " + ", ".join(f"{k.title()} {wt * 100:.0f}%" for k, wt in sorted(shares.items(), key=lambda x: -x[1]))
+
+
+def physical_hit(att: dict, att_power: float, att_mastery: float, rng, cat=None) -> float:
+    stat = melee_stat(att, cat) if cat else att["might"]
+    return vary(stat * 2 + att_power, att_mastery, rng)
 
 
 def technique_hit(att: dict, realm_idx: int, mastery: float, elem_mult: float, rng) -> float:

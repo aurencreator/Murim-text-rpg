@@ -25,7 +25,7 @@ class ActionsMixin:
             lines.append("Afflicted: " + self._fx_text(p["fx"]))
         if self.s.get("show_rolls"):
             P = self._cb_player()
-            lo, hi = rules.damage_range(P["d"]["might"] * 2 + P["weapon_power"], P["mw"])
+            lo, hi = rules.damage_range(rules.melee_stat(P["d"], P["cat"]) * 2 + P["weapon_power"], P["mw"])
             tl, th = rules.damage_range((P["d"]["spirit"] * 2.5 + rules.tech_power(p["realm"])) * P["elem_bonus"], P["me"])
             lines.append(f"Damage/hit: weapon {lo:.0f}-{hi:.0f}, technique {tl:.0f}-{th:.0f} (cost {rules.qi_cost(p['realm'])} qi)")
         return "\n".join(lines)
