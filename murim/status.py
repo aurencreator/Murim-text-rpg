@@ -63,6 +63,8 @@ class StatusMixin:
             self.rolls.append(f"{status.title()}: their body turns it aside")           # special bodies resist for enemies too
             return ""
         ch = chance * power / (power + resist * 0.35)
+        if lst is self.p.get("fx") and status in ("bleed", "poison"):
+            ch *= 1 - self._armor_trait("resist")                       # leather and the like turn some of it aside
         r = self.rng.random()
         self.rolls.append(f"{status.title()} T{tier}{' (' + src + ')' if src else ''} vs {name}: base {chance * 100:.0f}% × power {power:.1f}/"
                           f"(power + resist {resist:.0f}×0.35) = {ch * 100:.0f}%; rolled {r * 100:.0f} → {'afflicted' if r < ch else 'resisted'}")

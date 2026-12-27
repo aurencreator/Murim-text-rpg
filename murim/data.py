@@ -48,6 +48,26 @@ WEAPON_BASE = {"Fists": ["Iron Knuckles", "Wrapped Gauntlets", "Bone Claws"],
                "Blade": ["Saber", "Broadblade", "Crescent Blade"],
                "Dagger": ["Dagger", "Stiletto", "Fang Knife"],
                "Mace": ["Iron Mace", "Spiked Club", "War Flail"]}
+# What each individual weapon is good at (start values, no balance pass yet). pierce = share of the target's poise a blow ignores;
+# crit = added to your crit chance; fx = (status, chance) on a plain blow; ignore_guard = a defending target gets no halving;
+# weight = multiplier on the category's weight. Traits scale with the weapon's condition (a worn blade cuts less).
+WEAPON_TRAITS = {
+    "Iron Knuckles": dict(fx=("stun", 0.10), weight=1.0, short="may stun"),
+    "Wrapped Gauntlets": dict(crit=0.04, weight=0.8, short="quick, crits a little more"),
+    "Bone Claws": dict(fx=("bleed", 0.20), weight=0.9, short="may bleed"),
+    "Longsword": dict(fx=("bleed", 0.10), weight=1.1, short="keen edge, may bleed"),
+    "Jian": dict(crit=0.06, weight=0.85, short="light and precise, crits more"),
+    "Straight Sword": dict(pierce=0.10, weight=1.0, short="slips past some armour"),
+    "Saber": dict(fx=("bleed", 0.15), weight=1.0, short="steady slash, may bleed"),
+    "Broadblade": dict(fx=("stun", 0.10), weight=1.4, short="heavy, may stun"),
+    "Crescent Blade": dict(fx=("bleed", 0.30), weight=1.1, short="curved, bleeds deeply"),
+    "Dagger": dict(crit=0.04, weight=1.0, short="quick, crits a little more"),
+    "Stiletto": dict(pierce=0.30, crit=0.05, weight=0.8, short="slim: pierces armour, crits more"),
+    "Fang Knife": dict(fx=("poison", 0.25), weight=0.9, short="fanged, may poison"),
+    "Iron Mace": dict(fx=("stun", 0.15), weight=1.0, short="crushing, may stun"),
+    "Spiked Club": dict(fx=("bleed", 0.20), weight=1.1, short="spiked, may bleed"),
+    "War Flail": dict(ignore_guard=True, weight=1.2, short="swings round a guard"),
+}
 ITEM_TIER_PREFIX = ["", "Plain", "Refined", "Spirit-Forged", "Heavenly", "Sovereign",
                     "Celestial", "Primordial", "Origin"]
 RARITIES = ["common", "uncommon", "rare", "legendary"]
@@ -96,6 +116,19 @@ MED_NAMES = {"conceal": "Breath-Sealing Pill", "heal_hp": "Mending Pill", "resto
 HERBS = ["Frostlotus", "Wild Ginseng", "Snow Orchid", "Dragon Bone Moss", "Red Sage",
          "Thunder Root", "Jade Mushroom", "Night Bamboo"]
 ARMOR_NAMES = ["Padded Vest", "Leather Jerkin", "Scale Coat", "Iron Mail", "Silk Guard Robe"]
+# What each kind of armour is for. poise/weight are multipliers on the tier curve; the rest are traits (all start values, no balance pass yet):
+# stun_guard = chance to keep your footing after a failed duck; resist = cut to bleed and poison chances; crit_guard = cut to enemy crit chance;
+# duck = added to your duck chance; qi_save = cut to art qi costs; haste_pen = Haste lost while worn; stealth_pen = cut to your stealth skill;
+# dur = durability multiplier. Traits scale with the armour's condition, so worn-out armour guards less.
+ARMOR_CLASSES = {
+    "padded":  dict(noun="Padded Vest", poise=0.9, weight=0.7, stun_guard=0.5, short="fewer stuns, light"),
+    "leather": dict(noun="Leather Jerkin", poise=1.0, weight=0.9, resist=0.3, dur=1.25, short="resists bleed and poison, durable"),
+    "scale":   dict(noun="Scale Coat", poise=1.1, weight=1.2, crit_guard=0.35, haste_pen=0.04, short="fewer enemy crits, slows you a little"),
+    "iron":    dict(noun="Iron Mail", poise=1.3, weight=1.6, haste_pen=0.08, stealth_pen=0.25, short="heaviest: slows you, clumsy for stealth"),
+    "silk":    dict(noun="Silk Guard Robe", poise=0.7, weight=0.5, duck=0.08, qi_save=0.10, dur=0.8, short="easier ducking, cheaper qi, wears fast"),
+}
+ARMOR_NAME_CLASS = {c["noun"]: k for k, c in ARMOR_CLASSES.items()}
+ARMOR_NOUN_CLASS = {"Jerkin": "leather", "Vest": "padded", "Coat": "scale", "Mail": "iron", "Robe": "silk"}     # crafted hide armour is named by tier
 
 # ---------------------------------------------------------------- constitutions
 # mods: base stat deltas at creation; elem: damage multiplier; prof: mastery gain multipliers

@@ -77,16 +77,21 @@ class CraftMixin:
         sp = it.get("species", "")
         fresh = self._fresh(it)
         for kind, det in recipes:
+            acls = None
             if kind == "weapon":
                 base = rules.weapon_power(tier, rar)
                 dur = rules.max_durability(tier, rar)
                 name = f"{sp.title()} {PART_NAME[key]} {WEAPON_BASE[det][0]}"
-                stats = f"pow {base * lo:.1f}–{base * hi:.1f}, dur {dur * lo:.0f}–{dur * hi:.0f}, req " + (", ".join(f"{a.title()} {b}" for a, b in WEAPON_REQ[det].items()) or "none")
+                stats = (f"pow {base * lo:.1f}–{base * hi:.1f}, dur {dur * lo:.0f}–{dur * hi:.0f}, {WEAPON_TRAITS[WEAPON_BASE[det][0]]['short']}, req "
+                         + (", ".join(f"{a.title()} {b}" for a, b in WEAPON_REQ[det].items()) or "none"))
             elif kind == "armor":
-                base = rules.armor_power(tier, rar)
-                dur = rules.max_durability(tier, rar)
-                name = f"{sp.title()} Hide {ARMOR_NOUN[(tier - 1) // 2]}"
-                stats = f"poise+{base * lo:.1f}–{base * hi:.1f}, dur {dur * lo:.0f}–{dur * hi:.0f}"
+                noun = ARMOR_NOUN[(tier - 1) // 2]
+                acls = ARMOR_NOUN_CLASS[noun]
+                ac = ARMOR_CLASSES[acls]
+                base = rules.armor_power(tier, rar) * ac["poise"]
+                dur = rules.max_durability(tier, rar) * ac.get("dur", 1.0)
+                name = f"{sp.title()} Hide {noun}"
+                stats = f"poise+{base * lo:.1f}–{base * hi:.1f}, dur {dur * lo:.0f}–{dur * hi:.0f}, {ac['short']}"
             else:
                 base = TIER_SCALE[tier - 1] * RARITY_MULT[rar] * (0.5 + 0.5 * fresh)
                 if key == "herb" and self._lore_entry(it)["hidden"] == "potent_brew":
@@ -95,7 +100,7 @@ class CraftMixin:
                 stats = f"potency {base * lo:.1f}–{base * hi:.1f} ({det.replace('_', ' ')})" + (", herb freshness lowers it" if key == "herb" and fresh < 1 else "")
             value = rules.item_value(kind, tier, rar)
             opts.append(dict(kind="make", make=kind, detail=det, label=f"{name}: {stats}", name=name, base=base, lo=lo, hi=hi, tier=tier, rarity=rar,
-                             price=max(1, int(value * 0.5 * pm)), days=1 + tier // 2, need=need, iid=iid, species=sp, part=key))
+                             price=max(1, int(value * 0.5 * pm)), days=1 + tier // 2, need=need, iid=iid, species=sp, part=key, acls=acls))
         return opts, ""
 
     def _all_options(self, iid):
@@ -171,8 +176,16 @@ class CraftMixin:
             ni = self.item(new)
             ni["name"] = o["name"]
             if o["make"] == "weapon":
+                b = WEAPON_BASE[o["detail"]][0]
+                ni["base"] = b
+                ni["weight"] = round((WEAPON_WEIGHT[o["detail"]] + 0.3 * ni["tier"]) * WEAPON_TRAITS[b]["weight"], 1)
                 ni["power"] = round(o["base"] * q, 1)
             elif o["make"] == "armor":
+                acls = o.get("acls") or rules.armor_class_of(o["name"]) or "leather"
+                ac = ARMOR_CLASSES[acls]
+                ni["armor_class"] = acls
+                ni["weight"] = round((3 + ni["tier"] * 1.2) * ac["weight"], 1)
+                ni["max_dur"] = ni["dur"] = max(1, round(rules.max_durability(ni["tier"], ni["rarity"]) * ac.get("dur", 1.0)))
                 ni["poise_bonus"] = round(o["base"] * q, 1)
             else:
                 ni["potency"] = round(o["base"] * q, 2)

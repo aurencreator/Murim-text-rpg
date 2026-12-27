@@ -96,6 +96,26 @@ def armor_power(tier: int, rarity: str) -> float:
     return 1.5 * TIER_SCALE[tier - 1] * RARITY_MULT[rarity]
 
 
+def weapon_base_of(name: str):
+    """Which named weapon (Stiletto, Jian...) a name describes, for old saves; None if it names none."""
+    for b in sorted(WEAPON_TRAITS, key=len, reverse=True):
+        if b in name:
+            return b
+    return None
+
+
+def armor_class_of(name: str):
+    """Which kind of armour a name describes (for old saves and crafted gear), or None."""
+    for k, c in ARMOR_CLASSES.items():
+        if c["noun"] in name:
+            return k
+    words = name.replace("-", " ").split()
+    for w, k in ARMOR_NOUN_CLASS.items():
+        if w in words:
+            return k
+    return None
+
+
 def item_value(kind: str, tier: int, rarity: str) -> int:
     base = {"weapon": 60, "armor": 50, "medicine": 25, "breakthrough": 150, "herb": 8, "package": 0, "material": 20, "container": 40, "manual": 110}[kind]
     return int(base * 2.4 ** (tier - 1) * RARITY_MULT[rarity] ** 1.5)
@@ -249,8 +269,17 @@ def evasion_chance(h_a, w_a, d_a, h_b, w_b, d_b) -> float:
     return max(0.05, min(0.85, 0.15 + 0.65 * ea / max(1e-9, ea + eb) + (d_a - d_b) * 0.004))
 
 
-def flee_chance(will_p: float, will_e: float) -> float:
-    return min(0.9, max(0.1, 0.5 + 0.4 * (will_p - will_e) / max(1e-9, will_p + will_e)))
+FLEE_WILL_SHARE = 0.4            # running away is mostly speed: Haste counts for the rest
+
+
+def flee_chance(will_p: float, will_e: float, haste_p=None, haste_e=None) -> float:
+    """Chance to break away: nerve (Will) and speed (Haste), you against them. Without Haste figures it is Will alone."""
+    if haste_p is None or haste_e is None:
+        sp, se = will_p, will_e
+    else:
+        sp = FLEE_WILL_SHARE * will_p + (1 - FLEE_WILL_SHARE) * haste_p
+        se = FLEE_WILL_SHARE * will_e + (1 - FLEE_WILL_SHARE) * haste_e
+    return min(0.9, max(0.1, 0.5 + 0.4 * (sp - se) / max(1e-9, sp + se)))
 
 
 def carry_penalty(weight: float, cap: float) -> float:

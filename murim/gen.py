@@ -140,12 +140,17 @@ def gen_item(w, rng, tier, kind=None, rarity=None, for_realm=None, category=None
     pre = ITEM_TIER_PREFIX[tier]
     if kind == "weapon":
         cat = category or rng.choice(WEAPONS)
+        base = rng.choice(WEAPON_BASE[cat])
+        wt = WEAPON_TRAITS[base]
         it.update(category=cat, power=round(rules.weapon_power(tier, rarity), 1), req_stats=dict(WEAPON_REQ[cat]),
-                  weight=WEAPON_WEIGHT[cat] + 0.3 * tier, name=f"{pre} {rng.choice(WEAPON_BASE[cat])}{epi}",
-                  description=f"{_a(rarity).capitalize()} {cat.lower()} of {pre.lower()} make.")
+                  weight=round((WEAPON_WEIGHT[cat] + 0.3 * tier) * wt["weight"], 1), base=base, name=f"{pre} {base}{epi}",
+                  description=f"{_a(rarity).capitalize()} {cat.lower()} of {pre.lower()} make: {wt['short']}.")
     elif kind == "armor":
-        it.update(poise_bonus=round(rules.armor_power(tier, rarity), 1), weight=3 + tier * 1.2,
-                  name=f"{pre} {rng.choice(ARMOR_NAMES)}{epi}", description=f"{rarity.title()} protective gear, {pre.lower()} grade.")
+        nm = rng.choice(ARMOR_NAMES)
+        cls = ARMOR_NAME_CLASS[nm]
+        ac = ARMOR_CLASSES[cls]
+        it.update(poise_bonus=round(rules.armor_power(tier, rarity) * ac["poise"], 1), weight=round((3 + tier * 1.2) * ac["weight"], 1),
+                  armor_class=cls, name=f"{pre} {nm}{epi}", description=f"{rarity.title()} protective gear, {pre.lower()} grade: {ac['short']}.")
     elif kind == "medicine":
         eff = effect or rng.choice(MED_EFFECTS)
         it.update(effect=eff, potency=round(TIER_SCALE[tier - 1] * RARITY_MULT[rarity], 2), req_realm=max(0, tier - 2),
@@ -183,8 +188,19 @@ def gen_item(w, rng, tier, kind=None, rarity=None, for_realm=None, category=None
 
 def finish_item(it):
     """Durability for gear, shelf life for perishables. Safe to call on old saves (fills only what is missing)."""
+    if it["kind"] == "weapon" and "base" not in it:
+        b = rules.weapon_base_of(it.get("name", ""))
+        if b:
+            it["base"] = b
+    if it["kind"] == "armor" and "armor_class" not in it:
+        cls = rules.armor_class_of(it.get("name", ""))
+        if cls:
+            it["armor_class"] = cls
     if it["kind"] in ("weapon", "armor") and "max_dur" not in it:
         it["max_dur"] = it["dur"] = rules.max_durability(it["tier"], it["rarity"])
+        mult = ARMOR_CLASSES.get(it.get("armor_class"), {}).get("dur", 1.0) if it["kind"] == "armor" else 1.0
+        if mult != 1.0:
+            it["max_dur"] = it["dur"] = max(1, round(it["max_dur"] * mult))
         it["repairs"] = 0
     if "shelf" not in it:
         sh = rules.shelf_days(it["kind"], it["rarity"], it.get("part"))

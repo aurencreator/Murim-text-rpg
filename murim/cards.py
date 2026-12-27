@@ -57,8 +57,10 @@ class CardMixin:
                     base = rules.weapon_power(tier, rar)
                     what = f"{sp.title()} {PART_NAME[key]} {WEAPON_BASE[det][0]} (power {base * lo0:.1f}–{base * hi0:.1f}; with a tier-{tier + 3} smith {base * lo3:.1f}–{base * hi3:.1f})"
                 elif kind == "armor":
-                    base = rules.armor_power(tier, rar)
-                    what = f"{sp.title()} Hide {ARMOR_NOUN[(tier - 1) // 2]} (poise +{base * lo0:.1f}–{base * hi0:.1f}; tier-{tier + 3} smith {base * lo3:.1f}–{base * hi3:.1f})"
+                    noun = ARMOR_NOUN[(tier - 1) // 2]
+                    ac = ARMOR_CLASSES[ARMOR_NOUN_CLASS[noun]]
+                    base = rules.armor_power(tier, rar) * ac["poise"]
+                    what = f"{sp.title()} Hide {noun} (poise +{base * lo0:.1f}–{base * hi0:.1f}; tier-{tier + 3} smith {base * lo3:.1f}–{base * hi3:.1f}; {ac['short']})"
                 else:
                     base = TIER_SCALE[tier - 1] * RARITY_MULT[rar] * (0.5 + 0.5 * self._fresh(it))
                     what = (f"{ITEM_TIER_PREFIX[tier]} {MED_NAMES[det]}: {self._effect_text(det, base * lo0, hi=base * hi0)}"
@@ -102,11 +104,13 @@ class CardMixin:
         elif k == "weapon":
             cur = p["equipped"].get("weapon")
             diff = f" ({it['power'] - self.item(cur)['power']:+.1f} against your {self.item(cur)['name']})" if cur and cur != iid else ""
-            rows.append(f"Function: {it['category']} weapon, power {it['power']}{diff}.")
+            wt = WEAPON_TRAITS.get(it.get("base"))
+            rows.append(f"Function: {it['category']} weapon, power {it['power']}{diff}" + (f"; {wt['short']}" if wt else "") + ".")
         elif k == "armor":
             cur = p["equipped"].get("armor")
             diff = f" ({it['poise_bonus'] - self.item(cur)['poise_bonus']:+.1f} against your {self.item(cur)['name']})" if cur and cur != iid else ""
-            rows.append(f"Function: armour, poise +{it['poise_bonus']}{diff}.")
+            ac = ARMOR_CLASSES.get(it.get("armor_class"))
+            rows.append(f"Function: armour, poise +{it['poise_bonus']}{diff}" + (f"; {ac['short']}" if ac else "") + ".")
         elif k == "material":
             rows.append(f"Function: raw {it['part']} from a {it.get('species', 'beast')}; craftsmen make gear or pills from it.")
         elif k == "container":

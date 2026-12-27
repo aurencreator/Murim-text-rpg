@@ -30,7 +30,8 @@ class CombatMixin:
         con = CONSTITUTIONS[p["con"]]
         return dict(name=p["name"], d=d, weapon_power=power, cat=cat, mw=rules.mastery_frac(p["mastery"].get(cat, 0)),
                     elem=p["element"], me=rules.mastery_frac(p["mastery"].get(p["element"], 0)), realm=p["realm"],
-                    elem_bonus=self._tech_bonus(), aff=p["affinity"], tech=None, tm=0.0)
+                    elem_bonus=self._tech_bonus(), aff=p["affinity"], tech=None, tm=0.0,
+                    crit_guard=self._armor_trait("crit_guard"), duck_bonus=self._armor_trait("duck"), stun_guard=self._armor_trait("stun_guard"), **self._weapon_extras())
 
     def _tech_bonus(self, elem=...):
         """Technique damage multiplier: affinity, plus a special constitution's own bonuses on top (capped)."""
@@ -49,7 +50,7 @@ class CombatMixin:
         return max(lo, min(hi, m))
 
     def _tech_cost(self, elem=None):
-        return max(1, int(rules.qi_cost(self.p["realm"]) * rules.affinity_cost(self.p["affinity"], elem or self.p["element"])))
+        return max(1, int(rules.qi_cost(self.p["realm"]) * rules.affinity_cost(self.p["affinity"], elem or self.p["element"]) * (1 - self._armor_trait("qi_save"))))
 
     def _equip_npc(self, n):
         """People carry real gear: it sets how hard they hit and how tough they are, and it is what they drop."""
@@ -108,12 +109,13 @@ class CombatMixin:
 
     def _hit(self, a, b, kind, defending=False, coat=0.0, force_crit=False):
         rng = self.rng
+        defending = defending and not a.get("ignore_guard")             # a war flail swings round a guard
         T = a.get("tech") if kind == "technique" else None
         fa, fb = a.get("fxm") or {}, b.get("fxm") or {}
         if T and T["ttype"] == "weapon":                                  # a weapon art is a physical blow, amplified; its tier adds raw power
             base = (a["d"]["might"] * 2 + a["weapon_power"] + coat + a.get("tpow", 0.0) * 0.5) * T["power_mult"] * (FORBIDDEN_MULT if T["forbidden"] else 1.0)
             m = a["tm"]
-            mit = b["d"]["poise_total"]
+            mit = b["d"]["poise_total"] * (1 - a.get("w_pierce", 0.0))
         elif kind == "technique":
             el = T["element"] if T else a["elem"]
             em = rules.elem_matchup(el, b["elem"]) * (a["tbonus"] if T else a["elem_bonus"]) * ELEM_DMG.get(el, 1.0)
@@ -128,12 +130,12 @@ class CombatMixin:
         else:
             base = a["d"]["might"] * 2 + a["weapon_power"] + coat
             m = a["mw"]
-            mit = b["d"]["poise_total"]
+            mit = b["d"]["poise_total"] * (1 - a.get("w_pierce", 0.0))
         lo, hi = rules.damage_range(base, m)
         raw = rng.uniform(lo, hi) * fa.get("dmg", 1.0)
         if T:
             raw *= a.get("tfit", 1.0) * a.get("tmult", 1.0) * a.get("amult", 1.0) * a.get("bmul", 1.0)
-        cc = rules.crit_chance(a["d"]["will"], b["d"]["will"]) + (ICE_CRIT if (T and T["element"] == "Ice") or (not T and kind == "technique" and a.get("elem") == "Ice") else 0.0)
+        cc = (rules.crit_chance(a["d"]["will"], b["d"]["will"]) + (ICE_CRIT if (T and T["element"] == "Ice") or (not T and kind == "technique" and a.get("elem") == "Ice") else 0.0) + (a.get("w_crit", 0.0) if (kind == "attack" or (T and T["ttype"] == "weapon")) else 0.0)) * (1 - b.get("crit_guard", 0.0))
         cr = rng.random()
         crit = force_crit or cr < cc
         shown = raw
@@ -227,7 +229,8 @@ class CombatMixin:
 
     def _duck_odds(self, n):
         P, E = self._cb_player(), self._cb_npc(n)
-        return rules.evasion_chance(P["d"]["haste"], P["d"]["will"], self.p["destiny"], E["d"]["haste"], E["d"]["will"], n.get("destiny", 10))
+        ch = rules.evasion_chance(P["d"]["haste"], P["d"]["will"], self.p["destiny"], E["d"]["haste"], E["d"]["will"], n.get("destiny", 10))
+        return min(0.95, ch + P["duck_bonus"]) if P.get("duck_bonus") else ch
 
     @staticmethod
     def _qi_text(n):
@@ -352,7 +355,7 @@ class CombatMixin:
             return self._fail("No such person here.")
         P, E = self._cb_player(), self._cb_npc(n)
         rm, ra = self.rng.uniform(0.8, 1.2), self.rng.uniform(0.8, 1.2)
-        mine0 = P["d"]["haste"] + P["d"]["will"]
+        mine0 = (P["d"]["haste"] + P["d"]["will"]) * self._stealth_factor()
         aware0 = E["d"]["will"] * 1.5 + E["d"]["haste"] * 0.5
         mine, aware = mine0 * rm, aware0 * ra
         if not n["is_hostile"] and n["type"] != "beast":
@@ -424,7 +427,7 @@ class CombatMixin:
         if S > 1 and not c.get("syn_shown") == S:
             c["syn_shown"] = S
             lines.append(f"[Band synergy x{S:.2f}: {', '.join(s_parts)}]")
-        cost = rules.qi_cost(p["realm"])
+        cost = max(1, int(rules.qi_cost(p["realm"]) * (1 - self._armor_trait("qi_save"))))
         ecost = rules.qi_cost(n["realm"])
         T = None
         ch = c.get("charge")
@@ -576,6 +579,11 @@ class CombatMixin:
                                 p["mastery"][T["id"]] = p["mastery"].get(T["id"], 0) + 0.5     # venom arts grow from poisonings dealt
                             if ef["status"] == "shock":
                                 c["e_coat"] = 0
+            if kind == "attack" and P.get("w_fx") and n["hp"] > 0:
+                st_, chc = P["w_fx"]
+                txt = self._fx_apply(c["fx_e"], st_, P["w_tier"], chc, dealt, rules.tech_power(P["w_tier"] - 1), E["d"][STATUS_LIB[st_]["res"]], n["name"], P["w_name"])
+                if txt:
+                    fx_lines.append(txt)
             if kind == "attack" and p["equipped"].get("weapon"):
                 self._wear(p["equipped"]["weapon"], (2 if crit else 1) * (0.5 if cv else 1))     # a qi coat spares the blade
             art = (T["name"] if T else f"{p['element']} palm") if kind == "technique" else None
@@ -636,8 +644,11 @@ class CombatMixin:
 
         def duck(a, b, ad, bd, ha, hb):
             ch, r = rules.evasion_chance(a["d"]["haste"], a["d"]["will"], ad, b["d"]["haste"], b["d"]["will"], bd), rng.random()
+            bonus = a.get("duck_bonus", 0.0)
+            if bonus:
+                ch = min(0.95, ch + bonus)
             self.rolls.append(f"Duck: evasion (Haste×0.6+Will×0.4) {ha} {a['d']['haste'] * 0.6 + a['d']['will'] * 0.4:.1f} vs {hb} {b['d']['haste'] * 0.6 + b['d']['will'] * 0.4:.1f}, "
-                              f"luck (Destiny {ad} vs {bd}) → {ch * 100:.0f}% chance; rolled {r * 100:.0f} → {'dodged' if r < ch else 'failed'}")
+                              f"luck (Destiny {ad} vs {bd}) → {ch * 100:.0f}% chance{f' (incl. armour +{bonus * 100:.0f}%)' if bonus else ''}; rolled {r * 100:.0f} → {'dodged' if r < ch else 'failed'}")
             return r < ch
 
         pd_, ed_ = p["destiny"], n.get("destiny", 10)
@@ -649,7 +660,15 @@ class CombatMixin:
                 lines.append("You duck too late and lose your footing!")
                 e_strike(force=True)
                 if not outcome:
-                    lines.append("Off-balance and stunned, you cannot strike back.")
+                    sg = P.get("stun_guard", 0.0)
+                    ru = rng.random() if sg else 1.0
+                    if sg:
+                        self.rolls.append(f"Armour: {sg * 100:.0f}% chance to keep your footing; rolled {ru * 100:.0f} → {'kept it' if ru < sg else 'stunned'}")
+                    if ru < sg:
+                        lines.append("The padding takes the worst of it; you keep your footing and strike back.")
+                        p_strike()
+                    else:
+                        lines.append("Off-balance and stunned, you cannot strike back.")
         elif e_dodge:
             if duck(E, P, ed_, pd_, n["name"], "you"):
                 lines.append(f"{n['name']} slips your attack and counters!")
@@ -693,8 +712,8 @@ class CombatMixin:
                         lines.append("You brace yourself.")
                         p["qi"] = min(P["d"]["max_qi"], p["qi"] + max(1, P["d"]["max_qi"] // 20))
                     elif action == "flee":
-                        ch, r = rules.flee_chance(P["d"]["will"], E["d"]["will"]), rng.random()
-                        self.rolls.append(f"Flee: your Will {P['d']['will']:.0f} vs {E['d']['will']:.0f} → {ch * 100:.0f}% chance; rolled {r * 100:.0f} → {'escaped' if r < ch else 'failed'}")
+                        ch, r = rules.flee_chance(P["d"]["will"], E["d"]["will"], P["d"]["haste"], E["d"]["haste"]), rng.random()
+                        self.rolls.append(f"Flee: your Will {P['d']['will']:.0f}, Haste {P['d']['haste']:.0f} vs {E['d']['will']:.0f}, {E['d']['haste']:.0f} → {ch * 100:.0f}% chance; rolled {r * 100:.0f} → {'escaped' if r < ch else 'failed'}")
                         if r < ch:
                             outcome = "fled"
                         else:

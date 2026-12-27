@@ -50,6 +50,32 @@ class Core:
     def weight(self):
         return sum(self.item(i)["weight"] * n for i, n in self.p["inventory"].items())
 
+    def _armor_cls(self):
+        a = self.p["equipped"].get("armor")
+        it = self.item(a) if a else None
+        return ARMOR_CLASSES.get(it.get("armor_class")) if it else None
+
+    def _armor_trait(self, key):
+        """A trait of the worn armour, weakened as it wears out. 0 when nothing (or plain armour) is worn."""
+        c = self._armor_cls()
+        return c.get(key, 0.0) * self._condition(self.item(self.p["equipped"]["armor"])) if c else 0.0
+
+    def _weapon_extras(self):
+        """What the wielded weapon adds to a fight: pierce, crit, a status on plain blows, ignoring guards. Weaker as it wears."""
+        w = self.p["equipped"].get("weapon")
+        it = self.item(w) if w else None
+        wt = WEAPON_TRAITS.get(it.get("base")) if it else None
+        if not wt:
+            return dict(w_pierce=0.0, w_crit=0.0, w_fx=None, w_tier=1, w_name="", ignore_guard=False)
+        cond = self._condition(it)
+        fx = (wt["fx"][0], wt["fx"][1] * cond) if wt.get("fx") else None
+        return dict(w_pierce=wt.get("pierce", 0.0) * cond, w_crit=wt.get("crit", 0.0) * cond, w_fx=fx,
+                    w_tier=it["tier"], w_name=it["name"], ignore_guard=bool(wt.get("ignore_guard")))
+
+    def _stealth_factor(self):
+        c = self._armor_cls()
+        return 1 - (c.get("stealth_pen", 0.0) if c else 0.0)
+
     def armor_bonus(self):
         a = self.p["equipped"].get("armor")
         return self.item(a)["poise_bonus"] * self._condition(self.item(a)) if a else 0.0
@@ -62,6 +88,9 @@ class Core:
         pen = rules.carry_penalty(self.weight(), base["carry"])
         d = rules.derived(self.sb(), haste_penalty=pen, aging=aging, armor=self.armor_bonus(), injured=self.injured())
         d["weight_speed_penalty"] = pen
+        cls = self._armor_cls()
+        if cls and cls.get("haste_pen"):
+            d["haste"] *= 1 - cls["haste_pen"]
         d["aging"] = aging
         return d
 

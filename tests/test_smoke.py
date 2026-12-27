@@ -1268,7 +1268,6 @@ def test_exposure_only_affects_special_constitutions():
     assert g.p.get("exposure", 0) == 0
     g.p["exposure"] = 90.0
     g._run_days(60)
-    assert not [n for n in g.w["npcs"].values() if n.get("kind") == "hunters"] and not g.dead or True
     assert not g.w.get("groups") or all(x["kind"] != "hunters" for x in g.w["groups"].values())
 
 
@@ -1284,7 +1283,7 @@ def test_pulse_exposes_unless_concealed():
     g.p["money"] = 10 ** 6
     r = g.healer("pulse")
     assert r["ok"] and g.p["exposure"] >= 14 and "eyes widen" in r["text"]
-    assert healer.get("knows_con") or True
+    assert healer.get("knows_con")
     g.p["exposure"] = 0.0
     g.p["conceal_until"] = g.day + 30
     r = g.healer("pulse")
@@ -1328,7 +1327,7 @@ def test_who_hunts_depends_on_alignment_and_greed():
         ld["leanings"]["greed"], ld["leanings"]["righteousness"] = 20, 80
     hunters = {s["allegiance"] for s in g._hunting_sects()}
     assert {"Demonic", "Unorthodox"} >= hunters - {"Orthodox"}
-    assert "Orthodox" in hunters or True
+    assert "Orthodox" in hunters                                      # a demonic body is hunted by orthodox sects too
     # a righteous body: virtuous orthodox sects leave it alone; a greedy orthodox leader does not
     g.p["con"] = "heaven_dao"
     righteous = [s for s in g._hunting_sects() if s["allegiance"] == "Orthodox"]
@@ -1503,7 +1502,8 @@ def test_inn_talk_is_rate_limited_and_sometimes_a_lead():
         leads += "treasure at" in t
     assert leads > 5 and len(seen) > 3
     assert g._overheard(big) == ""                                  # same visit window: nothing new
-    assert g._overheard(g.loc()) == "" or True
+    wild = next(l for l in g.w["locations"].values() if l["tier"] == 0)
+    assert g._overheard(wild) == ""                                 # no inn, no gossip
 
 
 def test_paid_rumour_can_be_a_lead_and_intro_is_a_scene():
@@ -2384,7 +2384,7 @@ def test_bribe_can_work_or_backfire():
     money0 = g.p["money"]
     r = g.caught_act("bribe", 50)
     assert r["brief"]["result"] == "seized" and g.p["money"] < money0 - 49 and not any(g.item(t).get("stolen") for t in g.p["inventory"])
-    assert not g.caught_act("bribe", 0)["ok"] or True                       # nothing held any more
+    assert not g.caught_act("bribe", 0)["ok"]                               # nothing held any more
     g, *_ = _thief_game(68)
     _rig(g, 0.9)
     g.steal(_[1])
@@ -2623,7 +2623,8 @@ def test_a_cutpurse_can_rob_you_or_be_caught_and_marked():
     g.p["money"] = 500
     g._cutpurse(thief2, Dice())
     assert thief2["exposed_thief"] and thief2["affinity"] <= -30 and "catch" in " ".join(g.notes)
-    assert "[known thief]" in g.look()["text"] or thief2 not in g._people()[:6] or True
+    g.loc()["residents"] = [x["id"] for x in (owner, thief, thief2)]      # make sure he is among the people `look` shows
+    assert "[known thief]" in g.look()["text"]
 
 
 def test_old_saves_without_theft_state_still_play(tmp_path):
@@ -4541,3 +4542,319 @@ def test_stat_rise_is_never_buried_by_minor_events(tmp_path):
     text = g._finish(True, "You sit.")["text"]
     assert "↑ Spirit rises to 7." in text
     assert "more minor events" in text                              # the minor ones were still summarised
+
+
+def test_flee_chance_counts_speed_as_well_as_nerve():
+    from murim import rules
+    assert rules.flee_chance(10, 10, 10, 10) == 0.5
+    assert rules.flee_chance(10, 10, 20, 10) > 0.5                      # faster than them: better chance
+    assert rules.flee_chance(10, 10, 5, 10) < 0.5                       # slower: worse
+    assert rules.flee_chance(10, 10, 20, 10) > rules.flee_chance(20, 10, 10, 10)   # a doubling of Haste beats a doubling of Will
+    assert rules.flee_chance(20, 10) == rules.flee_chance(20, 10, None, None)      # the old Will-only call still works
+    lo, hi = rules.flee_chance(1, 100, 1, 100), rules.flee_chance(100, 1, 100, 1)
+    assert 0.1 <= lo < 0.2 and 0.8 < hi <= 0.9                          # never certain either way
+
+
+def test_a_heavy_load_makes_fleeing_harder(tmp_path):
+    from murim import rules
+    g = Game.new("Run", seed=9, path=tmp_path / "r.json")
+    d0 = g.pd()
+    foe_haste = d0["haste"]
+    light = rules.flee_chance(d0["will"], d0["will"], d0["haste"], foe_haste)
+    cap = d0["carry"]
+    g.weight = lambda: cap                                              # carrying everything they can bear
+    d1 = g.pd()
+    assert d1["haste"] < d0["haste"]
+    assert rules.flee_chance(d1["will"], d0["will"], d1["haste"], foe_haste) < light
+
+
+# ---------------------------------------------------------------- armour classes
+def _wear(g, cls, equip=True):
+    """Give the player armour of a class (a fresh common tier-1 item with that class's traits)."""
+    iid = gen.gen_item(g.w, g.rng, 1, kind="armor", rarity="common")
+    it = g.item(iid)
+    it["armor_class"] = cls
+    g.p["inventory"][iid] = 1
+    if equip:
+        g.p["equipped"]["armor"] = iid
+    return iid
+
+
+def test_every_armour_name_is_a_distinct_kind_of_armour():
+    g = Game.new("Smith", seed=3)
+    seen = {}
+    for _ in range(300):
+        it = g.item(gen.gen_item(g.w, g.rng, 2, kind="armor", rarity="common"))
+        assert ARMOR_CLASSES[it["armor_class"]]["noun"] in it["name"]
+        seen[it["armor_class"]] = it
+    assert set(seen) == set(ARMOR_CLASSES)
+    base = rules.armor_power(2, "common")
+    for cls, it in seen.items():
+        assert it["poise_bonus"] == round(base * ARMOR_CLASSES[cls]["poise"], 1)
+    order = [seen[c]["poise_bonus"] for c in ("iron", "scale", "leather", "padded", "silk")]
+    assert order == sorted(order, reverse=True) and len(set(order)) == 5
+    assert seen["iron"]["weight"] > seen["scale"]["weight"] > seen["silk"]["weight"]
+    assert seen["silk"]["max_dur"] < seen["padded"]["max_dur"] < seen["leather"]["max_dur"]
+
+
+def test_old_armour_gets_its_class_from_its_name_without_changing_its_numbers():
+    for name, cls in (("Plain Scale Coat", "scale"), ("Refined Silk Guard Robe", "silk"), ("Wolf Hide Jerkin", "leather"), ("Boar Hide Mail", "iron"), ("Padded Vest", "padded")):
+        it = {"kind": "armor", "name": name, "tier": 1, "rarity": "common", "poise_bonus": 2.0, "weight": 4.0, "max_dur": 50, "dur": 40}
+        gen.finish_item(it)
+        assert it["armor_class"] == cls
+        assert (it["poise_bonus"], it["weight"], it["max_dur"], it["dur"]) == (2.0, 4.0, 50, 40)
+    odd = {"kind": "armor", "name": "Strange Cloth", "tier": 1, "rarity": "common", "max_dur": 5, "dur": 5}
+    gen.finish_item(odd)
+    assert "armor_class" not in odd                                   # unknown kinds just stay plain
+
+
+def test_heavy_armour_slows_you_and_light_armour_does_not():
+    g = Game.new("Slow", seed=4)
+    g.weight = lambda: 0                                              # leave the carry load out of it
+    bare = g.pd()["haste"]
+    for cls, pen in (("padded", 0.0), ("silk", 0.0), ("leather", 0.0), ("scale", 0.04), ("iron", 0.08)):
+        _wear(g, cls)
+        assert g.pd()["haste"] == pytest.approx(bare * (1 - pen))
+
+
+def test_silk_robe_cheapens_arts_and_helps_ducking():
+    g, n = _fight_setup()
+    g.p["realm"] = 3
+    cost0, odds0 = g._tech_cost(), g._duck_odds(n)
+    _wear(g, "silk")
+    assert g._tech_cost() < cost0
+    assert g._duck_odds(n) == pytest.approx(min(0.95, odds0 + 0.08))
+    _wear(g, "padded")
+    assert g._tech_cost() == cost0 and g._duck_odds(n) == pytest.approx(odds0)
+
+
+def test_leather_turns_aside_some_bleed_and_poison_but_not_other_afflictions():
+    g = Game.new("Hide", seed=5)
+    g.rng.random = lambda: 0.8                                        # between 70% and 97%
+    def hit(status):
+        g.p["fx"] = []
+        g._fx_apply(g.p["fx"], status, 1, 1.0, 10.0, 100.0, 10.0, "you")
+        return bool(g.p["fx"])
+    assert hit("bleed") and hit("poison") and hit("stun")             # bare: all land
+    _wear(g, "leather")
+    assert not hit("bleed") and not hit("poison")                     # 97% x 0.7 = 68% < 80%
+    assert hit("stun")
+
+
+def test_scale_coat_cuts_enemy_crit_chance_by_a_third_of_the_chance():
+    g, n = _fight_setup()
+    _wear(g, "scale")
+    P, E = g._cb_player(), g._cb_npc(n)
+    assert P["crit_guard"] == pytest.approx(0.35)
+    guarded = g._hit(E, P, "attack")[2]["cc"]
+    bare = g._hit(E, dict(P, crit_guard=0.0), "attack")[2]["cc"]
+    assert guarded == pytest.approx(bare * 0.65)
+    assert g._hit(P, E, "attack")[2]["cc"] > 0                        # your own blows are untouched
+
+
+def test_worn_out_armour_guards_less():
+    g, n = _fight_setup()
+    iid = _wear(g, "scale")
+    full = g._armor_trait("crit_guard")
+    it = g.item(iid)
+    it["dur"] = it["max_dur"] * 0.2
+    assert 0 < g._armor_trait("crit_guard") < full
+
+
+def _failed_duck_rounds(g, monkeypatch, rounds=150):
+    monkeypatch.setattr(rules, "evasion_chance", lambda *a: 0.0)      # every duck fails
+    kept = stunned = done = 0
+    for _ in range(rounds):
+        if g.dead or not g.s["combat"]:
+            break
+        g.p["hp"] = g.pd()["max_hp"]
+        a = g.p["equipped"].get("armor")
+        if a:
+            g.item(a)["dur"] = g.item(a)["max_dur"]
+        text = g.fight("attack", dodge=True)["text"]
+        kept += "keep your footing" in text
+        stunned += "cannot strike back" in text
+        done += 1
+    return kept, stunned, done
+
+
+def test_padded_vest_sometimes_keeps_you_on_your_feet_after_a_failed_duck(monkeypatch):
+    g, n = _fight_setup()
+    kept, stunned, done = _failed_duck_rounds(g, monkeypatch)
+    assert done > 60 and kept == 0 and stunned > 0.8 * done          # bare: stunned (a few rounds end some other way)
+    g, n = _fight_setup()
+    _wear(g, "padded")
+    kept, stunned, done = _failed_duck_rounds(g, monkeypatch)
+    assert done > 60 and kept > 0 and stunned > 0
+    assert 0.3 < kept / (kept + stunned) < 0.7                        # about half
+
+
+def test_iron_mail_spoils_stealth_and_ambush():
+    g, owner, i, e = _thief_game(71)
+    iron = _wear(g, "iron", equip=False)
+    st = g.rng.getstate()
+    g.rng.uniform = lambda a, b: 1.0
+    r0, _ = g._attempt(owner)
+    g.rng.setstate(st)
+    g.p["equipped"]["armor"] = iron
+    assert g._stealth_factor() == 0.75
+    r1, _ = g._attempt(owner)
+    assert 0.55 * r0 < r1 < 0.76 * r0                                 # the 25% clatter, plus a little lost Haste
+    g.p["equipped"]["armor"] = _wear(g, "silk", equip=False)
+    assert g._stealth_factor() == 1.0
+
+
+def test_item_lines_and_cards_say_what_the_armour_does():
+    g = Game.new("Read", seed=6)
+    for cls, ac in ARMOR_CLASSES.items():
+        it = g.item(_wear(g, cls, equip=False))
+        assert ac["short"] in g._stat_line(it)
+
+
+def test_crafted_hide_armour_is_the_kind_its_name_says(monkeypatch):
+    g, gen_ = _world(seed=22)
+    monkeypatch.setattr(g, "_craft_tier", lambda n: 8)                 # a master smith, so every tier can be worked
+    smith = next((s for s in g._craftsmen() if s["role"] == "blacksmith"), None)
+    assert smith, "start village has a smith"
+    for tier, cls in ((1, "leather"), (2, "leather"), (3, "padded"), (5, "scale"), (7, "iron")):
+        hide = gen_.gen_material(g.w, g.rng, "wolf", "hide", tier, "uncommon")
+        g._give(hide)
+        opts, _ = g._options_for(smith, hide)
+        o = next(x for x in opts if x.get("make") == "armor")
+        assert o["acls"] == cls
+        assert ARMOR_CLASSES[cls]["short"] in o["label"]
+        assert o["name"].endswith(ARMOR_CLASSES[cls]["noun"].split()[-1])        # Jerkin, Vest, Coat or Mail
+    # and what is actually made carries the class, its weight and its durability
+    hide = gen_.gen_material(g.w, g.rng, "wolf", "hide", 3, "uncommon")
+    g._give(hide)
+    res, _ = g._all_options(hide)
+    idx = next(k for k, (n_, o) in enumerate(res, 1) if o["make"] == "armor" and n_ is smith)
+    o = res[idx - 1][1]
+    r = g.craft(hide, idx)
+    assert r["ok"]
+    it = g.item(r["brief"]["item"])
+    ac = ARMOR_CLASSES["padded"]
+    assert it["armor_class"] == "padded" and it["weight"] == round((3 + it["tier"] * 1.2) * ac["weight"], 1)
+    assert o["base"] * o["lo"] - 0.06 <= it["poise_bonus"] <= o["base"] * o["hi"] + 0.06
+    top = rules.max_durability(3, "uncommon") * ac.get("dur", 1.0)
+    assert 0 < it["max_dur"] <= round(top * o["hi"]) + 1
+
+
+# ---------------------------------------------------------------- individual weapons
+def _wield(g, base, tier=1):
+    """Give the player a fresh common weapon of a named kind (Stiletto, Jian...) and wield it."""
+    cat = next(c for c, names in WEAPON_BASE.items() if base in names)
+    iid = gen.gen_item(g.w, g.rng, tier, kind="weapon", rarity="common", category=cat)
+    it = g.item(iid)
+    it["base"] = base
+    g.p["inventory"][iid] = 1
+    g.p["equipped"]["weapon"] = iid
+    return it
+
+
+def test_every_named_weapon_has_traits_that_make_it_different():
+    named = [b for names in WEAPON_BASE.values() for b in names]
+    assert sorted(named) == sorted(WEAPON_TRAITS)                      # nothing named without a trait, nothing traited without a name
+    for b, wt in WEAPON_TRAITS.items():
+        assert wt["short"] and wt["weight"] > 0
+        assert any(k in wt for k in ("pierce", "crit", "fx", "ignore_guard")), b
+        if wt.get("fx"):
+            assert wt["fx"][0] in STATUS_LIB and 0 < wt["fx"][1] < 1
+    g = Game.new("Arms", seed=8)
+    seen = {}
+    for _ in range(400):
+        it = g.item(gen.gen_item(g.w, g.rng, 2, kind="weapon", rarity="common"))
+        assert it["base"] in it["name"] and it["category"] in WEAPON_BASE and it["base"] in WEAPON_BASE[it["category"]]
+        seen[it["base"]] = it
+    assert set(seen) == set(WEAPON_TRAITS)
+    for b, it in seen.items():
+        assert it["weight"] == round((WEAPON_WEIGHT[it["category"]] + 0.6) * WEAPON_TRAITS[b]["weight"], 1)
+        assert WEAPON_TRAITS[b]["short"] in it["description"]
+    assert seen["Stiletto"]["weight"] < seen["Dagger"]["weight"] and seen["Broadblade"]["weight"] > seen["Saber"]["weight"]
+
+
+def test_old_weapons_get_their_named_kind_without_changing_their_numbers():
+    for name, base in (("Refined Stiletto", "Stiletto"), ("Plain Longsword", "Longsword"), ("Wolf Fang Dagger", "Dagger"), ("Spirit-Forged Crescent Blade", "Crescent Blade"), ("Straight Sword", "Straight Sword")):
+        it = {"kind": "weapon", "name": name, "tier": 2, "rarity": "common", "power": 5.0, "weight": 2.0, "max_dur": 50, "dur": 40, "category": "Sword"}
+        gen.finish_item(it)
+        assert it["base"] == base
+        assert (it["power"], it["weight"], it["max_dur"], it["dur"]) == (5.0, 2.0, 50, 40)
+    odd = {"kind": "weapon", "name": "Strange Stick", "tier": 1, "rarity": "common", "max_dur": 5, "dur": 5}
+    gen.finish_item(odd)
+    assert "base" not in odd
+
+
+def test_stiletto_pierces_armour_and_crits_more():
+    g, n = _fight_setup()
+    _wield(g, "Stiletto")
+    P, E = g._cb_player(), g._cb_npc(n)
+    assert P["w_pierce"] == pytest.approx(0.30) and P["w_crit"] == pytest.approx(0.05)
+    info = g._hit(P, E, "attack")[2]
+    plain = g._hit(dict(P, w_pierce=0.0, w_crit=0.0), E, "attack")[2]
+    assert info["mit"] == pytest.approx(plain["mit"] * 0.7)
+    assert info["cc"] == pytest.approx(plain["cc"] + 0.05)
+    assert g._hit(E, P, "attack")[2]["mit"] == pytest.approx(P["d"]["poise_total"])     # their blows on you are not pierced
+
+
+def test_war_flail_ignores_a_guard_and_other_weapons_do_not():
+    g, n = _fight_setup()
+    g.rng.uniform = lambda a, b: b                                    # no damage spread
+    g.rng.random = lambda: 0.99                                       # no crits
+    _wield(g, "War Flail")
+    P, E = g._cb_player(), g._cb_npc(n)
+    open_ = g._hit(P, E, "attack", defending=False)
+    guarded = g._hit(P, E, "attack", defending=True)
+    assert guarded[0] == open_[0] and not guarded[2]["defending"]
+    _wield(g, "Iron Mace")
+    P = g._cb_player()
+    open_ = g._hit(P, E, "attack", defending=False)[0]
+    guarded = g._hit(P, E, "attack", defending=True)[0]
+    assert guarded == max(1, open_ // 2)
+
+
+def _blow(g, base, lands):
+    """One plain attack with a named weapon, with the status roll rigged to land or not. Returns the enemy's afflictions."""
+    _wield(g, base)
+    g.rng.random = (lambda: 0.0) if lands else (lambda: 0.99)
+    g.fight("attack")
+    return [f["s"] for f in g.s["combat"]["fx_e"]] if g.s["combat"] else []
+
+
+def test_named_weapons_can_inflict_their_status_on_plain_blows():
+    for base, status in (("Fang Knife", "poison"), ("Crescent Blade", "bleed"), ("Iron Mace", "stun"), ("Bone Claws", "bleed")):
+        g, n = _fight_setup()
+        assert status in _blow(g, base, True), base
+        g, n = _fight_setup()
+        assert status not in _blow(g, base, False), base
+    g, n = _fight_setup()
+    assert _blow(g, "Jian", True) == []                               # a Jian crits; it carries no status
+    g, n = _fight_setup()
+    assert _blow(g, "Dagger", True) == []
+
+
+def test_worn_out_weapons_use_their_traits_less():
+    g, n = _fight_setup()
+    it = _wield(g, "Stiletto")
+    full = g._weapon_extras()
+    it["dur"] = it["max_dur"] * 0.2
+    worn = g._weapon_extras()
+    assert 0 < worn["w_pierce"] < full["w_pierce"] and 0 < worn["w_crit"] < full["w_crit"]
+    assert g._weapon_extras()["w_name"] == it["name"]
+    g.p["equipped"]["weapon"] = None
+    assert g._weapon_extras()["w_fx"] is None and g._weapon_extras()["w_pierce"] == 0.0
+
+
+def test_weapon_lines_and_crafted_weapons_carry_the_named_kind(monkeypatch):
+    g, gen_ = _world(seed=23)
+    it = _wield(g, "Fang Knife")
+    assert WEAPON_TRAITS["Fang Knife"]["short"] in g._stat_line(it)
+    monkeypatch.setattr(g, "_craft_tier", lambda n: 8)
+    fang = gen_.gen_material(g.w, g.rng, "wolf", "fang", 1, "rare")
+    g._give(fang)
+    res, _ = g._all_options(fang)
+    idx = next(k for k, (n_, o) in enumerate(res, 1) if o["detail"] == "Dagger")
+    assert WEAPON_TRAITS["Dagger"]["short"] in res[idx - 1][1]["label"]
+    r = g.craft(fang, idx)
+    assert r["ok"]
+    made = g.item(r["brief"]["item"])
+    assert made["base"] == "Dagger" and made["weight"] == round((WEAPON_WEIGHT["Dagger"] + 0.3 * made["tier"]) * WEAPON_TRAITS["Dagger"]["weight"], 1)

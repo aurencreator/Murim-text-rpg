@@ -81,9 +81,11 @@ class ItemsMixin:
         if not known and k in ("medicine", "herb") and self._lore_level(it) < 2:
             s = self._unknown_line(it)
         elif k == "weapon":
-            s = f"{it['category']} pow {it['power']}, dur {self._dur_pct(it) * 100:.0f}%" + (f" (worn, works at {self._condition(it) * 100:.0f}%)" if self._condition(it) < 1 else "")
+            wt = WEAPON_TRAITS.get(it.get("base"))
+            s = f"{it['category']} pow {it['power']}{', ' + wt['short'] if wt else ''}, dur {self._dur_pct(it) * 100:.0f}%" + (f" (worn, works at {self._condition(it) * 100:.0f}%)" if self._condition(it) < 1 else "")
         elif k == "armor":
-            s = f"poise+{it['poise_bonus']}, dur {self._dur_pct(it) * 100:.0f}%" + (f" (worn, works at {self._condition(it) * 100:.0f}%)" if self._condition(it) < 1 else "")
+            ac = ARMOR_CLASSES.get(it.get("armor_class"))
+            s = f"poise+{it['poise_bonus']}{', ' + ac['short'] if ac else ''}, dur {self._dur_pct(it) * 100:.0f}%" + (f" (worn, works at {self._condition(it) * 100:.0f}%)" if self._condition(it) < 1 else "")
         elif k == "medicine":
             s = f"{it['effect'].replace('_', ' ')}, potency {self._fresh(it) * 100:.0f}%" + self._hidden_tag(it)
         elif k == "breakthrough":
