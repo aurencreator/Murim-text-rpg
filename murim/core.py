@@ -60,6 +60,19 @@ class Core:
         c = self._armor_cls()
         return c.get(key, 0.0) * self._condition(self.item(self.p["equipped"]["armor"])) if c else 0.0
 
+    def _wield_load(self):
+        """Weight of what is in your hands: the main weapon, plus the off-hand (a weapon counts heavier until you have mastered dual wielding)."""
+        eq = self.p["equipped"]
+        load = self.item(eq["weapon"])["weight"] if eq.get("weapon") else 0.0
+        o = eq.get("offhand")
+        if o:
+            it = self.item(o)
+            mult = 1.0
+            if it["kind"] == "weapon":
+                mult = OFFHAND_WEIGHT_MULT - (OFFHAND_WEIGHT_MULT - 1.0) * rules.mastery_frac(self.p["mastery"].get("Dual", 0))
+            load += it["weight"] * mult
+        return load
+
     def _weapon_extras(self):
         """What the wielded weapon adds to a fight: pierce, crit, a status on plain blows, ignoring guards. Weaker as it wears."""
         w = self.p["equipped"].get("weapon")
@@ -91,6 +104,9 @@ class Core:
         cls = self._armor_cls()
         if cls and cls.get("haste_pen"):
             d["haste"] *= 1 - cls["haste_pen"]
+        d["wield_ratio"], d["wield_over"] = rules.wield_over(self._wield_load(), d["might"])
+        if d["wield_over"]:
+            d["haste"] *= 1 - WIELD_HASTE_LOSS * d["wield_over"]
         d["aging"] = aging
         return d
 

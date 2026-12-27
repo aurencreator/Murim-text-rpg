@@ -4933,3 +4933,61 @@ def test_weapon_cards_say_what_drives_the_blow():
         assert rules.melee_note(cat) in text
     assert rules.melee_note("Mace") == "damage from Might"
     assert rules.melee_note("Dagger") == "damage from Haste 60%, Might 40%"
+
+
+# ---------------------------------------------------------------- wield capacity
+def test_wield_over_is_smooth_between_capacity_and_the_hard_limit():
+    assert rules.wield_over(0.0, 5.0) == (0.0, 0.0)
+    assert rules.wield_over(4.0, 5.0) == (1.0, 0.0)                   # exactly your capacity (0.8 x Might)
+    r, o = rules.wield_over(5.0, 5.0)
+    assert r == pytest.approx(1.25) and o == pytest.approx(0.5)
+    assert rules.wield_over(6.0, 5.0)[1] == pytest.approx(1.0)        # the hard limit is 1.5 x
+    assert rules.wield_over(30.0, 5.0)[1] == 1.0
+    assert rules.wield_over(4.0, 10.0)[1] == 0.0                      # more Might, more capacity
+
+
+def test_a_load_over_capacity_costs_haste_and_damage():
+    g = Game.new("Heavy", seed=15)
+    g.weight = lambda: 0                                              # leave the pack out of it
+    g.p["equipped"]["weapon"] = None                                  # empty hands: nothing to be clumsy with
+    base = g.pd()
+    assert base["wield_over"] == 0 and g._cb_player()["clumsy"] == 0
+    it = _wield(g, "Dagger")
+    cap = 0.8 * base["might"]
+    it["weight"] = cap * 1.25
+    d = g.pd()
+    assert d["wield_over"] == pytest.approx(0.5)
+    assert d["haste"] == pytest.approx(base["haste"] * (1 - 0.30 * 0.5))
+    P = g._cb_player()
+    assert P["clumsy"] == pytest.approx(0.25 * 0.5)
+    it["weight"] = cap * 0.9
+    assert g.pd()["wield_over"] == 0 and g._cb_player()["clumsy"] == 0
+
+
+def test_clumsy_swings_lose_damage():
+    g, n = _fight_setup()
+    g.rng.uniform = lambda a, b: b
+    g.rng.random = lambda: 0.99                                       # no crits
+    P, E = g._cb_player(), g._cb_npc(n)
+    clean = g._hit(P, E, "attack")[2]["roll"]
+    clumsy = g._hit(dict(P, clumsy=0.25), E, "attack")[2]["roll"]
+    assert clumsy == pytest.approx(clean * 0.75)
+
+
+def test_you_cannot_equip_what_is_far_too_heavy_and_are_warned_about_what_is_merely_heavy():
+    g = Game.new("Lift", seed=16)
+    g.weight = lambda: 0
+    cap = 0.8 * g.pd()["might"]
+    before = g.p["equipped"]["weapon"]
+    for factor, ok in ((1.6, False), (1.2, True), (0.5, True)):
+        it = _wield(g, "Iron Mace")
+        g.p["equipped"]["weapon"] = before
+        it["req_stats"], it["req_realm"], it["weight"] = {}, 0, cap * factor
+        iid = next(i for i, v in g.p["inventory"].items() if g.item(i) is it)
+        r = g.equip(iid)
+        assert r["ok"] is ok
+        if not ok:
+            assert g.p["equipped"]["weapon"] == before and "too heavy" in r["text"]
+        else:
+            assert g.p["equipped"]["weapon"] == iid
+            assert ("clumsily" in r["text"]) == (factor > 1.0)

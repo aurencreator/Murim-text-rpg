@@ -201,8 +201,18 @@ class SocialMixin:
         for k, v in it["req_stats"].items():
             if p["stats"][k] < v:
                 return self._fail(f"You lack the strength: requires {k.title()} {v} (you have {p['stats'][k]}).")
-        p["equipped"]["weapon" if it["kind"] == "weapon" else "armor"] = item_id
-        return self._finish(True, f"You equip {it['name']}.", kind="equip")
+        slot = "weapon" if it["kind"] == "weapon" else "armor"
+        before = p["equipped"].get(slot)
+        p["equipped"][slot] = item_id
+        ratio = 0.0
+        if it["kind"] == "weapon":
+            load, might = self._wield_load(), self.pd()["might"]
+            ratio = rules.wield_over(load, might)[0]
+            if ratio > WIELD_HARD_LIMIT:
+                p["equipped"][slot] = before
+                return self._fail(f"{it['name']} is too heavy for you to swing: you can handle about {WIELD_CAP_PER_MIGHT * might:.1f} kg of steel in your hands "
+                                  f"and this makes {load:.1f}.")
+        return self._finish(True, f"You equip {it['name']}." + (" It is heavier than is comfortable; you will swing clumsily." if it["kind"] == "weapon" and ratio > 1.0 else ""), kind="equip")
 
     def unequip(self, slot):
         if slot not in ("weapon", "armor"):

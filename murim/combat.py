@@ -31,7 +31,7 @@ class CombatMixin:
         return dict(name=p["name"], d=d, weapon_power=power, cat=cat, mw=rules.mastery_frac(p["mastery"].get(cat, 0)),
                     elem=p["element"], me=rules.mastery_frac(p["mastery"].get(p["element"], 0)), realm=p["realm"],
                     elem_bonus=self._tech_bonus(), aff=p["affinity"], tech=None, tm=0.0,
-                    crit_guard=self._armor_trait("crit_guard"), duck_bonus=self._armor_trait("duck"), stun_guard=self._armor_trait("stun_guard"), **self._weapon_extras())
+                    crit_guard=self._armor_trait("crit_guard"), duck_bonus=self._armor_trait("duck"), stun_guard=self._armor_trait("stun_guard"), clumsy=WIELD_DAMAGE_LOSS * d.get("wield_over", 0.0), **self._weapon_extras())
 
     def _tech_bonus(self, elem=...):
         """Technique damage multiplier: affinity, plus a special constitution's own bonuses on top (capped)."""
@@ -132,7 +132,7 @@ class CombatMixin:
             m = a["mw"]
             mit = b["d"]["poise_total"] * (1 - a.get("w_pierce", 0.0))
         lo, hi = rules.damage_range(base, m)
-        raw = rng.uniform(lo, hi) * fa.get("dmg", 1.0)
+        raw = rng.uniform(lo, hi) * fa.get("dmg", 1.0) * (1 - a.get("clumsy", 0.0))     # too heavy a load makes the swing clumsy
         if T:
             raw *= a.get("tfit", 1.0) * a.get("tmult", 1.0) * a.get("amult", 1.0) * a.get("bmul", 1.0)
         cc = (rules.crit_chance(a["d"]["will"], b["d"]["will"]) + (ICE_CRIT if (T and T["element"] == "Ice") or (not T and kind == "technique" and a.get("elem") == "Ice") else 0.0) + (a.get("w_crit", 0.0) if (kind == "attack" or (T and T["ttype"] == "weapon")) else 0.0)) * (1 - b.get("crit_guard", 0.0))

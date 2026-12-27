@@ -121,6 +121,12 @@ def item_value(kind: str, tier: int, rarity: str) -> int:
     return int(base * 2.4 ** (tier - 1) * RARITY_MULT[rarity] ** 1.5)
 
 
+def wield_over(load: float, might: float):
+    """(load / capacity, clumsiness 0..1). Clumsiness is 0 up to your capacity and 1 at WIELD_HARD_LIMIT times it."""
+    ratio = load / max(0.1, WIELD_CAP_PER_MIGHT * might)
+    return ratio, max(0.0, min(1.0, (ratio - 1.0) / (WIELD_HARD_LIMIT - 1.0)))
+
+
 def melee_stat(d: dict, cat) -> float:
     """The stat behind a weapon's blow: a mix by weapon type (a mace is all Might, a dagger leans on Haste). Band synergy ('melee_mult')
     scales the shares other than Might, since Might itself is scaled directly."""

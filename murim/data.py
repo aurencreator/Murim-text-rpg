@@ -43,6 +43,13 @@ WEAPONS = ["Fists", "Sword", "Blade", "Dagger", "Mace"]
 WEAPON_REQ = {"Fists": {}, "Sword": {"might": 5}, "Blade": {"might": 6},
               "Dagger": {"haste": 6}, "Mace": {"might": 8}}
 WEAPON_WEIGHT = {"Fists": 1.0, "Sword": 2.0, "Blade": 3.0, "Dagger": 1.0, "Mace": 5.0}
+# Wield capacity: the weight of what you hold, against about 0.8 x your (effective) Might. Over it you are clumsy: a smooth loss of Haste and
+# of damage that reaches its full size at WIELD_HARD_LIMIT times your capacity, beyond which you cannot wield it at all.
+WIELD_CAP_PER_MIGHT = 0.8
+WIELD_HARD_LIMIT = 1.5
+WIELD_HASTE_LOSS = 0.30
+WIELD_DAMAGE_LOSS = 0.25
+OFFHAND_WEIGHT_MULT = 1.3        # an off-hand weapon counts this much heavier until dual-wield mastery brings it down to 1.0
 # Which stats drive a weapon's blow (shares sum to 1; at equal stats every weapon hits the same, so this rewards matching build to weapon).
 WEAPON_DMG_STATS = {"Fists": {"might": 0.6, "fortitude": 0.4}, "Sword": {"might": 0.6, "poise": 0.4}, "Blade": {"might": 0.75, "fortitude": 0.25},
                     "Dagger": {"haste": 0.6, "might": 0.4}, "Mace": {"might": 1.0}}
