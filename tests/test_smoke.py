@@ -4991,3 +4991,181 @@ def test_you_cannot_equip_what_is_far_too_heavy_and_are_warned_about_what_is_mer
         else:
             assert g.p["equipped"]["weapon"] == iid
             assert ("clumsily" in r["text"]) == (factor > 1.0)
+
+
+# ---- off-hand weapons and dual wielding ----
+
+def _give(g, base, tier=1, weight=1.0):
+    """A fresh common weapon in the pack, light and free of requirements, not yet wielded. Returns its id."""
+    cat = next(c for c, names in WEAPON_BASE.items() if base in names)
+    iid = gen.gen_item(g.w, g.rng, tier, kind="weapon", rarity="common", category=cat)
+    it = g.item(iid)
+    it["base"], it["req_stats"], it["req_realm"], it["weight"] = base, {}, 0, weight
+    g.p["inventory"][iid] = 1
+    return iid
+
+
+def _dual_game(seed=41):
+    g = Game.new("Twin", seed=seed)
+    g.weight = lambda: 0
+    g.p["stats"].update(haste=12, poise=12, might=12)
+    return g
+
+
+def test_hands_of_weapons():
+    assert rules.hands_of({"base": "Dagger", "category": "Dagger"}) == 1
+    assert rules.hands_of({"base": "Jian", "category": "Sword"}) == 1
+    for b in ("Broadblade", "Iron Mace", "Spiked Club", "War Flail"):
+        assert rules.hands_of({"base": b}) == 2
+    assert rules.hands_of({"base": "unknown", "category": "Mace"}) == 2      # old saves fall back on the category
+    assert rules.hands_of({"base": "unknown", "category": "Sword"}) == 1
+
+
+def test_off_hand_needs_a_main_weapon_and_a_one_handed_blade():
+    g = _dual_game()
+    g.p["equipped"]["weapon"] = None
+    d1, d2 = _give(g, "Dagger"), _give(g, "Stiletto")
+    r = g.equip(d1, "off")
+    assert not r["ok"] and g.p["equipped"]["offhand"] is None             # nothing to pair it with
+    assert g.equip(d1)["ok"] and g.p["equipped"]["weapon"] == d1
+    r = g.equip(d2, "off")
+    assert r["ok"] and g.p["equipped"]["offhand"] == d2 and "off-hand" in r["text"]
+    mace = _give(g, "Iron Mace")
+    r = g.equip(mace, "off")
+    assert not r["ok"] and g.p["equipped"]["offhand"] == d2               # a two-handed weapon can't go in the off-hand
+
+
+def test_off_hand_asks_for_haste_and_poise():
+    g = _dual_game()
+    g.equip(_give(g, "Dagger"))
+    second = _give(g, "Stiletto")
+    g.p["stats"]["haste"] = 3
+    r = g.equip(second, "off")
+    assert not r["ok"] and g.p["equipped"]["offhand"] is None
+    g.p["stats"]["haste"], g.p["stats"]["poise"] = 12, 2
+    assert not g.equip(second, "off")["ok"]
+    g.p["stats"]["poise"] = 12
+    assert g.equip(second, "off")["ok"]
+
+
+def test_a_two_handed_main_weapon_sheathes_the_off_hand():
+    g = _dual_game()
+    g.equip(_give(g, "Dagger"))
+    off = _give(g, "Stiletto")
+    assert g.equip(off, "off")["ok"]
+    mace = _give(g, "Iron Mace")
+    r = g.equip(mace)
+    assert r["ok"] and g.p["equipped"]["weapon"] == mace and g.p["equipped"]["offhand"] is None
+    assert "sheathe" in r["text"] and "both hands" in r["text"]
+    assert g.p["inventory"].get(off, 0) == 1                              # it went back to the pack, not away
+
+
+def test_unequipping_the_main_weapon_takes_the_off_hand_too_but_not_the_reverse():
+    g = _dual_game()
+    main, off = _give(g, "Dagger"), _give(g, "Stiletto")
+    g.equip(main), g.equip(off, "off")
+    assert g.unequip("offhand")["ok"]
+    assert g.p["equipped"]["weapon"] == main and g.p["equipped"]["offhand"] is None
+    g.equip(off, "off")
+    assert g.unequip("weapon")["ok"]
+    assert g.p["equipped"]["weapon"] is None and g.p["equipped"]["offhand"] is None
+
+
+def test_the_off_hand_weapon_counts_toward_what_you_carry_until_you_train_dual():
+    g = _dual_game()
+    g.equip(_give(g, "Dagger", weight=2.0))
+    g.equip(_give(g, "Stiletto", weight=2.0), "off")
+    green = g._wield_load()
+    assert green == pytest.approx(2.0 + 2.0 * OFFHAND_WEIGHT_MULT)       # awkward in the off-hand
+    g.p["mastery"]["Dual"] = 10 ** 6
+    assert g._wield_load() == pytest.approx(4.0)                          # a practised pair weighs what it weighs
+    assert green > g._wield_load()
+
+
+def test_a_heavy_off_hand_makes_you_clumsy_and_can_be_refused():
+    g = _dual_game()
+    cap = 0.8 * g.pd()["might"]
+    g.equip(_give(g, "Dagger", weight=cap * 0.6))
+    heavy = _give(g, "Stiletto", weight=cap * 1.2)
+    before = dict(g.p["equipped"])
+    r = g.equip(heavy, "off")
+    assert not r["ok"] and g.p["equipped"] == before                      # past the hard limit, nothing changes
+    ok = _give(g, "Stiletto", weight=cap * 0.45)
+    r = g.equip(ok, "off")
+    assert r["ok"] and "clumsily" in r["text"]
+    assert g.pd()["wield_over"] > 0
+
+
+def _rigged(g):
+    g.rng.uniform = lambda a, b: b
+    g.rng.random = lambda: 0.99                                           # no crits, no statuses
+
+
+def test_an_off_hand_weapon_adds_a_second_blow_to_plain_attacks():
+    g, n = _fight_setup()
+    g.p["stats"].update(haste=14, poise=14)
+    g.equip(_give(g, "Dagger"))
+    _rigged(g)
+    hp0 = n["hp"]
+    g.fight("attack")
+    single = hp0 - n["hp"]
+    g2, n2 = _fight_setup()
+    g2.p["stats"].update(haste=14, poise=14)
+    g2.equip(_give(g2, "Dagger"))
+    assert g2.equip(_give(g2, "Stiletto"), "off")["ok"]
+    _rigged(g2)
+    hp1 = n2["hp"]
+    r = g2.fight("attack")
+    paired = hp1 - n2["hp"]
+    assert paired > single
+    assert "off-hand" in r["text"].lower()
+    assert g2.p["mastery"].get("Dual", 0) == pytest.approx(1.0)
+
+
+def test_the_off_hand_blow_grows_with_dual_mastery():
+    def trial(dual):
+        g, n = _fight_setup()
+        g.p["stats"].update(haste=14, poise=14)
+        g.equip(_give(g, "Dagger"))
+        g.equip(_give(g, "Stiletto"), "off")
+        g.p["mastery"]["Dual"] = dual
+        _rigged(g)
+        hp0 = n["hp"]
+        g.fight("attack")
+        return hp0 - n["hp"]
+    assert trial(10 ** 6) > trial(0)
+
+
+def test_off_hand_blows_wear_the_off_hand_weapon_and_train_its_skill():
+    g, n = _fight_setup()
+    g.p["stats"].update(haste=14, poise=14)
+    g.equip(_give(g, "Dagger"))
+    off = _give(g, "Stiletto")
+    g.equip(off, "off")
+    _rigged(g)
+    d0 = g.item(off)["dur"]
+    for _ in range(3):
+        g.fight("attack")
+    assert g.item(off)["dur"] < d0
+    assert g.p["mastery"]["Dual"] == pytest.approx(3.0)
+    assert g.p["mastery"]["Dagger"] > 3.0                                 # main blows (1.0) plus off-hand blows (0.5)
+
+
+def test_techniques_and_defending_do_not_trigger_the_off_hand():
+    g, n = _fight_setup()
+    g.p["stats"].update(haste=14, poise=14)
+    g.equip(_give(g, "Dagger"))
+    g.equip(_give(g, "Stiletto"), "off")
+    _rigged(g)
+    r = g.fight("defend")
+    assert "off-hand" not in r["text"].lower() and g.p["mastery"].get("Dual", 0) == 0
+
+
+def test_old_saves_without_an_off_hand_slot_load_cleanly(tmp_path):
+    g = Game.new("Old", seed=44, path=tmp_path / "old.json")
+    del g.p["equipped"]["offhand"]
+    g.save()
+    g2 = Game.load(g.path)
+    assert g2.p["equipped"]["offhand"] is None
+    assert "off" not in g2._my_gear_text().split("/")[0]
+    assert g2._offhand_weapon() is None

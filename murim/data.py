@@ -50,6 +50,10 @@ WIELD_HARD_LIMIT = 1.5
 WIELD_HASTE_LOSS = 0.30
 WIELD_DAMAGE_LOSS = 0.25
 OFFHAND_WEIGHT_MULT = 1.3        # an off-hand weapon counts this much heavier until dual-wield mastery brings it down to 1.0
+# Dual wielding: a second one-handed weapon in the off-hand needs a nimbler body, and follows each plain blow with a smaller one.
+OFFHAND_REQ = {"haste": 7, "poise": 6}
+OFFHAND_SHARE_BASE, OFFHAND_SHARE_GAIN = 0.40, 0.30       # the off-hand blow's share of a full blow, rising with dual-wield mastery
+OFFHAND_WORDS = ("off", "offhand", "off-hand", "left", "second")
 # Which stats drive a weapon's blow (shares sum to 1; at equal stats every weapon hits the same, so this rewards matching build to weapon).
 WEAPON_DMG_STATS = {"Fists": {"might": 0.6, "fortitude": 0.4}, "Sword": {"might": 0.6, "poise": 0.4}, "Blade": {"might": 0.75, "fortitude": 0.25},
                     "Dagger": {"haste": 0.6, "might": 0.4}, "Mace": {"might": 1.0}}
@@ -69,14 +73,14 @@ WEAPON_TRAITS = {
     "Jian": dict(crit=0.06, weight=0.85, short="light and precise, crits more"),
     "Straight Sword": dict(pierce=0.10, weight=1.0, short="slips past some armour"),
     "Saber": dict(fx=("bleed", 0.15), weight=1.0, short="steady slash, may bleed"),
-    "Broadblade": dict(fx=("stun", 0.10), weight=1.4, short="heavy, may stun"),
+    "Broadblade": dict(fx=("stun", 0.10), weight=1.4, hands=2, short="heavy, may stun"),
     "Crescent Blade": dict(fx=("bleed", 0.30), weight=1.1, short="curved, bleeds deeply"),
     "Dagger": dict(crit=0.04, weight=1.0, short="quick, crits a little more"),
     "Stiletto": dict(pierce=0.30, crit=0.05, weight=0.8, short="slim: pierces armour, crits more"),
     "Fang Knife": dict(fx=("poison", 0.25), weight=0.9, short="fanged, may poison"),
-    "Iron Mace": dict(fx=("stun", 0.15), weight=1.0, short="crushing, may stun"),
-    "Spiked Club": dict(fx=("bleed", 0.20), weight=1.1, short="spiked, may bleed"),
-    "War Flail": dict(ignore_guard=True, weight=1.2, short="swings round a guard"),
+    "Iron Mace": dict(fx=("stun", 0.15), weight=1.0, hands=2, short="crushing, may stun"),
+    "Spiked Club": dict(fx=("bleed", 0.20), weight=1.1, hands=2, short="spiked, may bleed"),
+    "War Flail": dict(ignore_guard=True, weight=1.2, hands=2, short="swings round a guard"),
 }
 ITEM_TIER_PREFIX = ["", "Plain", "Refined", "Spirit-Forged", "Heavenly", "Sovereign",
                     "Celestial", "Primordial", "Origin"]

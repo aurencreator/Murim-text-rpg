@@ -70,7 +70,7 @@ class Game(LibraryMixin, SectMixin, BankMixin, StatusMixin, TheftMixin, ForgeMix
         p = {"name": name, "stats": stats, "inner_qi": 1.0, "destiny": destiny, "insight": insight, "con": con_key,
              "element": elem, "affinity": affinity, "elem_cap": elem_cap, "species": species, "deeds": {"virtue": 0.0, "sin": 0.0}, "techniques": {}, "slots": [], "fx": [], "exposure": 0.0, "journey": None, "lifespan_days": life * 365, "birth_day": -16 * 365, "hp": 1, "qi": 0, "deviation": 0.0,
              "realm": 0, "layer": 0, "meter": 0.0, "stat_xp": {}, "mastery": {}, "inventory": {},
-             "equipped": {"weapon": None, "armor": None}, "money": 300, "loc": start, "start_loc": start,
+             "equipped": {"weapon": None, "armor": None, "offhand": None}, "money": 300, "loc": start, "start_loc": start,
              "known": [start], "visited": [start], "sect": None, "sect_rank": 0, "sect_pts": 0, "sect_aff": {}, "fac_aff": {}, "bounty": 0,
              "injured_until": -1, "fate_used_day": -9999, "kills": 0, "tutorial_until": 14, "hints": [], "warned": [], "lore": {"heal_hp": 2}, "lore_try": {},
              "recent_pills": [], "last_prayer_day": -999, "hard_today": False}
@@ -149,6 +149,7 @@ class Game(LibraryMixin, SectMixin, BankMixin, StatusMixin, TheftMixin, ForgeMix
         pl.setdefault("deeds", {"virtue": 0.0, "sin": 0.0})
         pl.setdefault("techniques", {})
         pl.setdefault("fx", [])
+        pl["equipped"].setdefault("offhand", None)
         pl.setdefault("sect_rank", 0)
         pl.setdefault("sect_pts", 0)
         pl.setdefault("slots", [])

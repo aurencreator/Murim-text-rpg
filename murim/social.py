@@ -189,7 +189,7 @@ class SocialMixin:
         return self._finish(True, f"You sell {qty}x {self.iname(it)} for {rules.money_str(gain)}.", kind="sell")
 
     # ------------------------------------------------------------ items
-    def equip(self, item_id):
+    def equip(self, item_id, hand=None):
         p = self.p
         if item_id not in p["inventory"]:
             return self._fail("You don't have that.")
@@ -201,24 +201,66 @@ class SocialMixin:
         for k, v in it["req_stats"].items():
             if p["stats"][k] < v:
                 return self._fail(f"You lack the strength: requires {k.title()} {v} (you have {p['stats'][k]}).")
-        slot = "weapon" if it["kind"] == "weapon" else "armor"
-        before = p["equipped"].get(slot)
-        p["equipped"][slot] = item_id
+        want_off = str(hand or "").lower() in OFFHAND_WORDS
+        if it["kind"] == "armor":
+            if want_off and it.get("slot") != "offhand":
+                return self._fail("Only a shield goes in the off-hand.")
+            slot = "offhand" if it.get("slot") == "offhand" else "armor"
+        else:
+            slot = "offhand" if want_off else "weapon"
+        eq = p["equipped"]
+        before = dict(eq)
+        notes = []
+        main = self.item(eq["weapon"]) if eq.get("weapon") else None
+        if slot == "offhand":
+            if item_id == eq.get("weapon"):
+                return self._fail("That is already in your main hand.")
+            if main and rules.hands_of(main) == 2:
+                return self._fail(f"Your {main['name']} takes both hands.")
+            if it["kind"] == "weapon":
+                if rules.hands_of(it) == 2:
+                    return self._fail(f"{it['name']} is too big for one hand.")
+                if not main:
+                    return self._fail("Wield a main weapon first; the off-hand is for a second blade or a shield.")
+                for k, v in OFFHAND_REQ.items():
+                    if p["stats"][k] < v:
+                        return self._fail(f"Fighting with two weapons asks for {k.title()} {v} (you have {p['stats'][k]}).")
+        elif slot == "weapon":
+            if eq.get("offhand") == item_id:
+                eq["offhand"] = None
+            if rules.hands_of(it) == 2 and eq.get("offhand"):
+                notes.append(f"You sheathe {self.item(eq['offhand'])['name']} to take {it['name']} in both hands.")
+                eq["offhand"] = None
+            elif eq.get("offhand") and self._offhand_weapon() is not None and item_id == eq.get("offhand"):
+                eq["offhand"] = None
+        eq[slot] = item_id
         ratio = 0.0
-        if it["kind"] == "weapon":
+        if slot in ("weapon", "offhand"):
             load, might = self._wield_load(), self.pd()["might"]
             ratio = rules.wield_over(load, might)[0]
             if ratio > WIELD_HARD_LIMIT:
-                p["equipped"][slot] = before
+                eq.clear()
+                eq.update(before)
                 return self._fail(f"{it['name']} is too heavy for you to swing: you can handle about {WIELD_CAP_PER_MIGHT * might:.1f} kg of steel in your hands "
                                   f"and this makes {load:.1f}.")
-        return self._finish(True, f"You equip {it['name']}." + (" It is heavier than is comfortable; you will swing clumsily." if it["kind"] == "weapon" and ratio > 1.0 else ""), kind="equip")
+        text = f"You equip {it['name']}" + (" in your off-hand" if slot == "offhand" else "") + "."
+        if notes:
+            text += " " + " ".join(notes)
+        if ratio > 1.0:
+            text += " It is heavier than is comfortable; you will swing clumsily."
+        return self._finish(True, text, kind="equip")
 
     def unequip(self, slot):
-        if slot not in ("weapon", "armor"):
-            return self._fail("Slot is weapon or armor.")
-        self.p["equipped"][slot] = None
-        return self._finish(True, f"You put away your {slot}.", kind="equip")
+        slot = {"off": "offhand", "off-hand": "offhand", "left": "offhand", "shield": "offhand"}.get(str(slot).lower(), str(slot).lower())
+        if slot not in ("weapon", "armor", "offhand"):
+            return self._fail("Slot is weapon, offhand or armor.")
+        eq = self.p["equipped"]
+        eq[slot] = None
+        extra = ""
+        if slot == "weapon" and self._offhand_weapon() is not None:
+            eq["offhand"] = None                                       # a second blade is no use without a main one
+            extra = " Your off-hand weapon goes with it."
+        return self._finish(True, f"You put away your {'off-hand' if slot == 'offhand' else slot}.{extra}", kind="equip")
 
     def _apply_item(self, iid):
         p, d = self.p, self.pd()

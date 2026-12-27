@@ -60,6 +60,18 @@ class Core:
         c = self._armor_cls()
         return c.get(key, 0.0) * self._condition(self.item(self.p["equipped"]["armor"])) if c else 0.0
 
+    def _offhand_weapon(self):
+        o = self.p["equipped"].get("offhand")
+        it = self.item(o) if o else None
+        return it if it and it["kind"] == "weapon" else None
+
+    def _my_gear_text(self):
+        eq = self.p["equipped"]
+        w = self.item(eq["weapon"])["name"] if eq.get("weapon") else "Fists"
+        o = self.item(eq["offhand"])["name"] if eq.get("offhand") else None
+        ar = self.item(eq["armor"])["name"] if eq.get("armor") else "no armour"
+        return f"{w}{' + ' + o if o else ''}/{ar}"
+
     def _wield_load(self):
         """Weight of what is in your hands: the main weapon, plus the off-hand (a weapon counts heavier until you have mastered dual wielding)."""
         eq = self.p["equipped"]
@@ -73,9 +85,9 @@ class Core:
             load += it["weight"] * mult
         return load
 
-    def _weapon_extras(self):
+    def _weapon_extras(self, slot="weapon"):
         """What the wielded weapon adds to a fight: pierce, crit, a status on plain blows, ignoring guards. Weaker as it wears."""
-        w = self.p["equipped"].get("weapon")
+        w = self.p["equipped"].get(slot)
         it = self.item(w) if w else None
         wt = WEAPON_TRAITS.get(it.get("base")) if it else None
         if not wt:

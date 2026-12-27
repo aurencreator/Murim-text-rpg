@@ -526,6 +526,31 @@ class CombatMixin:
         e_dodge = (not p_dodge) and p_att and e_att and rng.random() < st.get("dodge", 0)
         outcome = None
 
+        def off_strike(kind, hpm):
+            """The off-hand weapon follows a plain blow with a lighter one; skill with paired weapons (Dual mastery) makes it count."""
+            ow = self._offhand_weapon()
+            if kind != "attack" or not ow:
+                return []
+            cond = self._condition(ow)
+            ex = self._weapon_extras("offhand")
+            ocat = ow["category"]
+            PO = dict(P, weapon_power=ow["power"] * cond, cat=ocat, mw=rules.mastery_frac(p["mastery"].get(ocat, 0)), bmul=1.0, **ex)
+            dm, cr, inf = self._hit(PO, E, "attack", defending=(e_act == "defend"))
+            share = OFFHAND_SHARE_BASE + OFFHAND_SHARE_GAIN * rules.mastery_frac(p["mastery"].get("Dual", 0))
+            got = max(1, int(dm * share / max(1.0, hpm)))
+            n["hp"] -= got
+            self.rolls.append(self._fmt_hit("Off-hand", inf, dm, cr) + f" (x{share:.2f} → {got})")
+            out = [f"Your off-hand {ow['name']} follows for {got} damage{' (CRIT)' if cr else ''}."]
+            if ex.get("w_fx") and n["hp"] > 0:
+                st_, chc = ex["w_fx"]
+                txt = self._fx_apply(c["fx_e"], st_, ex["w_tier"], chc, got, rules.tech_power(ex["w_tier"] - 1), E["d"][STATUS_LIB[st_]["res"]], n["name"], ex["w_name"])
+                if txt:
+                    out.append(txt)
+            self._wear(p["equipped"]["offhand"], 2 if cr else 1)
+            p["mastery"][ocat] = p["mastery"].get(ocat, 0) + 0.5
+            p["mastery"]["Dual"] = p["mastery"].get("Dual", 0) + 1.0
+            return out
+
         def p_strike(force=False):
             nonlocal outcome
             fx_lines = []
@@ -587,6 +612,7 @@ class CombatMixin:
                     fx_lines.append(txt)
             if kind == "attack" and p["equipped"].get("weapon"):
                 self._wear(p["equipped"]["weapon"], (2 if crit else 1) * (0.5 if cv else 1))     # a qi coat spares the blade
+            off_lines = off_strike(kind, hp_mult) if n["hp"] > 0 else []
             art = (T["name"] if T else f"{p['element']} palm") if kind == "technique" else None
             lines.append(f"You {'unleash the ' + art if kind == 'technique' else 'slash'} for {dealt} damage{' (CRIT)' if crit else ''}.")
             if el == "Blood" and dealt > 0:
@@ -596,6 +622,7 @@ class CombatMixin:
             if el == "Wood" and T:
                 self._wood_ward(c, T, P, lines)
             lines.extend(fx_lines)
+            lines.extend(off_lines)
             if sweep and others:
                 self._sweep_others(P, T, others, c, hp_mult, lines)
                 if n["hp"] <= 0:

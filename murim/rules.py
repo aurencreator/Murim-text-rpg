@@ -121,6 +121,14 @@ def item_value(kind: str, tier: int, rarity: str) -> int:
     return int(base * 2.4 ** (tier - 1) * RARITY_MULT[rarity] ** 1.5)
 
 
+def hands_of(it: dict) -> int:
+    """1 for a weapon one hand can hold, 2 for the heavy ones (maces, broadblades...)."""
+    wt = WEAPON_TRAITS.get(it.get("base"))
+    if wt is not None:
+        return wt.get("hands", 1)
+    return 2 if it.get("category") == "Mace" else 1
+
+
 def wield_over(load: float, might: float):
     """(load / capacity, clumsiness 0..1). Clumsiness is 0 up to your capacity and 1 at WIELD_HARD_LIMIT times it."""
     ratio = load / max(0.1, WIELD_CAP_PER_MIGHT * might)
