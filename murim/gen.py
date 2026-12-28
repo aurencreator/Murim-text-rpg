@@ -141,16 +141,26 @@ def gen_item(w, rng, tier, kind=None, rarity=None, for_realm=None, category=None
     if kind == "weapon":
         cat = category or rng.choice(WEAPONS)
         base = rng.choice(WEAPON_BASE[cat])
+        if base == "Dagger" and random.Random("parry" + it["id"]).random() < PARRYING_CHANCE:
+            base = "Parrying Dagger"
         wt = WEAPON_TRAITS[base]
-        it.update(category=cat, power=round(rules.weapon_power(tier, rarity), 1), req_stats=dict(WEAPON_REQ[cat]),
+        it.update(category=cat, power=round(rules.weapon_power(tier, rarity) * wt.get("pow", 1.0), 1), req_stats=dict(WEAPON_REQ[cat]),
                   weight=round((WEAPON_WEIGHT[cat] + 0.3 * tier) * wt["weight"], 1), base=base, name=f"{pre} {base}{epi}",
                   description=f"{_a(rarity).capitalize()} {cat.lower()} of {pre.lower()} make: {wt['short']}.")
     elif kind == "armor":
         nm = rng.choice(ARMOR_NAMES)
-        cls = ARMOR_NAME_CLASS[nm]
-        ac = ARMOR_CLASSES[cls]
-        it.update(poise_bonus=round(rules.armor_power(tier, rarity) * ac["poise"], 1), weight=round((3 + tier * 1.2) * ac["weight"], 1),
-                  armor_class=cls, name=f"{pre} {nm}{epi}", description=f"{rarity.title()} protective gear, {pre.lower()} grade: {ac['short']}.")
+        sr = random.Random("shield" + it["id"])                 # private dice: shields don't disturb seeded worlds
+        if sr.random() < SHIELD_CHANCE:
+            scls = sr.choice(list(SHIELD_CLASSES))
+            sc = SHIELD_CLASSES[scls]
+            it.update(poise_bonus=round(rules.armor_power(tier, rarity) * sc["poise"], 1), weight=round((3 + tier * 1.2) * sc["weight"], 1),
+                      armor_class=scls, slot="offhand", name=f"{pre} {sc['noun']}{epi}",
+                      description=f"{rarity.title()} shield, {pre.lower()} grade: {sc['short']}. Carried in the off-hand.")
+        else:
+            cls = ARMOR_NAME_CLASS[nm]
+            ac = ARMOR_CLASSES[cls]
+            it.update(poise_bonus=round(rules.armor_power(tier, rarity) * ac["poise"], 1), weight=round((3 + tier * 1.2) * ac["weight"], 1),
+                      armor_class=cls, name=f"{pre} {nm}{epi}", description=f"{rarity.title()} protective gear, {pre.lower()} grade: {ac['short']}.")
     elif kind == "medicine":
         eff = effect or rng.choice(MED_EFFECTS)
         it.update(effect=eff, potency=round(TIER_SCALE[tier - 1] * RARITY_MULT[rarity], 2), req_realm=max(0, tier - 2),

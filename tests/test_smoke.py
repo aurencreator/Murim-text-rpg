@@ -4574,6 +4574,7 @@ def _wear(g, cls, equip=True):
     iid = gen.gen_item(g.w, g.rng, 1, kind="armor", rarity="common")
     it = g.item(iid)
     it["armor_class"] = cls
+    it.pop("slot", None)                                                  # a generated shield becomes body armour for the test
     g.p["inventory"][iid] = 1
     if equip:
         g.p["equipped"]["armor"] = iid
@@ -4585,6 +4586,9 @@ def test_every_armour_name_is_a_distinct_kind_of_armour():
     seen = {}
     for _ in range(300):
         it = g.item(gen.gen_item(g.w, g.rng, 2, kind="armor", rarity="common"))
+        if it.get("slot") == "offhand":                                  # shields are their own kind, tested below
+            assert SHIELD_CLASSES[it["armor_class"]]["noun"] in it["name"]
+            continue
         assert ARMOR_CLASSES[it["armor_class"]]["noun"] in it["name"]
         seen[it["armor_class"]] = it
     assert set(seen) == set(ARMOR_CLASSES)
@@ -4753,18 +4757,19 @@ def _wield(g, base, tier=1):
 
 
 def test_every_named_weapon_has_traits_that_make_it_different():
-    named = [b for names in WEAPON_BASE.values() for b in names]
+    named = [b for names in WEAPON_BASE.values() for b in names] + ["Parrying Dagger"]     # the parrying dagger comes from a plain dagger's roll
     assert sorted(named) == sorted(WEAPON_TRAITS)                      # nothing named without a trait, nothing traited without a name
     for b, wt in WEAPON_TRAITS.items():
         assert wt["short"] and wt["weight"] > 0
-        assert any(k in wt for k in ("pierce", "crit", "fx", "ignore_guard")), b
+        assert any(k in wt for k in ("pierce", "crit", "fx", "ignore_guard", "guard")), b
         if wt.get("fx"):
             assert wt["fx"][0] in STATUS_LIB and 0 < wt["fx"][1] < 1
     g = Game.new("Arms", seed=8)
     seen = {}
     for _ in range(400):
         it = g.item(gen.gen_item(g.w, g.rng, 2, kind="weapon", rarity="common"))
-        assert it["base"] in it["name"] and it["category"] in WEAPON_BASE and it["base"] in WEAPON_BASE[it["category"]]
+        assert it["base"] in it["name"] and it["category"] in WEAPON_BASE
+        assert it["base"] in WEAPON_BASE[it["category"]] or it["base"] == "Parrying Dagger"
         seen[it["base"]] = it
     assert set(seen) == set(WEAPON_TRAITS)
     for b, it in seen.items():
@@ -5169,3 +5174,241 @@ def test_old_saves_without_an_off_hand_slot_load_cleanly(tmp_path):
     assert g2.p["equipped"]["offhand"] is None
     assert "off" not in g2._my_gear_text().split("/")[0]
     assert g2._offhand_weapon() is None
+
+
+# ---- guard, parry, shields, guarded strike ----
+
+def _shield(g, cls="round", worn=True):
+    """A shield of a given class, free of requirements, put in the pack (and the off-hand if asked)."""
+    iid = gen.gen_item(g.w, g.rng, 1, kind="armor", rarity="common")
+    it = g.item(iid)
+    sc = SHIELD_CLASSES[cls]
+    it.update(slot="offhand", armor_class=cls, name=f"Test {sc['noun']}", poise_bonus=round(rules.armor_power(1, "common") * sc["poise"], 1),
+              weight=1.0, req_stats={}, req_realm=0)
+    g.p["inventory"][iid] = 1
+    if worn:
+        assert g.equip(iid)["ok"]
+    return iid
+
+
+def _attacker(g):
+    g._enemy_action = lambda n, E: "attack"                               # the enemy always swings, so the round is about your guard
+
+
+def test_guard_values_are_set_per_weapon_and_shield():
+    assert WEAPON_TRAITS["Broadblade"]["guard"] == max(wt.get("guard", 0) for wt in WEAPON_TRAITS.values())
+    assert WEAPON_TRAITS["Parrying Dagger"]["guard"] > WEAPON_TRAITS["Jian"]["guard"] > WEAPON_TRAITS["Saber"]["guard"] > 0
+    for b in ("Dagger", "Stiletto", "Fang Knife", "Iron Mace", "Spiked Club", "War Flail"):
+        assert WEAPON_TRAITS[b].get("guard", 0) < GUARD_MIN, b          # no guard to speak of
+    g = Game.new("Guard", seed=51)
+    it = _wield(g, "Jian")
+    assert rules.guard_of(it) == WEAPON_TRAITS["Jian"]["guard"]
+    guards = [SHIELD_CLASSES[c]["guard"] for c in ("buckler", "round", "tower")]
+    assert guards == sorted(guards) and len(set(guards)) == 3
+    assert rules.guard_of({"kind": "armor", "armor_class": "round"}) == SHIELD_CLASSES["round"]["guard"]
+    assert rules.guard_of({"kind": "armor", "armor_class": "leather"}) == 0.0         # body armour is not a guard
+
+
+def test_parry_chance_rises_with_guard_mastery_and_poise_and_is_capped():
+    base = rules.parry_chance(0.5, 0.0, 10, 10)
+    assert rules.parry_chance(0.8, 0.0, 10, 10) > base > rules.parry_chance(0.2, 0.0, 10, 10) > 0
+    assert rules.parry_chance(0.5, 1.0, 10, 10) > base
+    assert rules.parry_chance(0.5, 0.0, 30, 10) > base > rules.parry_chance(0.5, 0.0, 5, 10)
+    assert rules.parry_chance(0.0, 1.0, 50, 1) == 0.0
+    assert rules.parry_chance(1.0, 1.0, 1000, 1) == PARRY_CAP
+
+
+def test_parrying_daggers_and_shields_turn_up_in_generated_loot():
+    g = Game.new("Loot", seed=52)
+    daggers, shields, bodies = [], [], []
+    for _ in range(500):
+        it = g.item(gen.gen_item(g.w, g.rng, 2, kind="weapon", rarity="common", category="Dagger"))
+        daggers.append(it)
+        a = g.item(gen.gen_item(g.w, g.rng, 2, kind="armor", rarity="common"))
+        (shields if a.get("slot") == "offhand" else bodies).append(a)
+    parry = [d for d in daggers if d["base"] == "Parrying Dagger"]
+    plain = [d for d in daggers if d["base"] == "Dagger"]
+    share = len(parry) / (len(parry) + len(plain))
+    assert parry and plain and 0.2 < share < 0.5                           # about PARRYING_CHANCE of plain-dagger rolls
+    assert parry[0]["power"] == round(rules.weapon_power(2, "common") * 0.8, 1) and parry[0]["power"] < plain[0]["power"]
+    assert 0.08 < len(shields) / 500 < 0.30 and bodies
+    assert {s["armor_class"] for s in shields} == set(SHIELD_CLASSES)
+    for s in shields:
+        sc = SHIELD_CLASSES[s["armor_class"]]
+        assert sc["noun"] in s["name"] and s["poise_bonus"] == round(rules.armor_power(2, "common") * sc["poise"], 1)
+    assert all(b.get("slot") is None for b in bodies)
+
+
+def test_a_shield_goes_in_the_off_hand_beside_any_one_handed_weapon():
+    g = _dual_game(53)
+    g.weight = lambda: 0
+    assert g.equip(_give(g, "Dagger"))["ok"]
+    sh = _shield(g, "round")
+    assert g.p["equipped"]["offhand"] == sh and g.p["equipped"]["armor"] != sh
+    r = g.equip(_give(g, "Stiletto"), "off")                              # a second blade replaces the shield
+    assert r["ok"] and g.p["equipped"]["offhand"] != sh
+    g.equip(sh)
+    mace = _give(g, "Iron Mace")
+    assert g.equip(mace)["ok"] and g.p["equipped"]["offhand"] is None     # a two-handed weapon pushes the shield away too
+
+
+def test_a_shield_cannot_be_held_with_a_two_handed_weapon_and_never_replaces_body_armour():
+    g = _dual_game(54)
+    body = gen.gen_item(g.w, g.rng, 1, kind="armor", rarity="common")
+    g.item(body).pop("slot", None)
+    g.p["inventory"][body] = 1
+    g.equip(body)
+    mace = _give(g, "Iron Mace")
+    g.equip(mace)
+    sh = _shield(g, "buckler", worn=False)
+    r = g.equip(sh)
+    assert not r["ok"] and "both hands" in r["text"]
+    assert g.p["equipped"]["armor"] == body
+
+
+def test_a_shield_adds_its_poise_and_a_heavy_one_slows_you():
+    g = _dual_game(55)
+    g.weight = lambda: 0
+    g.p["equipped"]["armor"] = None
+    g.equip(_give(g, "Dagger"))
+    before_poise, before_haste = g.pd()["poise_total"], g.pd()["haste"]
+    sh = _shield(g, "tower")
+    assert g.pd()["poise_total"] > before_poise
+    assert g.pd()["haste"] == pytest.approx(before_haste * (1 - SHIELD_CLASSES["tower"]["haste_pen"]))
+    g.unequip("offhand")
+    assert g.pd()["poise_total"] == pytest.approx(before_poise) and g.pd()["haste"] == pytest.approx(before_haste)
+
+
+def test_defend_is_the_old_halving_without_a_guard_and_better_with_one():
+    g, n = _fight_setup()
+    g.rng.uniform = lambda a, b: b
+    g.rng.random = lambda: 0.99
+    P, E = g._cb_player(), g._cb_npc(n)
+    E["d"] = dict(E["d"], might=80.0)                                    # a hard hitter, so the shares are visible above the 1-damage floor
+    plain = g._hit(E, P, "attack")[0]
+    assert plain > 20
+    half = g._hit(E, dict(P, guard=0.0), "attack", defending=True)[0]
+    assert half == max(1, plain // 2)                                    # exactly the old rule
+    strong = g._hit(E, dict(P, guard=1.0), "attack", defending=True)[0]
+    assert strong == max(1, int(plain * 0.25)) and strong < half
+    some = g._hit(E, dict(P, guard=0.5), "attack", defending=True, gshare=0.5)[0]
+    assert half < some < plain                                           # a guarded strike protects less than defend
+
+
+def test_the_guard_you_use_is_the_best_one_in_your_hands_and_wears_down():
+    g = _dual_game(56)
+    g.equip(_give(g, "Jian"))
+    jian_guard = g._guard()[0]
+    assert jian_guard == pytest.approx(WEAPON_TRAITS["Jian"]["guard"])
+    sh = _shield(g, "tower")
+    assert g._guard()[1] == sh and g._guard()[0] == pytest.approx(SHIELD_CLASSES["tower"]["guard"])
+    g.item(sh)["dur"] = g.item(sh)["max_dur"] * 0.2                       # a battered shield guards worse
+    assert g._guard()[0] < SHIELD_CLASSES["tower"]["guard"]
+
+
+def test_a_guarded_strike_needs_a_guard_and_hits_softer():
+    g, n = _fight_setup()
+    g.equip(_give(g, "Dagger"))
+    hp = n["hp"]
+    r = g.fight("guard")
+    assert not r["ok"] and "no guard" in r["text"] and n["hp"] == hp
+    g, n = _fight_setup()
+    g.p["stats"].update(haste=14, poise=14)
+    g.equip(_give(g, "Jian"))
+    _attacker(g)
+    _rigged(g)
+    P = g._cb_player()
+    full = g._hit(P, g._cb_npc(n), "attack")[2]["roll"]
+    soft = g._hit(dict(P, gmul=GUARD_STRIKE_MULT), g._cb_npc(n), "attack")[2]["roll"]
+    assert soft == pytest.approx(full * 0.7)
+    hp0 = n["hp"]
+    r = g.fight("guard")
+    assert r["ok"] and n["hp"] < hp0 and "from behind your" in r["text"]
+
+
+def test_the_g_command_is_a_guarded_strike():
+    g, n = _fight_setup()
+    g.equip(_give(g, "Jian"))
+    _attacker(g)
+    _rigged(g)
+    from murim import commands
+    r = commands.dispatch(g, "g")
+    assert r["ok"] and "from behind your" in r["text"]
+
+
+def test_defending_with_a_guard_can_parry_and_riposte():
+    g, n = _fight_setup()
+    g.p["stats"].update(haste=14, poise=14)
+    jian = _give(g, "Jian")
+    g.equip(jian)
+    _attacker(g)
+    g.rng.uniform = lambda a, b: b
+    g.rng.random = lambda: 0.0                                            # the parry roll always succeeds (and so would a crit, so make the enemy plain)
+    g.s["combat"]["fx_e"] = []
+    hp_me, hp_en, dur = g.p["hp"], n["hp"], g.item(jian)["dur"]
+    m0 = g.p["mastery"].get("Sword", 0)
+    r = g.fight("defend")
+    assert "turn" in r["text"] and "riposte" in r["text"]
+    assert g.p["hp"] == hp_me and n["hp"] < hp_en                          # nothing got through, something went back
+    assert g.item(jian)["dur"] < dur and g.p["mastery"]["Sword"] > m0
+
+
+def test_no_parry_roll_means_the_blow_lands_halved_or_better():
+    g, n = _fight_setup()
+    g.equip(_give(g, "Jian"))
+    _attacker(g)
+    g.rng.uniform = lambda a, b: b
+    g.rng.random = lambda: 0.99
+    hp_me = g.p["hp"]
+    r = g.fight("defend")
+    assert "riposte" not in r["text"] and g.p["hp"] < hp_me
+
+
+def test_only_a_guarding_player_parries_and_only_physical_blows():
+    g, n = _fight_setup()
+    g.equip(_give(g, "Jian"))
+    _attacker(g)
+    g.rng.uniform = lambda a, b: b
+    g.rng.random = lambda: 0.0
+    g.rolls = []
+    r = g.fight("attack")                                                  # swinging, not guarding: no parry is even rolled
+    assert "riposte" not in r["text"] and not any(x.startswith("Parry:") for x in g.rolls)
+    g2, n2 = _fight_setup(seed=32)
+    g2._enemy_action = lambda n, E: "technique"
+    g2.equip(_give(g2, "Jian"))
+    g2.rng.random = lambda: 0.0
+    r2 = g2.fight("defend")
+    assert "riposte" not in r2["text"]                                     # arts are not turned aside by a blade
+
+
+def test_a_war_flail_ignores_your_guard_so_it_cannot_be_parried():
+    g, n = _fight_setup()
+    g.equip(_give(g, "Jian"))
+    _attacker(g)
+    n["gear_items"] = n.get("gear_items", {})
+    orig = g._cb_npc
+    g._cb_npc = lambda nn: dict(orig(nn), ignore_guard=True)
+    g.rng.uniform = lambda a, b: b
+    g.rng.random = lambda: 0.0
+    r = g.fight("defend")
+    assert "riposte" not in r["text"] and "turn" not in r["text"]
+
+
+def test_the_guard_mastery_grows_the_parry_chance():
+    g = _dual_game(57)
+    g.equip(_give(g, "Jian"))
+    low = rules.parry_chance(g._guard()[0], rules.mastery_frac(0), 10, 10)
+    g.p["mastery"]["Sword"] = 10 ** 6
+    assert g._cb_player()["gmast"] == pytest.approx(1.0)
+    high = rules.parry_chance(g._guard()[0], g._cb_player()["gmast"], 10, 10)
+    assert high > low
+
+
+def test_shield_cards_and_status_show_the_guard():
+    g = Game.new("Card", seed=58)
+    g.weight = lambda: 0
+    sh = _shield(g, "round", worn=False)
+    txt = g.item_card(sh)["text"]
+    assert "shield" in txt.lower() and "guard 0.60" in txt
+    jian = _give(g, "Jian")
+    assert "good guard" in g.item_card(jian)["text"]

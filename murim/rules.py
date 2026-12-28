@@ -121,6 +121,19 @@ def item_value(kind: str, tier: int, rarity: str) -> int:
     return int(base * 2.4 ** (tier - 1) * RARITY_MULT[rarity] ** 1.5)
 
 
+def guard_of(it: dict) -> float:
+    """How good a weapon or shield is as a guard (0 = none)."""
+    if it["kind"] == "armor":
+        return SHIELD_CLASSES.get(it.get("armor_class"), {}).get("guard", 0.0)
+    wt = WEAPON_TRAITS.get(it.get("base"))
+    return wt.get("guard", 0.0) if wt else 0.0
+
+
+def parry_chance(guard: float, mastery: float, poise: float, attack: float) -> float:
+    """Chance a defending guard turns a physical blow aside: better guard, mastery and Poise (against the blow's strength) help."""
+    return max(0.0, min(PARRY_CAP, guard * (0.3 + 0.4 * mastery) * (0.6 + 0.8 * poise / max(1e-9, poise + attack))))
+
+
 def hands_of(it: dict) -> int:
     """1 for a weapon one hand can hold, 2 for the heavy ones (maces, broadblades...)."""
     wt = WEAPON_TRAITS.get(it.get("base"))

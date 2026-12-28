@@ -66,21 +66,36 @@ WEAPON_BASE = {"Fists": ["Iron Knuckles", "Wrapped Gauntlets", "Bone Claws"],
 # crit = added to your crit chance; fx = (status, chance) on a plain blow; ignore_guard = a defending target gets no halving;
 # weight = multiplier on the category's weight. Traits scale with the weapon's condition (a worn blade cuts less).
 WEAPON_TRAITS = {
-    "Iron Knuckles": dict(fx=("stun", 0.10), weight=1.0, short="may stun"),
-    "Wrapped Gauntlets": dict(crit=0.04, weight=0.8, short="quick, crits a little more"),
+    "Iron Knuckles": dict(fx=("stun", 0.10), weight=1.0, guard=0.10, short="may stun"),
+    "Wrapped Gauntlets": dict(crit=0.04, weight=0.8, guard=0.20, short="quick, crits a little more, turns a blow a little"),
     "Bone Claws": dict(fx=("bleed", 0.20), weight=0.9, short="may bleed"),
-    "Longsword": dict(fx=("bleed", 0.10), weight=1.1, short="keen edge, may bleed"),
-    "Jian": dict(crit=0.06, weight=0.85, short="light and precise, crits more"),
-    "Straight Sword": dict(pierce=0.10, weight=1.0, short="slips past some armour"),
-    "Saber": dict(fx=("bleed", 0.15), weight=1.0, short="steady slash, may bleed"),
-    "Broadblade": dict(fx=("stun", 0.10), weight=1.4, hands=2, short="heavy, may stun"),
-    "Crescent Blade": dict(fx=("bleed", 0.30), weight=1.1, short="curved, bleeds deeply"),
+    "Longsword": dict(fx=("bleed", 0.10), weight=1.1, guard=0.30, short="keen edge, may bleed, a fair guard"),
+    "Jian": dict(crit=0.06, weight=0.85, guard=0.50, short="light and precise, crits more, a good guard"),
+    "Straight Sword": dict(pierce=0.10, weight=1.0, guard=0.30, short="slips past some armour, a fair guard"),
+    "Saber": dict(fx=("bleed", 0.15), weight=1.0, guard=0.30, short="steady slash, may bleed, a fair guard"),
+    "Broadblade": dict(fx=("stun", 0.10), weight=1.4, hands=2, guard=0.80, short="heavy, may stun, the best weapon guard"),
+    "Crescent Blade": dict(fx=("bleed", 0.30), weight=1.1, guard=0.20, short="curved, bleeds deeply, a poor guard"),
     "Dagger": dict(crit=0.04, weight=1.0, short="quick, crits a little more"),
     "Stiletto": dict(pierce=0.30, crit=0.05, weight=0.8, short="slim: pierces armour, crits more"),
     "Fang Knife": dict(fx=("poison", 0.25), weight=0.9, short="fanged, may poison"),
+    "Parrying Dagger": dict(weight=0.9, guard=0.65, pow=0.8, short="hooked guard: parries well, weak attack"),
     "Iron Mace": dict(fx=("stun", 0.15), weight=1.0, hands=2, short="crushing, may stun"),
     "Spiked Club": dict(fx=("bleed", 0.20), weight=1.1, hands=2, short="spiked, may bleed"),
     "War Flail": dict(ignore_guard=True, weight=1.2, hands=2, short="swings round a guard"),
+}
+# Guard: what a weapon or shield does for `defend`, parries and the guarded strike (start values, no balance pass yet).
+GUARD_MIN = 0.15                # below this a thing is no guard at all (no guarded strike)
+GUARD_REDUCE = (0.50, 0.25)     # defend cuts a blow by 0.50 + 0.25 x guard (guard 0 = the old halving, guard 1 = a quarter)
+GUARD_STRIKE_MULT = 0.70        # a guarded strike hits for this much of a normal blow...
+GUARD_STRIKE_SHARE = 0.50       # ...and gives this share of defend's protection and half its parry chance
+RIPOSTE_SHARE = 0.50            # a parry answers with this share of a normal blow
+PARRY_CAP = 0.70
+PARRYING_CHANCE = 0.35          # share of generated plain Daggers that are Parrying Daggers (private dice)
+SHIELD_CHANCE = 0.18            # share of generated armour that is a shield (private dice)
+SHIELD_CLASSES = {
+    "buckler": dict(noun="Buckler", guard=0.35, poise=0.4, weight=0.5, haste_pen=0.0, short="small and quick, a modest guard"),
+    "round":   dict(noun="Round Shield", guard=0.60, poise=0.7, weight=1.0, haste_pen=0.02, short="a solid guard"),
+    "tower":   dict(noun="Tower Shield", guard=0.85, poise=1.0, weight=1.8, haste_pen=0.05, short="the best guard, heavy, slows you a little"),
 }
 ITEM_TIER_PREFIX = ["", "Plain", "Refined", "Spirit-Forged", "Heavenly", "Sovereign",
                     "Celestial", "Primordial", "Origin"]

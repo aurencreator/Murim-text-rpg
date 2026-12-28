@@ -31,7 +31,12 @@ class CombatMixin:
         return dict(name=p["name"], d=d, weapon_power=power, cat=cat, mw=rules.mastery_frac(p["mastery"].get(cat, 0)),
                     elem=p["element"], me=rules.mastery_frac(p["mastery"].get(p["element"], 0)), realm=p["realm"],
                     elem_bonus=self._tech_bonus(), aff=p["affinity"], tech=None, tm=0.0,
-                    crit_guard=self._armor_trait("crit_guard"), duck_bonus=self._armor_trait("duck"), stun_guard=self._armor_trait("stun_guard"), clumsy=WIELD_DAMAGE_LOSS * d.get("wield_over", 0.0), **self._weapon_extras())
+                    crit_guard=self._armor_trait("crit_guard"), duck_bonus=self._armor_trait("duck"), stun_guard=self._armor_trait("stun_guard"), clumsy=WIELD_DAMAGE_LOSS * d.get("wield_over", 0.0), **self._guard_dict(), **self._weapon_extras())
+
+    def _guard_dict(self):
+        g, gid, key = self._guard()
+        return dict(guard=g, guard_id=gid, guard_key=key, guard_name=self.item(gid)["name"] if gid else "",
+                    gmast=rules.mastery_frac(self.p["mastery"].get(key, 0)) if key else 0.0)
 
     def _tech_bonus(self, elem=...):
         """Technique damage multiplier: affinity, plus a special constitution's own bonuses on top (capped)."""
@@ -107,7 +112,7 @@ class CombatMixin:
         return f" Something about them is not ordinary: {SENSE_HINTS[c['elem'] or c['align']]} clings to their qi."
 
 
-    def _hit(self, a, b, kind, defending=False, coat=0.0, force_crit=False):
+    def _hit(self, a, b, kind, defending=False, coat=0.0, force_crit=False, gshare=1.0):
         rng = self.rng
         defending = defending and not a.get("ignore_guard")             # a war flail swings round a guard
         T = a.get("tech") if kind == "technique" else None
@@ -132,7 +137,7 @@ class CombatMixin:
             m = a["mw"]
             mit = b["d"]["poise_total"] * (1 - a.get("w_pierce", 0.0))
         lo, hi = rules.damage_range(base, m)
-        raw = rng.uniform(lo, hi) * fa.get("dmg", 1.0) * (1 - a.get("clumsy", 0.0))     # too heavy a load makes the swing clumsy
+        raw = rng.uniform(lo, hi) * fa.get("dmg", 1.0) * (1 - a.get("clumsy", 0.0)) * a.get("gmul", 1.0)     # too heavy a load makes the swing clumsy
         if T:
             raw *= a.get("tfit", 1.0) * a.get("tmult", 1.0) * a.get("amult", 1.0) * a.get("bmul", 1.0)
         cc = (rules.crit_chance(a["d"]["will"], b["d"]["will"]) + (ICE_CRIT if (T and T["element"] == "Ice") or (not T and kind == "technique" and a.get("elem") == "Ice") else 0.0) + (a.get("w_crit", 0.0) if (kind == "attack" or (T and T["ttype"] == "weapon")) else 0.0)) * (1 - b.get("crit_guard", 0.0))
@@ -142,9 +147,11 @@ class CombatMixin:
         if crit:
             raw *= 1.6
         dmg = rules.mitigate(raw, mit)
+        keep = 1.0
         if defending:
-            dmg = max(1, dmg // 2)
-        info = dict(lo=lo, hi=hi, roll=shown, m=m, cc=cc, cr=cr, mit=mit, defending=defending, kind=kind, coat=coat, forced=force_crit)
+            keep = 1 - gshare * (GUARD_REDUCE[0] + GUARD_REDUCE[1] * b.get("guard", 0.0))
+            dmg = max(1, int(dmg * keep))
+        info = dict(lo=lo, hi=hi, roll=shown, m=m, cc=cc, cr=cr, mit=mit, defending=defending, kind=kind, coat=coat, forced=force_crit, keep=keep)
         return dmg, crit, info
 
     def _fmt_hit(self, name, info, dmg, crit):
@@ -152,7 +159,7 @@ class CombatMixin:
             f"crit chance {info['cc'] * 100:.0f}%, rolled {info['cr'] * 100:.0f}{' = CRIT x1.6' if crit else ''}")
         return (f"{name} {info['kind']}{' (+' + format(info['coat'], '.0f') + ' qi coat)' if info['coat'] else ''}: damage range {info['lo']:.0f}–{info['hi']:.0f} "
                 f"(mastery {info['m'] * 100:.0f}%) → rolled {info['roll']:.0f}; {crit_txt}; "
-                f"− {info['mit']:.0f} {'spirit/poise' if info['kind'] == 'technique' else 'poise'} (min 1){', halved by guard' if info['defending'] else ''} = {dmg}")
+                f"− {info['mit']:.0f} {'spirit/poise' if info['kind'] == 'technique' else 'poise'} (min 1){(', halved by guard' if abs(info['keep'] - 0.5) < 1e-9 else f", guard keeps {info['keep'] * 100:.0f}%") if info['defending'] else ''} = {dmg}")
 
     def _wood_ward(self, c, T, P, lines, strong=False):
         """Wood arts wrap you in a ward (soaks damage for 3 rounds); a Wood support art also regrows you each round."""
@@ -443,6 +450,12 @@ class CombatMixin:
             else:
                 c.pop("charge")
                 ch = None
+        guarded = False
+        if action == "guard":
+            if P.get("guard", 0.0) < GUARD_MIN:
+                return self._fail("You have no guard to strike from behind: a shield, a Parrying Dagger or a broad blade would do.")
+            action, guarded = "attack", True
+            P["gmul"] = GUARD_STRIKE_MULT
         if action == "technique" and not ch:
             if tech:
                 T = self._known_tech(tech)
@@ -584,6 +597,8 @@ class CombatMixin:
             elif el == "Dark" and c["round"] <= 1:
                 P["bmul"] *= DARK_OPENING
                 lines.append("You strike out of the dark.")
+            if guarded:
+                lines.append(f"You strike from behind your {P['guard_name']}.")
             dmg, crit, info = self._hit(P, E, kind, defending=(e_act == "defend"), coat=cv, force_crit=force)
             dealt = max(1, int(dmg / hp_mult)) if hp_mult > 1 else dmg
             n["hp"] -= dealt
@@ -638,8 +653,30 @@ class CombatMixin:
             cv = c.get("e_coat_bonus", 0.0) if (kind == "attack" and c.get("e_coat", 0) > 0) else 0.0
             if kind == "technique" and len(E.get("elems", ())) > 1:
                 E["elem"] = rng.choice(E["elems"])                      # a body with several elements uses any of them
-            dmg, crit, info = self._hit(E, P, kind, defending=(action == "defend"), coat=cv, force_crit=force)
+            guarding = action == "defend" or guarded
+            if kind == "attack" and guarding and not force and P.get("guard", 0.0) > 0 and not E.get("ignore_guard"):
+                chp = rules.parry_chance(P["guard"], P["gmast"], P["d"]["poise_total"], rules.melee_stat(E["d"], E["cat"]))
+                chp *= GUARD_STRIKE_SHARE if guarded else 1.0
+                rp = rng.random()
+                self.rolls.append(f"Parry: guard {P['guard']:.2f} × mastery × Poise vs their strength → {chp * 100:.0f}%; rolled {rp * 100:.0f} → {'PARRIED' if rp < chp else 'no parry'}")
+                if rp < chp:
+                    lines.append(f"You turn {n['name']}'s blow aside with your {P['guard_name']}!")
+                    self._wear(P["guard_id"], 1)
+                    p["mastery"][P["guard_key"]] = p["mastery"].get(P["guard_key"], 0) + 1.0
+                    P2 = dict(P, gmul=1.0)
+                    rd, rc, ri = self._hit(P2, E, "attack")
+                    rd = max(1, int(rd * RIPOSTE_SHARE))
+                    rd = max(1, int(rd / hp_mult)) if hp_mult > 1 else rd
+                    n["hp"] -= rd
+                    self.rolls.append(self._fmt_hit("Riposte", ri, rd, rc) + f" (×{RIPOSTE_SHARE})")
+                    lines.append(f"Your riposte lands for {rd} damage.")
+                    if n["hp"] <= 0:
+                        outcome = "win"
+                    return
+            dmg, crit, info = self._hit(E, P, kind, defending=guarding, coat=cv, force_crit=force, gshare=GUARD_STRIKE_SHARE if guarded else 1.0)
             self.rolls.append(self._fmt_hit(n["name"], info, dmg, crit))
+            if kind == "attack" and guarding and P.get("guard_id"):
+                self._wear(P["guard_id"], 2 if crit else 1)
             if st.get("dirty") and c["round"] == 1:
                 dmg = int(dmg * 1.5)
                 lines.append(f"{n['name']} fights dirty!")
@@ -737,7 +774,7 @@ class CombatMixin:
                     elif p_att:
                         p_strike()
                     elif action == "defend":
-                        lines.append("You brace yourself.")
+                        lines.append(f"You raise your {P['guard_name']} and brace behind it." if P.get("guard", 0.0) >= GUARD_MIN else "You brace yourself.")
                         p["qi"] = min(P["d"]["max_qi"], p["qi"] + max(1, P["d"]["max_qi"] // 20))
                     elif action == "flee":
                         ch, r = rules.flee_chance(P["d"]["will"], E["d"]["will"], P["d"]["haste"], E["d"]["haste"]), rng.random()

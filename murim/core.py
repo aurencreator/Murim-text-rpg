@@ -102,8 +102,33 @@ class Core:
         return 1 - (c.get("stealth_pen", 0.0) if c else 0.0)
 
     def armor_bonus(self):
-        a = self.p["equipped"].get("armor")
-        return self.item(a)["poise_bonus"] * self._condition(self.item(a)) if a else 0.0
+        eq = self.p["equipped"]
+        tot = 0.0
+        for slot in ("armor", "offhand"):
+            a = eq.get(slot)
+            it = self.item(a) if a else None
+            if it and it["kind"] == "armor":                                 # body armour, and a shield's own poise
+                tot += it["poise_bonus"] * self._condition(it)
+        return tot
+
+    def _shield(self):
+        o = self.p["equipped"].get("offhand")
+        it = self.item(o) if o else None
+        return it if it and it["kind"] == "armor" else None
+
+    def _guard(self):
+        """The best guard in your hands: (value, item id, mastery key). A weapon guards by its kind, a shield by its class; worn gear guards less."""
+        best = (0.0, None, None)
+        eq = self.p["equipped"]
+        for slot in ("weapon", "offhand"):
+            iid = eq.get(slot)
+            it = self.item(iid) if iid else None
+            if not it:
+                continue
+            g = rules.guard_of(it) * self._condition(it)
+            if g > best[0]:
+                best = (g, iid, "Shield" if it["kind"] == "armor" else it["category"])
+        return best
 
     def pd(self):
         """Player's derived numbers, including the temporary weight penalty and aging."""
@@ -116,6 +141,9 @@ class Core:
         cls = self._armor_cls()
         if cls and cls.get("haste_pen"):
             d["haste"] *= 1 - cls["haste_pen"]
+        sh = self._shield()
+        if sh:
+            d["haste"] *= 1 - SHIELD_CLASSES.get(sh.get("armor_class"), {}).get("haste_pen", 0.0)
         d["wield_ratio"], d["wield_over"] = rules.wield_over(self._wield_load(), d["might"])
         if d["wield_over"]:
             d["haste"] *= 1 - WIELD_HASTE_LOSS * d["wield_over"]

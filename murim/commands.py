@@ -53,7 +53,7 @@ def dispatch(g, line):
             return g.caught_act("fight")
         return {"ok": False, "text": "Someone still has hold of you. Nothing else can happen until you decide: return it, bribe <copper>, run or fight.", "brief": {}, "died": False}
     if g.s["combat"]:
-        fm = {"a": "attack", "attack": "attack", "t": "technique", "technique": "technique", "d": "defend", "defend": "defend", "f": "flee", "flee": "flee"}
+        fm = {"a": "attack", "attack": "attack", "t": "technique", "technique": "technique", "d": "defend", "defend": "defend", "g": "guard", "guard": "guard", "f": "flee", "flee": "flee"}
         words = [x.lower() for x in parts]
         if words[0] == "use" and len(words) > 1:
             return g.fight("item", words[1])
@@ -65,7 +65,7 @@ def dispatch(g, line):
             return g.fight(base, infuse=inf, dodge=dod, tech=art)
         if c in ("status", "st"):
             return g.status()
-        return {"ok": False, "text": "You are in a fight! a=attack t=technique d=defend f=flee (add: infuse, dodge), use <id>", "brief": {}, "died": False}
+        return {"ok": False, "text": "You are in a fight! a=attack t=technique d=defend g=guarded strike f=flee (add: infuse, dodge), use <id>", "brief": {}, "died": False}
     def ask_cmd():
         if not a:
             return g.request("", "")

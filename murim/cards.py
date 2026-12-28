@@ -109,8 +109,11 @@ class CardMixin:
         elif k == "armor":
             cur = p["equipped"].get("armor")
             diff = f" ({it['poise_bonus'] - self.item(cur)['poise_bonus']:+.1f} against your {self.item(cur)['name']})" if cur and cur != iid else ""
-            ac = ARMOR_CLASSES.get(it.get("armor_class"))
-            rows.append(f"Function: armour, poise +{it['poise_bonus']}{diff}" + (f"; {ac['short']}" if ac else "") + ".")
+            ac = ARMOR_CLASSES.get(it.get("armor_class")) or SHIELD_CLASSES.get(it.get("armor_class"))
+            if it.get("slot") == "offhand":
+                rows.append(f"Function: shield for the off-hand, guard {rules.guard_of(it):.2f}, poise +{it['poise_bonus']}" + (f"; {ac['short']}" if ac else "") + ".")
+            else:
+                rows.append(f"Function: armour, poise +{it['poise_bonus']}{diff}" + (f"; {ac['short']}" if ac else "") + ".")
         elif k == "material":
             rows.append(f"Function: raw {it['part']} from a {it.get('species', 'beast')}; craftsmen make gear or pills from it.")
         elif k == "container":
