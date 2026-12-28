@@ -565,6 +565,32 @@ class CombatMixin:
             p["mastery"]["Dual"] = p["mastery"].get("Dual", 0) + 1.0
             return out
 
+        def chain_strike(kind, hpm):
+            """A dagger's plain blow can chain into more, set by your Haste against theirs, each link less likely and a little lighter."""
+            if kind != "attack" or P["cat"] != "Dagger" or not p["equipped"].get("weapon"):
+                return []
+            ch, out, links = rules.chain_chance(P["d"]["haste"], E["d"]["haste"]), [], 0
+            while links < CHAIN_MAX and n["hp"] > 0:
+                r = rng.random()
+                self.rolls.append(f"Chain: Haste {P['d']['haste']:.0f} vs {E['d']['haste']:.0f} → {ch * 100:.0f}% (links so far {links}); rolled {r * 100:.0f} → {'CHAINS' if r < ch else 'ends'}")
+                if r >= ch:
+                    break
+                links += 1
+                dm, cr, inf = self._hit(P, E, "attack", defending=(e_act == "defend"))
+                got = max(1, int(dm * CHAIN_HIT_SHARE / max(1.0, hpm)))
+                n["hp"] -= got
+                self.rolls.append(self._fmt_hit(f"Chain {links}", inf, dm, cr) + f" (x{CHAIN_HIT_SHARE} → {got})")
+                out.append(f"Chain strike {links}: {got} damage{' (CRIT)' if cr else ''}.")
+                if P.get("w_fx") and n["hp"] > 0:
+                    st_, chc = P["w_fx"]
+                    txt = self._fx_apply(c["fx_e"], st_, P["w_tier"], chc, got, rules.tech_power(P["w_tier"] - 1), E["d"][STATUS_LIB[st_]["res"]], n["name"], P["w_name"])
+                    if txt:
+                        out.append(txt)
+                self._wear(p["equipped"]["weapon"], 2 if cr else 1)
+                p["mastery"]["Dagger"] = p["mastery"].get("Dagger", 0) + 0.5
+                ch *= CHAIN_DECAY
+            return out
+
         def p_strike(force=False):
             nonlocal outcome
             fx_lines = []
@@ -628,6 +654,7 @@ class CombatMixin:
                     fx_lines.append(txt)
             if kind == "attack" and p["equipped"].get("weapon"):
                 self._wear(p["equipped"]["weapon"], (2 if crit else 1) * (0.5 if cv else 1))     # a qi coat spares the blade
+            chain_lines = chain_strike(kind, hp_mult) if n["hp"] > 0 else []
             off_lines = off_strike(kind, hp_mult) if n["hp"] > 0 else []
             art = (T["name"] if T else f"{p['element']} palm") if kind == "technique" else None
             lines.append(f"You {'unleash the ' + art if kind == 'technique' else 'slash'} for {dealt} damage{' (CRIT)' if crit else ''}.")
@@ -638,6 +665,7 @@ class CombatMixin:
             if el == "Wood" and T:
                 self._wood_ward(c, T, P, lines)
             lines.extend(fx_lines)
+            lines.extend(chain_lines)
             lines.extend(off_lines)
             if sweep and others:
                 self._sweep_others(P, T, others, c, hp_mult, lines)

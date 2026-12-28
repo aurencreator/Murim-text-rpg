@@ -121,6 +121,12 @@ def item_value(kind: str, tier: int, rarity: str) -> int:
     return int(base * 2.4 ** (tier - 1) * RARITY_MULT[rarity] ** 1.5)
 
 
+def chain_chance(haste_me: float, haste_them: float) -> float:
+    """Chance a dagger blow chains into another: your Haste against theirs (equal Haste is about 18%, double is about 38%)."""
+    share = haste_me / max(1e-9, haste_me + haste_them)
+    return max(0.0, min(CHAIN_CAP, (share - CHAIN_BASE_SHARE) * CHAIN_SLOPE))
+
+
 def guard_of(it: dict) -> float:
     """How good a weapon or shield is as a guard (0 = none)."""
     if it["kind"] == "armor":

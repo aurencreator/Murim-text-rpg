@@ -105,7 +105,7 @@ class CardMixin:
             cur = p["equipped"].get("weapon")
             diff = f" ({it['power'] - self.item(cur)['power']:+.1f} against your {self.item(cur)['name']})" if cur and cur != iid else ""
             wt = WEAPON_TRAITS.get(it.get("base"))
-            rows.append(f"Function: {it['category']} weapon, power {it['power']}{diff}; {rules.melee_note(it['category'])}" + (f"; {wt['short']}" if wt else "") + ("; two-handed" if rules.hands_of(it) == 2 else "; one-handed, can pair in the off-hand") + ".")
+            rows.append(f"Function: {it['category']} weapon, power {it['power']}{diff}; {rules.melee_note(it['category'])}" + (f"; {wt['short']}" if wt else "") + ("; chains extra strikes on your Haste" if it["category"] == "Dagger" else "") + ("; two-handed" if rules.hands_of(it) == 2 else "; one-handed, can pair in the off-hand") + ".")
         elif k == "armor":
             cur = p["equipped"].get("armor")
             diff = f" ({it['poise_bonus'] - self.item(cur)['poise_bonus']:+.1f} against your {self.item(cur)['name']})" if cur and cur != iid else ""

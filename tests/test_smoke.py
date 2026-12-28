@@ -5491,3 +5491,106 @@ def test_a_dagger_ambush_hits_harder_than_a_sword_ambush():
     assert sword > 0 and "from behind" in rs["text"] and "dagger finding the gap" in rd["text"]
     assert "dagger finding the gap" not in rs["text"]
     assert dagger == pytest.approx(sword * DAGGER_AMBUSH, rel=0.05)
+
+
+# ---- dagger chain strikes ----
+
+def test_chain_chance_comes_from_haste_against_haste():
+    eq = rules.chain_chance(10, 10)
+    assert eq == pytest.approx((0.5 - CHAIN_BASE_SHARE) * CHAIN_SLOPE) and 0.15 < eq < 0.2
+    assert rules.chain_chance(20, 10) == pytest.approx((2 / 3 - CHAIN_BASE_SHARE) * CHAIN_SLOPE)
+    assert rules.chain_chance(20, 10) > eq > rules.chain_chance(10, 20) > 0 or rules.chain_chance(10, 20) == 0
+    assert rules.chain_chance(5, 10) < eq
+    assert rules.chain_chance(1, 1000) == 0.0                              # hopelessly slower: never
+    assert rules.chain_chance(1000, 1) == CHAIN_CAP                        # hopelessly faster: the cap, not certainty
+
+
+def _chain_game(seed=81, might=3):
+    g, n = _fight_setup(seed=seed)
+    g.p["stats"].update(haste=18, will=10, might=might, poise=10)
+    g.equip(_give(g, "Dagger"))
+    g._enemy_action = lambda nn, E: "defend"                               # they only guard, so the round is just your blows
+    g.rng.uniform = lambda a, b: b
+    g.rng.random = lambda: 0.99                                           # no crits, no statuses
+    return g, n
+
+
+def test_a_dagger_blow_can_chain_up_to_the_cap(monkeypatch):
+    g, n = _chain_game()
+    monkeypatch.setattr(rules, "chain_chance", lambda a, b: 100.0)         # force the chain to keep going
+    r = g.fight("attack")
+    assert "Chain strike 4" in r["text"] and "Chain strike 5" not in r["text"]
+    assert r["text"].count("Chain strike") == CHAIN_MAX
+
+
+def test_chain_links_hit_for_80_percent_each_and_add_up(monkeypatch):
+    def lost(chance):
+        g, n = _chain_game(seed=82)
+        g.p["stats"]["haste"] = 60                                         # enough damage that 80% of it is visible in whole numbers
+        monkeypatch.setattr(rules, "chain_chance", lambda a, b: chance)
+        hp0 = n["hp"]
+        g.fight("attack")
+        return hp0 - n["hp"]
+    single = lost(0.0)
+    chained = lost(100.0)
+    assert single > 20
+    assert chained == single + CHAIN_MAX * int(single * CHAIN_HIT_SHARE)   # same roll each time, no crits: exactly the blow plus four 80% links
+
+
+def test_a_low_might_rogue_chains_on_haste_and_is_not_slowed_by_a_dagger(monkeypatch):
+    seen = {}
+    for might in (3, 40):
+        g, n = _chain_game(seed=83, might=might)
+        assert g.pd()["wield_over"] == 0                                   # a light dagger is well within 0.8 x Might even at Might 3
+        calls = []
+        real = rules.chain_chance
+        monkeypatch.setattr(rules, "chain_chance", lambda a, b, calls=calls, real=real: calls.append((a, b)) or real(a, b))
+        g.fight("attack")
+        monkeypatch.setattr(rules, "chain_chance", real)
+        seen[might] = calls[0]
+        assert calls[0][0] == pytest.approx(g.pd()["haste"])               # the chain is rolled from your Haste score and theirs, nothing else
+    assert seen[3][0] == pytest.approx(seen[40][0])                        # so more Might changes nothing here
+
+
+def test_only_dagger_plain_attacks_chain(monkeypatch):
+    monkeypatch.setattr(rules, "chain_chance", lambda a, b: 100.0)
+    g, n = _chain_game(seed=84)
+    g.equip(_give(g, "Jian"))
+    assert "Chain strike" not in g.fight("attack")["text"]                 # a sword does not chain
+    g, n = _chain_game(seed=85)
+    assert "Chain strike" not in g.fight("defend")["text"]                 # nor does defending
+    g, n = _chain_game(seed=86)
+    assert "Chain strike" in g.fight("attack")["text"]
+
+
+def test_a_slower_dagger_user_does_not_chain(monkeypatch):
+    g, n = _chain_game(seed=87)
+    g.rng.random = lambda: 0.0                                            # even the luckiest roll
+    orig = g._cb_npc
+    monkeypatch.setattr(g, "_cb_npc", lambda nn: dict(orig(nn), d=dict(orig(nn)["d"], haste=10 ** 6)))
+    assert "Chain strike" not in g.fight("attack")["text"]
+
+
+def test_chain_links_wear_the_dagger_and_train_dagger_mastery(monkeypatch):
+    g, n = _chain_game(seed=88)
+    monkeypatch.setattr(rules, "chain_chance", lambda a, b: 100.0)
+    wid = g.p["equipped"]["weapon"]
+    dur, m0 = g.item(wid)["dur"], g.p["mastery"].get("Dagger", 0)
+    g.fight("attack")
+    assert g.item(wid)["dur"] <= dur - (1 + CHAIN_MAX)                    # the blow and every link wear it
+    assert g.p["mastery"]["Dagger"] == pytest.approx(m0 + 1.0 + 0.5 * CHAIN_MAX)
+
+
+def test_chain_stops_when_the_enemy_falls(monkeypatch):
+    g, n = _chain_game(seed=89)
+    monkeypatch.setattr(rules, "chain_chance", lambda a, b: 100.0)
+    n["hp"] = 5
+    r = g.fight("attack")
+    assert r["text"].count("Chain strike") <= 1 and "falls" in r["text"]
+
+
+def test_dagger_cards_mention_the_chain():
+    g = Game.new("Card", seed=90)
+    d = _give(g, "Dagger")
+    assert "chains extra strikes on your Haste" in g.item_card(d)["text"]
+    assert "chains" not in g.item_card(_give(g, "Jian"))["text"]

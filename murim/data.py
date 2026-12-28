@@ -86,6 +86,10 @@ WEAPON_TRAITS = {
 # A dagger in either hand is easy to hide and made for the back: it helps stealth (ambush and theft) and its opening strike hits harder.
 DAGGER_STEALTH = 1.10           # your stealth score x this
 DAGGER_AMBUSH = 1.50            # the ambush opening strike (share of their max HP) x this; it still never kills outright
+# Chain strikes: a plain dagger attack can chain into more blows, by Haste rather than Might (a rogue build barely invests in Might).
+# The chance to chain is (your share of the two Haste scores - CHAIN_BASE_SHARE) x CHAIN_SLOPE, capped; every further link is CHAIN_DECAY as likely; at most CHAIN_MAX links.
+CHAIN_BASE_SHARE, CHAIN_SLOPE, CHAIN_CAP = 0.35, 1.2, 0.75
+CHAIN_DECAY, CHAIN_MAX, CHAIN_HIT_SHARE = 0.75, 4, 0.80
 # Guard: what a weapon or shield does for `defend`, parries and the guarded strike (start values, no balance pass yet).
 GUARD_MIN = 0.15                # below this a thing is no guard at all (no guarded strike)
 GUARD_REDUCE = (0.50, 0.25)     # defend cuts a blow by 0.50 + 0.25 x guard (guard 0 = the old halving, guard 1 = a quarter)
