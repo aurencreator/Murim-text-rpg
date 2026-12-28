@@ -566,29 +566,33 @@ class CombatMixin:
             return out
 
         def chain_strike(kind, hpm):
-            """A dagger's plain blow can chain into more, set by your Haste against theirs, each link less likely and a little lighter."""
-            if kind != "attack" or P["cat"] != "Dagger" or not p["equipped"].get("weapon"):
+            """A plain blow can chain into more, by your Haste and Destiny against theirs; each weapon kind chains its own way, each link less likely."""
+            rule = CHAIN_RULES.get(P["cat"])
+            if kind != "attack" or not rule:
                 return []
-            ch, out, links = rules.chain_chance(P["d"]["haste"], E["d"]["haste"]), [], 0
-            while links < CHAIN_MAX and n["hp"] > 0:
+            my_d, their_d = p["destiny"], n.get("destiny", 10)
+            ch, out, links = rules.chain_chance(P["d"]["haste"], E["d"]["haste"], my_d, their_d), [], 0
+            while links < rule["max"] and n["hp"] > 0:
                 r = rng.random()
-                self.rolls.append(f"Chain: Haste {P['d']['haste']:.0f} vs {E['d']['haste']:.0f} → {ch * 100:.0f}% (links so far {links}); rolled {r * 100:.0f} → {'CHAINS' if r < ch else 'ends'}")
+                self.rolls.append(f"Chain: Haste {P['d']['haste']:.0f} vs {E['d']['haste']:.0f}, Destiny {my_d} vs {their_d} → {ch * 100:.0f}% "
+                                  f"(links so far {links}); rolled {r * 100:.0f} → {'CHAINS' if r < ch else 'ends'}")
                 if r >= ch:
                     break
                 links += 1
                 dm, cr, inf = self._hit(P, E, "attack", defending=(e_act == "defend"))
-                got = max(1, int(dm * CHAIN_HIT_SHARE / max(1.0, hpm)))
+                got = max(1, int(dm * rule["share"] / max(1.0, hpm)))
                 n["hp"] -= got
-                self.rolls.append(self._fmt_hit(f"Chain {links}", inf, dm, cr) + f" (x{CHAIN_HIT_SHARE} → {got})")
+                self.rolls.append(self._fmt_hit(f"Chain {links}", inf, dm, cr) + f" (x{rule['share']} → {got})")
                 out.append(f"Chain strike {links}: {got} damage{' (CRIT)' if cr else ''}.")
                 if P.get("w_fx") and n["hp"] > 0:
                     st_, chc = P["w_fx"]
                     txt = self._fx_apply(c["fx_e"], st_, P["w_tier"], chc, got, rules.tech_power(P["w_tier"] - 1), E["d"][STATUS_LIB[st_]["res"]], n["name"], P["w_name"])
                     if txt:
                         out.append(txt)
-                self._wear(p["equipped"]["weapon"], 2 if cr else 1)
-                p["mastery"]["Dagger"] = p["mastery"].get("Dagger", 0) + 0.5
-                ch *= CHAIN_DECAY
+                if p["equipped"].get("weapon"):
+                    self._wear(p["equipped"]["weapon"], 2 if cr else 1)
+                p["mastery"][P["cat"]] = p["mastery"].get(P["cat"], 0) + 0.5
+                ch *= rule["decay"]
             return out
 
         def p_strike(force=False):
@@ -682,6 +686,14 @@ class CombatMixin:
             cv = c.get("e_coat_bonus", 0.0) if (kind == "attack" and c.get("e_coat", 0) > 0) else 0.0
             if kind == "technique" and len(E.get("elems", ())) > 1:
                 E["elem"] = rng.choice(E["elems"])                      # a body with several elements uses any of them
+            if kind == "attack" and not force and action != "stunned":
+                sl = rules.slip_chance(P["d"]["haste"], E["d"]["haste"], p["destiny"], n.get("destiny", 10))
+                rs = random.Random(f"{self.s['seed']}:slip:{self.day}:{n['id']}:{c['round']}:{p['hp']}:{n['hp']}:{len(self.rolls)}").random()   # private dice
+                self.rolls.append(f"Slip: Haste {P['d']['haste']:.0f} vs {E['d']['haste']:.0f}, Destiny {p['destiny']} vs {n.get('destiny', 10)} → {sl * 100:.0f}%; "
+                                  f"rolled {rs * 100:.0f} → {'SLIPPED' if rs < sl else 'no'}")
+                if rs < sl:
+                    lines.append(f"You slip past {n['name']}'s blow.")
+                    return
             guarding = action == "defend" or guarded
             if kind == "attack" and guarding and not force and P.get("guard", 0.0) > 0 and not E.get("ignore_guard"):
                 chp = rules.parry_chance(P["guard"], P["gmast"], P["d"]["poise_total"], rules.melee_stat(E["d"], E["cat"]))

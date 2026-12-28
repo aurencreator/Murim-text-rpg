@@ -121,10 +121,16 @@ def item_value(kind: str, tier: int, rarity: str) -> int:
     return int(base * 2.4 ** (tier - 1) * RARITY_MULT[rarity] ** 1.5)
 
 
-def chain_chance(haste_me: float, haste_them: float) -> float:
-    """Chance a dagger blow chains into another: your Haste against theirs (equal Haste is about 18%, double is about 38%)."""
+def chain_chance(haste_me: float, haste_them: float, destiny_me: float = 10, destiny_them: float = 10) -> float:
+    """Chance a blow chains into another: your Haste against theirs, nudged by luck (equal Haste is about 18%, double about 38%)."""
     share = haste_me / max(1e-9, haste_me + haste_them)
-    return max(0.0, min(CHAIN_CAP, (share - CHAIN_BASE_SHARE) * CHAIN_SLOPE))
+    return max(0.0, min(CHAIN_CAP, (share - CHAIN_BASE_SHARE) * CHAIN_SLOPE + (destiny_me - destiny_them) * CHAIN_LUCK))
+
+
+def slip_chance(haste_me: float, haste_them: float, destiny_me: float = 10, destiny_them: float = 10) -> float:
+    """Chance you are simply not where a physical blow lands: Haste against their Haste, nudged by luck (equal Haste about 5%, cap 25%)."""
+    share = haste_me / max(1e-9, haste_me + haste_them)
+    return max(0.0, min(SLIP_CAP, (share - SLIP_BASE_SHARE) * SLIP_SLOPE + (destiny_me - destiny_them) * SLIP_LUCK))
 
 
 def guard_of(it: dict) -> float:

@@ -884,7 +884,8 @@ def test_group_fight_queues_members_and_leader_goes_first():
             break
         g.fight("attack")
     assert not g._group_alive(grp)
-    assert g.p["kills"] == 3
+    fled = sum(1 for m in grp["members"] if g.npc(m).get("fled"))           # a broken leader may run instead of dying
+    assert g.p["kills"] + fled == 3
 
 
 def test_ambush_disrupts_the_formation():
@@ -1135,7 +1136,7 @@ def test_weapon_art_needs_its_weapon_and_support_heals():
 def test_stun_poison_and_forbidden_cost():
     from murim import gen
     g = _tech_game()
-    foe = _fight_with(g, role="berserker" if False else "bandit")
+    foe = _fight_with(g, role="bandit")
     foe["hp"] = 10 ** 6
     c = g.s["combat"]
     c["fx_e"].append({"s": "stun", "t": 1, "d": 0, "left": 1, "fresh": False})
@@ -1438,7 +1439,7 @@ def test_journey_reports_days_and_pauses_for_fights():
     r = g.travel(far["name"])
     assert r["ok"] and "The road to" in r["text"] and "Day 1:" in r["text"]
     if g.s["combat"]:
-        assert "paused" in r["text"] and g.p["journey"] and "On the road" in g.look()["text"] if False else True
+        assert "paused" in r["text"] and g.p["journey"] and "On the road" in g.look()["text"]
         assert not g.resume()["ok"]                              # not mid-fight
         g.p["hp"] = 10 ** 6
         for _ in range(300):
@@ -2294,7 +2295,7 @@ def test_old_saves_without_forge_state_and_instructions_mention_it():
 
 
 def test_opening_has_the_memories_beat_before_the_starting_information():
-    g = Game.new("Auren", seed=3, path=None) if False else _walk_game(80)
+    g = _walk_game(80)
     t = g.intro()
     assert t.startswith("[OPENING SCENE") and "in this order" in t
     i_wake, i_mem, i_body = t.index(", sixteen, wakes in"), t.index("[memories]"), t.index("Body:")
@@ -5517,24 +5518,25 @@ def _chain_game(seed=81, might=3):
 
 def test_a_dagger_blow_can_chain_up_to_the_cap(monkeypatch):
     g, n = _chain_game()
-    monkeypatch.setattr(rules, "chain_chance", lambda a, b: 100.0)         # force the chain to keep going
+    monkeypatch.setattr(rules, "chain_chance", lambda a, b, *_: 100.0)         # force the chain to keep going
     r = g.fight("attack")
     assert "Chain strike 4" in r["text"] and "Chain strike 5" not in r["text"]
-    assert r["text"].count("Chain strike") == CHAIN_MAX
+    assert r["text"].count("Chain strike") == CHAIN_RULES["Dagger"]["max"]
 
 
 def test_chain_links_hit_for_80_percent_each_and_add_up(monkeypatch):
     def lost(chance):
         g, n = _chain_game(seed=82)
         g.p["stats"]["haste"] = 60                                         # enough damage that 80% of it is visible in whole numbers
-        monkeypatch.setattr(rules, "chain_chance", lambda a, b: chance)
+        monkeypatch.setattr(rules, "chain_chance", lambda a, b, *_: chance)
         hp0 = n["hp"]
         g.fight("attack")
         return hp0 - n["hp"]
     single = lost(0.0)
     chained = lost(100.0)
     assert single > 20
-    assert chained == single + CHAIN_MAX * int(single * CHAIN_HIT_SHARE)   # same roll each time, no crits: exactly the blow plus four 80% links
+    rule = CHAIN_RULES["Dagger"]
+    assert chained == single + rule["max"] * int(single * rule["share"])   # same roll each time, no crits: exactly the blow plus four 80% links
 
 
 def test_a_low_might_rogue_chains_on_haste_and_is_not_slowed_by_a_dagger(monkeypatch):
@@ -5544,7 +5546,7 @@ def test_a_low_might_rogue_chains_on_haste_and_is_not_slowed_by_a_dagger(monkeyp
         assert g.pd()["wield_over"] == 0                                   # a light dagger is well within 0.8 x Might even at Might 3
         calls = []
         real = rules.chain_chance
-        monkeypatch.setattr(rules, "chain_chance", lambda a, b, calls=calls, real=real: calls.append((a, b)) or real(a, b))
+        monkeypatch.setattr(rules, "chain_chance", lambda a, b, *rest, calls=calls, real=real: calls.append((a, b)) or real(a, b, *rest))
         g.fight("attack")
         monkeypatch.setattr(rules, "chain_chance", real)
         seen[might] = calls[0]
@@ -5552,15 +5554,45 @@ def test_a_low_might_rogue_chains_on_haste_and_is_not_slowed_by_a_dagger(monkeyp
     assert seen[3][0] == pytest.approx(seen[40][0])                        # so more Might changes nothing here
 
 
-def test_only_dagger_plain_attacks_chain(monkeypatch):
-    monkeypatch.setattr(rules, "chain_chance", lambda a, b: 100.0)
-    g, n = _chain_game(seed=84)
-    g.equip(_give(g, "Jian"))
-    assert "Chain strike" not in g.fight("attack")["text"]                 # a sword does not chain
+def test_every_weapon_kind_chains_in_its_own_way(monkeypatch):
+    monkeypatch.setattr(rules, "chain_chance", lambda a, b, *_: 100.0)
+    for base, cat in (("Dagger", "Dagger"), ("Jian", "Sword"), ("Saber", "Blade"), ("Iron Mace", "Mace"), ("Wrapped Gauntlets", "Fists")):
+        g, n = _chain_game(seed=84)
+        g.equip(_give(g, base))
+        r = g.fight("attack")
+        assert r["text"].count("Chain strike") == CHAIN_RULES[cat]["max"], base
     g, n = _chain_game(seed=85)
-    assert "Chain strike" not in g.fight("defend")["text"]                 # nor does defending
+    assert "Chain strike" not in g.fight("defend")["text"]                 # defending does not chain
     g, n = _chain_game(seed=86)
+    g.p["equipped"]["weapon"] = None                                       # bare fists chain too
     assert "Chain strike" in g.fight("attack")["text"]
+
+
+def test_lighter_weapons_chain_harder_than_heavier_ones():
+    order = ["Dagger", "Fists", "Sword", "Blade", "Mace"]
+    for key in ("max", "share", "decay"):
+        vals = [CHAIN_RULES[k][key] for k in order]
+        assert vals == sorted(vals, reverse=True), key
+    assert CHAIN_RULES["Dagger"]["max"] == 4 and CHAIN_RULES["Mace"]["max"] == 1
+
+
+def test_destiny_nudges_the_chain_and_slip_chances():
+    assert rules.chain_chance(10, 10, 18, 10) == pytest.approx(rules.chain_chance(10, 10) + 8 * CHAIN_LUCK)
+    assert rules.chain_chance(10, 10, 2, 10) < rules.chain_chance(10, 10) < rules.chain_chance(10, 10, 18, 10)
+    assert rules.slip_chance(10, 10, 18, 10) == pytest.approx(rules.slip_chance(10, 10) + 8 * SLIP_LUCK)
+    assert rules.chain_chance(1000, 1, 25, 1) == CHAIN_CAP and rules.slip_chance(1000, 1, 25, 1) == SLIP_CAP
+    assert rules.chain_chance(1, 1000, 1, 25) == 0.0 and rules.slip_chance(1, 1000, 1, 25) == 0.0
+
+
+def test_the_chain_roll_reads_both_destinies(monkeypatch):
+    g, n = _chain_game(seed=91)
+    n["destiny"] = 3
+    g.p["destiny"] = 17
+    seen = []
+    real = rules.chain_chance
+    monkeypatch.setattr(rules, "chain_chance", lambda *a: seen.append(a) or real(*a))
+    g.fight("attack")
+    assert seen[0][2:] == (17, 3)
 
 
 def test_a_slower_dagger_user_does_not_chain(monkeypatch):
@@ -5573,17 +5605,17 @@ def test_a_slower_dagger_user_does_not_chain(monkeypatch):
 
 def test_chain_links_wear_the_dagger_and_train_dagger_mastery(monkeypatch):
     g, n = _chain_game(seed=88)
-    monkeypatch.setattr(rules, "chain_chance", lambda a, b: 100.0)
+    monkeypatch.setattr(rules, "chain_chance", lambda a, b, *_: 100.0)
     wid = g.p["equipped"]["weapon"]
     dur, m0 = g.item(wid)["dur"], g.p["mastery"].get("Dagger", 0)
     g.fight("attack")
-    assert g.item(wid)["dur"] <= dur - (1 + CHAIN_MAX)                    # the blow and every link wear it
-    assert g.p["mastery"]["Dagger"] == pytest.approx(m0 + 1.0 + 0.5 * CHAIN_MAX)
+    assert g.item(wid)["dur"] <= dur - (1 + CHAIN_RULES["Dagger"]["max"])   # the blow and every link wear it
+    assert g.p["mastery"]["Dagger"] == pytest.approx(m0 + 1.0 + 0.5 * CHAIN_RULES["Dagger"]["max"])
 
 
 def test_chain_stops_when_the_enemy_falls(monkeypatch):
     g, n = _chain_game(seed=89)
-    monkeypatch.setattr(rules, "chain_chance", lambda a, b: 100.0)
+    monkeypatch.setattr(rules, "chain_chance", lambda a, b, *_: 100.0)
     n["hp"] = 5
     r = g.fight("attack")
     assert r["text"].count("Chain strike") <= 1 and "falls" in r["text"]
@@ -5592,5 +5624,72 @@ def test_chain_stops_when_the_enemy_falls(monkeypatch):
 def test_dagger_cards_mention_the_chain():
     g = Game.new("Card", seed=90)
     d = _give(g, "Dagger")
-    assert "chains extra strikes on your Haste" in g.item_card(d)["text"]
-    assert "chains" not in g.item_card(_give(g, "Jian"))["text"]
+    assert "chains up to 4 extra strikes on your Haste and luck" in g.item_card(d)["text"]
+    assert "chains up to 2 extra strikes" in g.item_card(_give(g, "Jian"))["text"]
+    assert "chains up to 1 extra strike on" in g.item_card(_give(g, "Iron Mace"))["text"]
+
+
+# ---- passive slip ----
+
+def _slip_game(seed=95):
+    g, n = _fight_setup(seed=seed)
+    g.p["stats"].update(haste=18, will=10, poise=10)
+    g._enemy_action = lambda nn, E: "attack"
+    g.rng.uniform = lambda a, b: b
+    g.rng.random = lambda: 0.99
+    return g, n
+
+
+def test_a_slipped_blow_does_no_damage_and_gives_no_counter(monkeypatch):
+    g, n = _slip_game()
+    monkeypatch.setattr(rules, "slip_chance", lambda *a: 100.0)
+    hp, ehp = g.p["hp"], n["hp"]
+    r = g.fight("defend")
+    assert "slip past" in r["text"] and g.p["hp"] == hp
+    assert n["hp"] == ehp and "counter" not in r["text"].lower()           # no free hit either: slipping is only not being hit
+
+
+def test_without_a_slip_the_blow_lands(monkeypatch):
+    g, n = _slip_game(seed=96)
+    monkeypatch.setattr(rules, "slip_chance", lambda *a: 0.0)
+    hp = g.p["hp"]
+    r = g.fight("defend")
+    assert "slip past" not in r["text"] and g.p["hp"] < hp
+
+
+def test_slip_only_dodges_physical_blows_and_never_an_off_balance_counter(monkeypatch):
+    g, n = _slip_game(seed=97)
+    monkeypatch.setattr(rules, "slip_chance", lambda *a: 100.0)
+    g._enemy_action = lambda nn, E: "technique"
+    g.s["combat"]["e_qi"] = 10 ** 6
+    hp = g.p["hp"]
+    r = g.fight("defend")
+    assert "slip past" not in r["text"] and g.p["hp"] < hp                 # arts are not slipped
+    g, n = _slip_game(seed=98)
+    g.p["stats"].update(haste=1, will=1)                                   # a failed duck: their forced crit cannot be slipped
+    real = rules.evasion_chance
+    monkeypatch.setattr(rules, "evasion_chance", lambda *a: 0.0 if a[0] < 5 else real(*a))     # you always fail to duck
+    hp = g.p["hp"]
+    r = g.fight("attack", dodge=True)
+    assert g.p["hp"] < hp and "slip past" not in r["text"]
+
+
+def test_a_stunned_player_cannot_slip(monkeypatch):
+    g, n = _slip_game(seed=99)
+    monkeypatch.setattr(rules, "slip_chance", lambda *a: 100.0)
+    g.p["fx"] = [{"s": "stun", "t": 1, "d": 0, "left": 2, "fresh": False}]
+    hp = g.p["hp"]
+    r = g.fight("attack")
+    assert "slip past" not in r["text"] and g.p["hp"] < hp                 # you cannot be nimble while reeling
+
+
+def test_slip_chance_follows_haste_and_armour_slows_it():
+    g, n = _slip_game(seed=100)
+    fast = rules.slip_chance(g.pd()["haste"], 5, g.p["destiny"], 10)
+    slow = rules.slip_chance(g.pd()["haste"] / 4, 5, g.p["destiny"], 10)
+    assert fast > slow
+    g.p["equipped"]["armor"] = None
+    free = g.pd()["haste"]
+    _wear(g, "iron")
+    assert g.pd()["haste"] < free                                          # heavy armour costs the Haste the slip is rolled from
+    assert rules.slip_chance(g.pd()["haste"], 5, 10, 10) <= rules.slip_chance(free, 5, 10, 10)

@@ -86,10 +86,15 @@ WEAPON_TRAITS = {
 # A dagger in either hand is easy to hide and made for the back: it helps stealth (ambush and theft) and its opening strike hits harder.
 DAGGER_STEALTH = 1.10           # your stealth score x this
 DAGGER_AMBUSH = 1.50            # the ambush opening strike (share of their max HP) x this; it still never kills outright
-# Chain strikes: a plain dagger attack can chain into more blows, by Haste rather than Might (a rogue build barely invests in Might).
-# The chance to chain is (your share of the two Haste scores - CHAIN_BASE_SHARE) x CHAIN_SLOPE, capped; every further link is CHAIN_DECAY as likely; at most CHAIN_MAX links.
-CHAIN_BASE_SHARE, CHAIN_SLOPE, CHAIN_CAP = 0.35, 1.2, 0.75
-CHAIN_DECAY, CHAIN_MAX, CHAIN_HIT_SHARE = 0.75, 4, 0.80
+# Chain strikes: a plain attack can chain into more blows, set by Haste and luck (Destiny) rather than Might, so a frail, fast build hits often.
+# Chance = (your share of the two Haste scores - CHAIN_BASE_SHARE) x CHAIN_SLOPE + Destiny difference x CHAIN_LUCK, from 0 to CHAIN_CAP.
+# Per weapon kind: max = most extra links, share = a link's damage as a share of a normal blow, decay = each further link is this likely as the last.
+CHAIN_BASE_SHARE, CHAIN_SLOPE, CHAIN_CAP, CHAIN_LUCK = 0.35, 1.2, 0.75, 0.004
+CHAIN_RULES = {"Dagger": dict(max=4, share=0.80, decay=0.75), "Fists": dict(max=3, share=0.70, decay=0.70),
+               "Sword": dict(max=2, share=0.70, decay=0.60), "Blade": dict(max=2, share=0.60, decay=0.55),
+               "Mace": dict(max=1, share=0.60, decay=0.50)}
+# Slipping a blow: a fast, lucky fighter sometimes just is not where a physical blow lands (no counter, no stun; the duck stays the risky action).
+SLIP_BASE_SHARE, SLIP_SLOPE, SLIP_CAP, SLIP_LUCK = 0.40, 0.50, 0.25, 0.004
 # Guard: what a weapon or shield does for `defend`, parries and the guarded strike (start values, no balance pass yet).
 GUARD_MIN = 0.15                # below this a thing is no guard at all (no guarded strike)
 GUARD_REDUCE = (0.50, 0.25)     # defend cuts a blow by 0.50 + 0.25 x guard (guard 0 = the old halving, guard 1 = a quarter)
