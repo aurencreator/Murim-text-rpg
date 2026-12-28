@@ -83,6 +83,9 @@ WEAPON_TRAITS = {
     "Spiked Club": dict(fx=("bleed", 0.20), weight=1.1, hands=2, short="spiked, may bleed"),
     "War Flail": dict(ignore_guard=True, weight=1.2, hands=2, short="swings round a guard"),
 }
+# A dagger in either hand is easy to hide and made for the back: it helps stealth (ambush and theft) and its opening strike hits harder.
+DAGGER_STEALTH = 1.10           # your stealth score x this
+DAGGER_AMBUSH = 1.50            # the ambush opening strike (share of their max HP) x this; it still never kills outright
 # Guard: what a weapon or shield does for `defend`, parries and the guarded strike (start values, no balance pass yet).
 GUARD_MIN = 0.15                # below this a thing is no guard at all (no guarded strike)
 GUARD_REDUCE = (0.50, 0.25)     # defend cuts a blow by 0.50 + 0.25 x guard (guard 0 = the old halving, guard 1 = a quarter)

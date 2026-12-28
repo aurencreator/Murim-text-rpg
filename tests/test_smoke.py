@@ -5447,3 +5447,47 @@ def test_inventory_shop_board_and_arts_are_tables_whose_rows_start_with_the_id()
     assert any(ln.startswith(first) for ln in inv[1:]) and inv[-1].startswith("Purse:")
     shop = g.shop()["text"].splitlines()
     assert any(ln.split()[:3] == ["ID", "Item", "Price"] for ln in shop) and any(ln.startswith(i) for ln in shop)
+
+
+# ---- daggers and stealth ----
+
+def test_a_dagger_in_either_hand_makes_you_stealthier():
+    g = _dual_game(71)
+    g.p["equipped"]["armor"] = None
+    g.equip(_give(g, "Jian"))
+    plain = g._stealth_factor()
+    assert plain == pytest.approx(1.0) and not g._dagger_in_hand()
+    g.equip(_give(g, "Dagger"))
+    assert g._dagger_in_hand() and g._stealth_factor() == pytest.approx(DAGGER_STEALTH)
+    g.equip(_give(g, "Jian"))
+    g.equip(_give(g, "Stiletto"), "off")                                  # an off-hand dagger counts too
+    assert g._dagger_in_hand() and g._stealth_factor() == pytest.approx(DAGGER_STEALTH)
+    g.unequip("offhand")
+    assert g._stealth_factor() == pytest.approx(1.0)
+
+
+def test_dagger_stealth_stacks_with_armour_penalty():
+    g = _dual_game(72)
+    g.equip(_give(g, "Dagger"))
+    _wear(g, "iron")
+    assert g._stealth_factor() == pytest.approx((1 - ARMOR_CLASSES["iron"]["stealth_pen"]) * DAGGER_STEALTH)
+
+
+def _ambush_chunk(base):
+    g, n = _fight_setup(seed=33)
+    g.s["combat"] = None
+    n["hp"] = n["max_hp"] = 400
+    g.equip(_give(g, base))
+    g.rng.uniform = lambda a, b: b if a < 1 else (a + b) / 2             # their awareness roll is low, ours high
+    g.p["stats"].update(haste=40, will=40)
+    hp0 = n["hp"]
+    r = g.ambush(n["id"])
+    return hp0 - g.npc(n["id"])["hp"], r
+
+
+def test_a_dagger_ambush_hits_harder_than_a_sword_ambush():
+    sword, rs = _ambush_chunk("Jian")
+    dagger, rd = _ambush_chunk("Dagger")
+    assert sword > 0 and "from behind" in rs["text"] and "dagger finding the gap" in rd["text"]
+    assert "dagger finding the gap" not in rs["text"]
+    assert dagger == pytest.approx(sword * DAGGER_AMBUSH, rel=0.05)

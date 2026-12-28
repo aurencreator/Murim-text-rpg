@@ -97,9 +97,14 @@ class Core:
         return dict(w_pierce=wt.get("pierce", 0.0) * cond, w_crit=wt.get("crit", 0.0) * cond, w_fx=fx,
                     w_tier=it["tier"], w_name=it["name"], ignore_guard=bool(wt.get("ignore_guard")))
 
+    def _dagger_in_hand(self):
+        """A dagger in the main hand or the off-hand: concealable, quiet, made for the back."""
+        eq = self.p["equipped"]
+        return any(eq.get(s) and self.item(eq[s])["kind"] == "weapon" and self.item(eq[s])["category"] == "Dagger" for s in ("weapon", "offhand"))
+
     def _stealth_factor(self):
         c = self._armor_cls()
-        return 1 - (c.get("stealth_pen", 0.0) if c else 0.0)
+        return (1 - (c.get("stealth_pen", 0.0) if c else 0.0)) * (DAGGER_STEALTH if self._dagger_in_hand() else 1.0)
 
     def armor_bonus(self):
         eq = self.p["equipped"]

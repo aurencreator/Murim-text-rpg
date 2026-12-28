@@ -372,10 +372,11 @@ class CombatMixin:
                           f"vs their awareness (Will×1.5 + Haste×0.5) {aware0:.1f} × roll {ra:.2f} = {aware:.1f} → {'unseen' if ok else 'noticed'}")
         text = ""
         if ok:
-            chunk = int(E["d"]["max_hp"] * 0.4 * min(1.0, 1.5 * P["d"]["total"] / E["d"]["total"]))
+            dag = DAGGER_AMBUSH if self._dagger_in_hand() else 1.0
+            chunk = int(E["d"]["max_hp"] * 0.4 * dag * min(1.0, 1.5 * P["d"]["total"] / E["d"]["total"]))
             n["hp"] = max(1, n["hp"] - max(1, chunk))
-            self.rolls.append(f"Opening strike: 40% of their max HP {E['d']['max_hp']} × strength factor {min(1.0, 1.5 * P['d']['total'] / E['d']['total']):.2f} = {chunk}")
-            text = f"You slip out of sight and strike from behind for {chunk} damage before {n['name']} can react! "
+            self.rolls.append(f"Opening strike: 40% of their max HP {E['d']['max_hp']}{' × ' + format(dag, '.2f') + ' (dagger)' if dag > 1 else ''} × strength factor {min(1.0, 1.5 * P['d']['total'] / E['d']['total']):.2f} = {chunk}")
+            text = (f"You slip out of sight and strike from behind{', your dagger finding the gap,' if dag > 1 else ''} for {chunk} damage before {n['name']} can react! ")
         else:
             text = f"{n['name']} senses you at the last moment. The ambush fails! "
         return self._finish(True, self._start_combat(n["id"], True, text + ("The band's formation is thrown into disorder. " if ok and n.get("group") else ""), disrupted=ok), kind="ambush", success=ok, npc=n["id"])
