@@ -1,6 +1,7 @@
 """Bank and vault: safe money and safe things.
 Coins in a bank cannot be lifted by cutpurses or taken by the watch; goods in a vault wait for you (and still rot). Rent is lazy:
 nothing ticks daily, the debt is worked out when you come back."""
+import random
 from .data import *
 from . import rules
 
@@ -67,7 +68,45 @@ class BankMixin:
             return "bank", None
         if sect:
             return "closed", sect
+        if p["loc"] == p.get("start_loc"):
+            return "home", None                                          # no strongroom here: your own chest at home
         return None, None
+
+    def _home_store(self):
+        return self.p.setdefault("home_store", {})
+
+    def _home_wealth(self):
+        """What a thief would reckon the household is worth: the goods in the chest plus your purse."""
+        goods = sum(self.item(i).get("value", 10) * e["qty"] for i, e in self._home_store().items())
+        return goods + self.p["money"]
+
+    def _home_check(self):
+        """Lazy robbery roll for the days since you last looked in; returns a note ('' if nothing happened). Private dice, so it never disturbs the world's."""
+        p = self.p
+        last = p.get("home_checked", 0)
+        p["home_checked"] = self.day
+        store = self._home_store()
+        days = self.day - last
+        if days <= 0 or not store:
+            return ""
+        chance = rules.home_rob_chance(self._home_wealth(), days)
+        rr = random.Random(f"{self.s['seed']}:home:{last}:{self.day}")
+        if rr.random() >= chance:
+            return ""
+        ids = list(store)
+        taken = [i for i in ids if rr.random() < HOME_ROB_TAKE] or [rr.choice(ids)]
+        names = [self.iname(self.item(i)) for i in taken]
+        for i in taken:
+            del store[i]
+        p["home_robbed"] = p.get("home_robbed", 0) + 1
+        return "✖ Your house was broken into while you were away: the thieves took " + ", ".join(names) + ". "
+
+    def _home_line(self):
+        """One line for `look` at your own village: the house, and the news if it was robbed."""
+        if self.p["loc"] != self.p.get("start_loc"):
+            return ""
+        rob = self._home_check()
+        return (rob + "\n" if rob else "") + "Your house is here (`vault` opens your chest)."
 
     def _vault_rent(self, e, it):
         if e.get("free"):
@@ -97,10 +136,13 @@ class BankMixin:
             return self._fail(f"The {sect['name']}'s vault is only for its own disciples.")
         if kind == "refused":
             return self._fail("The banker will not let you into the strongroom.")
-        free = kind == "sect"
-        store = p.setdefault("vault", {}).setdefault(p["loc"], {})
+        free = kind in ("sect", "home")
+        home = kind == "home"
+        store = self._home_store() if home else p.setdefault("vault", {}).setdefault(p["loc"], {})
+        robbed = self._home_check() if home else ""
         lost = self._vault_sweep(store)
-        note = ("✖ " + "; ".join(lost) + ". ") if lost else ""
+        note = robbed + (("✖ " + "; ".join(lost) + ". ") if lost else "")
+        place = "chest at home" if home else "sect vault" if free else "strongroom"
         action = (str(action) or "list").strip().lower() or "list"
         if action in ("list", "ls"):
             rows = []
@@ -109,8 +151,10 @@ class BankMixin:
                 fresh = f", {self._fresh(it) * 100:.0f}% fresh" if it.get("shelf") else ""
                 rent = self._vault_rent(e, it)
                 rows.append(f"{iid} {self.iname(it)} x{e['qty']}{fresh}" + (f", rent owed {rules.money_str(rent)}" if rent else ""))
-            elsewhere = [self.w["locations"][l]["name"] for l, s_ in p["vault"].items() if l != p["loc"] and s_]
-            head = "Sect vault (free for disciples)" if free else f"Strongroom (rent about {RENT_RATE * 3000:.1f}% of value a month, minimum 1 copper)"
+            elsewhere = [self.w["locations"][l]["name"] for l, s_ in p.get("vault", {}).items() if l != p["loc"] and s_]
+            if not home and p.get("home_store"):
+                elsewhere.append("your house")
+            head = "Your chest at home (free; goods still spoil, and a thief may come, rarely)" if home else "Sect vault (free for disciples)" if free else f"Strongroom (rent about {RENT_RATE * 3000:.1f}% of value a month, minimum 1 copper)"
             return self._finish(True, note + head + ":\n" + ("\n".join(rows) if rows else "empty.")
                                 + (f"\nYou also keep goods in: {', '.join(elsewhere)}." if elsewhere else ""), kind="vault")
         iid = str(item).strip().lower()
@@ -140,7 +184,7 @@ class BankMixin:
             else:
                 store[iid] = {"qty": n, "since": self.day, "paid_to": self.day, "free": free}
             self._remove_item(iid, n)
-            return self._finish(True, note + f"You leave {n} x {self.iname(it)} in the {'sect vault' if free else 'strongroom'}.", kind="vault")
+            return self._finish(True, note + f"You leave {n} x {self.iname(it)} in the {place}.", kind="vault")
         if action in ("fetch", "take", "withdraw"):
             e = store.get(iid)
             if not e:

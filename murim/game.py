@@ -179,6 +179,6 @@ class Game(LibraryMixin, SectMixin, BankMixin, StatusMixin, TheftMixin, ForgeMix
                 f"{p['name']}, sixteen, wakes in {loc['name']} ({TIERS[loc['tier']]['name']}, {loc['allegiance'].lower()} lands), a quiet village far from the great powers.{kin}\n"
                 f"{memories}\n"
                 f"Body: {stats} (every point from here on must be earned), HP {p['hp']}, Qi {p['qi']}. Born with the {con['name']}: {con['desc']} "
-                f"Qi leans toward {' and '.join(p['affinity'])}. Pack: a plain sword, a mending pill, {rules.money_str(p['money'])}. "
+                f"Qi leans toward {' and '.join(p['affinity'])}. The house you woke in is yours, with a chest at the foot of the bed for keeping things (`vault`). Pack: a plain sword, a mending pill, {rules.money_str(p['money'])}. "
                 f"Nearby: {keeper['name'] + ' keeps the inn; ' if keeper else ''}{len(folk)} villagers; buildings: {', '.join(loc['buildings'])}.\n"
                 f"{heard}\nTales name the great powers of the jianghu: {sects}, and the Heavenly Court. Nobody knows how many years they have; make them count.")

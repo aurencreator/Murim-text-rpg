@@ -3367,6 +3367,7 @@ def test_accounts_are_per_branch_and_there_must_be_a_bank():
     g.p["bank"][other] = 500
     assert "Elsewhere" in g.bank("balance")["text"]
     g.loc()["buildings"].remove("bank")
+    g.p["start_loc"] = other                                              # (your own village has a free chest instead; here there is no home)
     assert not g.bank("balance")["ok"] and not g.vault("list")["ok"]
 
 
@@ -5693,3 +5694,112 @@ def test_slip_chance_follows_haste_and_armour_slows_it():
     _wear(g, "iron")
     assert g.pd()["haste"] < free                                          # heavy armour costs the Haste the slip is rolled from
     assert rules.slip_chance(g.pd()["haste"], 5, 10, 10) <= rules.slip_chance(free, 5, 10, 10)
+
+
+# ---- the house and its chest ----
+
+def test_the_start_village_has_a_free_chest_at_home(monkeypatch):
+    g = Game.new("Homebody", seed=111)
+    monkeypatch.setattr(rules, "home_rob_chance", lambda w, d: 0.0)
+    g.weight = lambda: 0
+    sword = _give(g, "Jian")
+    cash = g.p["money"]
+    r = g.vault("store", sword)
+    assert r["ok"] and "chest at home" in r["text"] and sword not in g.p["inventory"]
+    g.s["day"] += 400
+    listed = g.vault("list")["text"]
+    assert "Your chest at home" in listed and sword in listed and "rent owed" not in listed
+    r = g.vault("fetch", sword)
+    assert r["ok"] and g.p["inventory"][sword] == 1 and g.p["money"] == cash        # no rent, ever
+
+
+def test_there_is_no_home_chest_anywhere_else():
+    g = Game.new("Away", seed=112)
+    other = next(l for l in g.w["locations"].values() if l["id"] != g.p["start_loc"] and "bank" not in l["buildings"] and "vault" not in l["buildings"])
+    g.p["loc"] = other["id"]
+    assert not g.vault("list")["ok"]
+
+
+def test_look_mentions_your_house_only_in_your_own_village():
+    g = Game.new("Look", seed=113)
+    assert "Your house is here" in g.look()["text"]
+    other = next(l for l in g.w["locations"].values() if l["id"] != g.p["start_loc"])
+    g.p["loc"] = other["id"]
+    assert "Your house" not in g.look()["text"]
+
+
+def test_the_opening_scene_names_the_house_and_its_chest():
+    g = Game.new("Open", seed=114)
+    t = g.intro()
+    assert "house you woke in is yours" in t and "chest" in t and "vault" in t
+
+
+def test_home_robbery_is_very_unlikely_for_the_poor_and_grows_with_wealth():
+    poor = rules.home_rob_chance(300, 365)
+    assert 0 < poor < 0.005                                               # a year away with a purse and a few things: well under half a percent
+    assert rules.home_rob_chance(300, 1) < rules.home_rob_chance(300, 30) < poor
+    rich = rules.home_rob_chance(5_000_000, 365)
+    assert rich > 20 * poor and rich < 1.0
+    assert rules.home_rob_chance(10 ** 12, 1) == pytest.approx(HOME_ROB_CAP)       # capped per day
+    assert rules.home_rob_chance(10 ** 6, 0) == 0.0
+
+
+def test_a_robbery_takes_goods_from_the_chest_and_tells_you_when_you_look(monkeypatch):
+    g = Game.new("Robbed", seed=115)
+    g.weight = lambda: 0
+    items = [_give(g, b) for b in ("Dagger", "Jian", "Saber", "Stiletto")]
+    for i in items:
+        assert g.vault("store", i)["ok"]
+    kept = _give(g, "Fang Knife")                                         # still in your pack
+    monkeypatch.setattr(rules, "home_rob_chance", lambda w, d: 1.0)
+    g.s["day"] += 20
+    text = g.look()["text"]
+    assert "broken into" in text and "Your house is here" in text
+    left = g.p["home_store"]
+    assert len(left) < len(items) and g.p["home_robbed"] == 1
+    assert kept in g.p["inventory"] and g.p["inventory"][kept] == 1       # only the chest was robbed
+    again = g.look()["text"]
+    assert "broken into" not in again                                      # the same visit is not robbed twice
+
+
+def test_no_robbery_without_time_or_without_goods(monkeypatch):
+    g = Game.new("Safe", seed=116)
+    monkeypatch.setattr(rules, "home_rob_chance", lambda w, d: 1.0)
+    g.s["day"] += 50
+    assert "broken into" not in g.look()["text"] and g.p.get("home_robbed", 0) == 0        # an empty chest has nothing to take
+    g.weight = lambda: 0
+    g.vault("store", _give(g, "Dagger"))
+    assert "broken into" not in g.look()["text"] and len(g.p["home_store"]) == 1             # the same day: no time has passed
+
+
+def test_home_robbery_uses_private_dice_and_the_main_dice_stay_untouched(monkeypatch):
+    g = Game.new("Dice", seed=117)
+    g.weight = lambda: 0
+    g.vault("store", _give(g, "Dagger"))
+    monkeypatch.setattr(rules, "home_rob_chance", lambda w, d: 0.5)
+    g.s["day"] += 10
+
+    def boom():
+        raise AssertionError("the main dice were used")
+    g.rng.random = boom
+    g.look()                                                              # rolls the robbery check; must not touch g.rng
+
+
+def test_things_still_spoil_in_the_chest(monkeypatch):
+    g = Game.new("Rot", seed=118)
+    monkeypatch.setattr(rules, "home_rob_chance", lambda w, d: 0.0)
+    g.weight = lambda: 0
+    herb = gen.gen_item(g.w, g.rng, 1, kind="herb", rarity="common")
+    g.p["inventory"][herb] = 1
+    g._stamp(herb)
+    assert g.vault("store", herb)["ok"] and g.p["home_store"]
+    g.s["day"] += 600
+    r = g.vault("list")
+    assert "✖" in r["text"] and not g.p["home_store"]
+
+
+def test_old_saves_without_a_chest_still_open_one():
+    g = Game.new("Old", seed=119)
+    g.p.pop("home_store", None)
+    g.p.pop("home_checked", None)
+    assert g.vault("list")["ok"] and g.p["home_store"] == {}

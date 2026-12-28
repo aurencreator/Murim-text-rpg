@@ -121,6 +121,12 @@ def item_value(kind: str, tier: int, rarity: str) -> int:
     return int(base * 2.4 ** (tier - 1) * RARITY_MULT[rarity] ** 1.5)
 
 
+def home_rob_chance(wealth: float, days: float) -> float:
+    """Chance your house was robbed while you were away: tiny for a poor household, rising with wealth, over the days you were gone."""
+    per_day = max(0.0, min(HOME_ROB_CAP, HOME_ROB_BASE + HOME_ROB_PER_COPPER * wealth))
+    return 1 - (1 - per_day) ** max(0, days)
+
+
 def chain_chance(haste_me: float, haste_them: float, destiny_me: float = 10, destiny_them: float = 10) -> float:
     """Chance a blow chains into another: your Haste against theirs, nudged by luck (equal Haste is about 18%, double about 38%)."""
     share = haste_me / max(1e-9, haste_me + haste_them)

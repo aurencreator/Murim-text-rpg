@@ -95,6 +95,10 @@ CHAIN_RULES = {"Dagger": dict(max=4, share=0.80, decay=0.75), "Fists": dict(max=
                "Mace": dict(max=1, share=0.60, decay=0.50)}
 # Slipping a blow: a fast, lucky fighter sometimes just is not where a physical blow lands (no counter, no stun; the duck stays the risky action).
 SLIP_BASE_SHARE, SLIP_SLOPE, SLIP_CAP, SLIP_LUCK = 0.40, 0.50, 0.25, 0.004
+# Your house: the home you wake in holds a free chest. Robbery is rolled lazily (when you next visit) on private dice; per day the chance is
+# HOME_ROB_BASE + HOME_ROB_PER_COPPER x your wealth (goods in the chest plus your purse), capped at HOME_ROB_CAP. Start values, very small on purpose.
+HOME_ROB_BASE, HOME_ROB_PER_COPPER, HOME_ROB_CAP = 0.000005, 5e-10, 0.002
+HOME_ROB_TAKE = 0.5             # each stack in the chest is taken with this chance when you are robbed (at least one is)
 # Guard: what a weapon or shield does for `defend`, parries and the guarded strike (start values, no balance pass yet).
 GUARD_MIN = 0.15                # below this a thing is no guard at all (no guarded strike)
 GUARD_REDUCE = (0.50, 0.25)     # defend cuts a blow by 0.50 + 0.25 x guard (guard 0 = the old halving, guard 1 = a quarter)

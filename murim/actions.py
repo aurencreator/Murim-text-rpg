@@ -107,7 +107,8 @@ class ActionsMixin:
         return out + self._heat_line()
 
     def look(self):
-        return self._finish(True, self._look_text(), kind="look", location=self.p["loc"])
+        home = self._home_line()
+        return self._finish(True, self._look_text() + (("\n" + home) if home else ""), kind="look", location=self.p["loc"])
 
     def map(self):
         from .mapview import render
