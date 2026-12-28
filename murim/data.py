@@ -99,6 +99,7 @@ SLIP_BASE_SHARE, SLIP_SLOPE, SLIP_CAP, SLIP_LUCK = 0.40, 0.50, 0.25, 0.004
 # HOME_ROB_BASE + HOME_ROB_PER_COPPER x your wealth (goods in the chest plus your purse), capped at HOME_ROB_CAP. Start values, very small on purpose.
 HOME_ROB_BASE, HOME_ROB_PER_COPPER, HOME_ROB_CAP = 0.000005, 5e-10, 0.002
 HOME_ROB_TAKE = 0.5             # each stack in the chest is taken with this chance when you are robbed (at least one is)
+HOME_REST_DEVIATION = 0.5       # a night in your own bed settles the mind a little more than anywhere else (inn and open ground: 0.3)
 # Guard: what a weapon or shield does for `defend`, parries and the guarded strike (start values, no balance pass yet).
 GUARD_MIN = 0.15                # below this a thing is no guard at all (no guarded strike)
 GUARD_REDUCE = (0.50, 0.25)     # defend cuts a blow by 0.50 + 0.25 x guard (guard 0 = the old halving, guard 1 = a quarter)

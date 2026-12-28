@@ -5803,3 +5803,56 @@ def test_old_saves_without_a_chest_still_open_one():
     g.p.pop("home_store", None)
     g.p.pop("home_checked", None)
     assert g.vault("list")["ok"] and g.p["home_store"] == {}
+
+
+# ---- sleeping at home ----
+
+def _hurt(g):
+    d = g.pd()
+    g.p["hp"], g.p["qi"], g.p["deviation"] = d["max_hp"] // 3, 0, 5.0
+    return d
+
+
+def test_sleeping_at_home_is_free_and_fully_restores():
+    g = Game.new("Sleeper", seed=121)
+    d = _hurt(g)
+    cash = g.p["money"]
+    r = g.rest(1)
+    assert "in your own bed at home" in r["text"] and "costs" not in r["text"]
+    assert g.p["money"] == cash and g.p["hp"] == d["max_hp"] and g.p["qi"] == d["max_qi"]
+    assert g.p["deviation"] < 5.0 - HOME_REST_DEVIATION + 1e-9            # at least the bed's own settling (a little more drifts away each day regardless)
+
+
+def test_home_beats_the_inn_in_your_own_village_and_deviation_settles_faster_than_elsewhere():
+    g = Game.new("Both", seed=122)
+    assert "inn" in g.loc()["buildings"]                                   # the start village has an inn too
+    d = _hurt(g)
+    cash = g.p["money"]
+    g.rest(1)
+    assert g.p["money"] == cash                                            # but home is free
+    assert HOME_REST_DEVIATION > 0.3                                       # better than the inn's and the open ground's 0.3
+
+
+def test_away_from_home_resting_is_unchanged_and_home_settles_deviation_faster():
+    g = Game.new("Away", seed=123)
+    home_loss = None
+    _hurt(g)
+    g.rest(1)
+    home_loss = 5.0 - g.p["deviation"]
+    other = next(l for l in g.w["locations"].values() if l["id"] != g.p["start_loc"])
+    other["buildings"] = []                                                # open ground: no inn, no bed of your own
+    g.p["loc"] = other["id"]
+    d = _hurt(g)
+    hp0 = g.p["hp"]
+    r = g.rest(1)
+    assert "in the open" in r["text"] and hp0 < g.p["hp"] < d["max_hp"]    # slow healing in the open
+    open_loss = 5.0 - g.p["deviation"]
+    assert home_loss - open_loss == pytest.approx(HOME_REST_DEVIATION - 0.3, abs=1e-6)
+
+
+def test_the_sleep_command_is_rest():
+    from murim import commands
+    g = Game.new("Cmd", seed=124)
+    _hurt(g)
+    r = commands.dispatch(g, "sleep 2")
+    assert r["ok"] and "2 day(s) in your own bed" in r["text"]

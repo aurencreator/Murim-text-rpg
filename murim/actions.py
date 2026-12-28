@@ -127,13 +127,18 @@ class ActionsMixin:
             return self._fail("Not while fighting.")
         days = max(1, min(365, int(days)))
         loc, p = self.loc(), self.p
-        inn = "inn" in loc["buildings"]
+        home = p["loc"] == p.get("start_loc")
+        inn = "inn" in loc["buildings"] and not home
         cost = int(10 * TIERS[max(1, loc["tier"])]["mult"] * 1.4 ** p["realm"]) if inn else 0
         total = 0
 
         def day():
             nonlocal total
             d = self.pd()
+            if home:                                                    # your own bed: free, and full recovery like a good inn
+                p["hp"], p["qi"] = d["max_hp"], d["max_qi"]
+                p["deviation"] = max(0.0, p["deviation"] - HOME_REST_DEVIATION)
+                return
             if inn and p["money"] >= cost:
                 p["money"] -= cost
                 total += cost
@@ -144,7 +149,7 @@ class ActionsMixin:
             p["deviation"] = max(0.0, p["deviation"] - 0.3)
 
         n = self._run_days(days, day)
-        where = "at the inn" if inn else "in the open"
+        where = "in your own bed at home" if home else "at the inn" if inn else "in the open"
         return self._finish(True, f"You rest {n} day(s) {where}." + (f" It costs {rules.money_str(total)}." if total else ""), kind="rest", days=n)
 
     def _xp_session(self, days, per_day_fn, imult_dev):

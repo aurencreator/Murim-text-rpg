@@ -16,7 +16,7 @@ fight: attack|ambush|duel <npc>, raid [npc] (sweep a hostile band in one step if
 
 HELP = """[bold]Movement[/] explore <n|ne|e|se|s|sw|w|nw> · travel <place> · continue · map · look · search (wilds) · leads
 [bold]Cultivation[/] meditate [days] [hard|extreme] · train <stat> [days] [hard|extreme] · practice <Sword|Fire|...> [days]
-              labor [days] · rest [days] · wait [days] · breakthrough
+              labor [days] · rest|sleep [days] (free and full in your own house) · wait [days] · breakthrough
 [bold]People[/] talk <name> · ask <name> <rumor|work|lodging|training|audience> [bribe_copper] · assess <name>
          rumor · board · accept <qid> · quests · turnin <qid> · join · leave · sect [missions|exchange n|trial]
 [bold]Trade[/] shop · buy <item_id> [n] · sell <item_id> [n] · inv · equip <id> [off] · unequip <weapon|offhand|armor> · use <id>
@@ -82,7 +82,7 @@ def dispatch(g, line):
         "status": lambda: g.status(), "st": lambda: g.status(), "look": lambda: g.look(), "l": lambda: g.look(),
         "map": lambda: g.map(), "m": lambda: g.map(), "inv": lambda: g.inventory(), "i": lambda: g.inventory(),
         "explore": lambda: g.explore(arg(0, "")), "go": lambda: g.explore(arg(0, "")), "travel": lambda: g.travel(name()),
-        "rest": lambda: g.rest(num(0, 1)), "wait": lambda: g.wait(num(0, 1)), "search": lambda: g.search(),
+        "rest": lambda: g.rest(num(0, 1)), "sleep": lambda: g.rest(num(0, 1)), "wait": lambda: g.wait(num(0, 1)), "search": lambda: g.search(),
         "train": lambda: g.train(arg(0, ""), num(1, 10), inten()), "meditate": lambda: g.meditate(num(0, 10), inten()),
         "practice": lambda: g.practice(arg(0, ""), num(1, 10)), "labor": lambda: g.labor(num(0, 5)),
         "breakthrough": lambda: g.breakthrough(), "talk": lambda: g.talk(name()),
