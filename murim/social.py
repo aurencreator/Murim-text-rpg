@@ -137,12 +137,15 @@ class SocialMixin:
                 out.append(f"[{b}] closed — {owner['name']} wants nothing to do with you.")
                 continue
             out.append(f"[{b}] {owner['name']}:")
+            rows = []
             for e in sh["stock"]:
                 if e["qty"] <= 0:
                     continue
                 it = self.item(e["item"])
-                need = f" (needs realm {it['req_realm']})" if it["req_realm"] > self.p["realm"] else ""
-                out.append(f"{e['item']} {self.iname(it)} ({self._stat_line(it)}){self._shop_desc(it)} {rules.money_str(self._current_ask(owner, it, e))} x{e['qty']}{need}")
+                need = f"; needs realm {it['req_realm']}" if it["req_realm"] > self.p["realm"] else ""
+                rows.append([e["item"], self.iname(it), rules.money_str(self._current_ask(owner, it, e)), e["qty"],
+                             f"{self._stat_line(it)}{self._shop_desc(it)}{need}"])
+            out.append(rules.table(["ID", "Item", "Price", "Qty", "Details"], rows, right=(3,)))
         return self._finish(True, "\n".join(out), kind="shop")
 
     def buy(self, item_id, qty=1):
@@ -569,7 +572,7 @@ class SocialMixin:
         offers = [self.s["quests"][i] for i in b["quests"] if self.s["quests"][i]["state"] == "offered"]
         if not offers:
             return self._finish(True, "The board is bare.", kind="board")
-        return self._finish(True, "\n".join(self._quest_line(q) for q in offers), kind="board")
+        return self._finish(True, self._quest_table(offers), kind="board")
 
     def quest_accept(self, qid):
         q = self.s["quests"].get(qid)
@@ -592,8 +595,16 @@ class SocialMixin:
             extra = f" You are given a parcel; {self.w['locations'][q['target']]['name']} is marked on your map."
         return self._finish(True, f"Quest accepted: {self._quest_line(q)}{extra}", kind="quest_accept")
 
+    def _quest_table(self, qs):
+        rows = []
+        for q in qs:
+            r = q["reward"]
+            objs = "; ".join(o["label"] + (" ✔" if self._obj_done(o) else "") for o in q["objectives"])
+            rows.append([q["id"], rules.money_str(r.get("money", 0)) + (f" +{r['pts']} pts" if r.get("pts") else ""), q["deadline_day"], objs, q["story"]])
+        return rules.table(["ID", "Reward", "Due", "Task", "From"], rows, right=(2,)) if rows else ""
+
     def _quest_log_text(self):
-        return "\n".join(self._quest_line(q) for q in self.s["quests"].values() if q["state"] == "accepted")
+        return self._quest_table([q for q in self.s["quests"].values() if q["state"] == "accepted"])
 
     def quest_log(self):
         return self._finish(True, self._quest_log_text() or "No active quests.", kind="quest_log")

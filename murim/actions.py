@@ -14,9 +14,12 @@ class ActionsMixin:
         nxt = f" (next {QI_THRESHOLD[p['realm']]}y)" if p["realm"] < len(REALMS) - 1 else ""
         w, ar = p["equipped"].get("weapon"), p["equipped"].get("armor")
         prof = sorted(((k, rules.mastery_frac(v)) for k, v in p["mastery"].items() if v > 0), key=lambda kv: -kv[1])[:3]
-        lines = [f"{p['name']}, {self.age_years()}y, day {self.day} | {REALMS[p['realm']]} {LAYERS[p['layer']]} {p['meter']:.0f}% | inner qi {p['inner_qi']:.1f}y{nxt} | pool {sum(p['stats'].values())}/{rules.pool_cap(p['realm'], p['layer']):.0f}",
-                 f"HP {p['hp']}/{d['max_hp']} Qi {p['qi']}/{d['max_qi']} Dev {p['deviation']:.0f}%" + (" INJURED" if self.injured() else ""),
-                 " ".join(f"{k[:3].upper()} {p['stats'][k]}>{d[k]:.0f}" for k in STATS) + f" (base>effective; poise total {d['poise_total']:.0f})",
+        grid = rules.table([""] + [k[:3].upper() for k in STATS] + ["Pool"],
+                           [["Base"] + [p["stats"][k] for k in STATS] + [f"{sum(p['stats'].values())}/{rules.pool_cap(p['realm'], p['layer']):.0f}"],
+                            ["Now"] + [f"{d[k]:.0f}" for k in STATS] + [f"poise total {d['poise_total']:.0f}"]], right=range(1, 7))
+        lines = [f"{p['name']}, {self.age_years()}y, day {self.day} | {REALMS[p['realm']]} {LAYERS[p['layer']]} {p['meter']:.0f}% | inner qi {p['inner_qi']:.1f}y{nxt}",
+                 f"HP {p['hp']}/{d['max_hp']}  Qi {p['qi']}/{d['max_qi']}  Dev {p['deviation']:.0f}%" + (" INJURED" if self.injured() else ""),
+                 grid,
                  f"{rules.money_str(p['money'])}" + (f" (bank {rules.money_str(self._bank_total())})" if self._bank_total() else "") + f" · {self.weight():.0f}/{d['carry']:.0f}kg" + (f" slow -{d['weight_speed_penalty'] * 100:.0f}%" if d["weight_speed_penalty"] else "")
                  + f" · {self._my_gear_text()} · at {self.loc()['name']}"
                  + (f" · sect {self.w['sects'][p['sect']]['name']} ({self._rank_name()}, {p.get('sect_pts', 0)} pts)" if p["sect"] else "") + (f" · bounty {rules.money_str(p['bounty'])}" if p["bounty"] else ""),
@@ -40,9 +43,9 @@ class ActionsMixin:
         rows = []
         for iid, n in p["inventory"].items():
             it = self.item(iid)
-            rows.append(f"{iid} {self.iname(it)} x{n} ({self._stat_line(it)}){' [E]' if iid in p['equipped'].values() else ''}")
-        rows.append(f"Purse: {rules.money_str(p['money'])}")
-        return self._finish(True, "\n".join(rows), kind="inventory")
+            rows.append([iid, self.iname(it), n, "E" if iid in p["equipped"].values() else "", self._stat_line(it)])
+        text = rules.table(["ID", "Item", "Qty", "Worn", "Details"], rows, right=(2,))
+        return self._finish(True, text + f"\nPurse: {rules.money_str(p['money'])}", kind="inventory")
 
     def recap(self):
         if self.dead:

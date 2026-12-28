@@ -133,12 +133,12 @@ class TechMixin:
         rows = []
         for tid, _ in known.items():
             t = self._tech(tid)
-            slot = f" [slot {p['slots'].index(tid) + 1}]" if tid in p["slots"] else ""
-            rows.append(f"{tid} {t['name']} T{t['tier']} {self._tech_tag(t)} · pow x{t['power_mult']} qi {self._tech_qi(t)}"
-                        f"{' · ' + t['effect'] if t['effect'] else ''}{' · ' + self._tech_fx_text(t) if self._tech_fx_text(t) else ''}"
-                        f"{' · ' + self._tech_meta_text(t) if self._tech_meta_text(t) else ''}"
-                        f"{' · HALF POWER (above your realm)' if self._art_over(t) else ''}{' · FORBIDDEN' if t['forbidden'] else ''} · mastery {self._tech_mastery(t) * 100:.0f}%{slot}")
-        return self._finish(True, f"Slots {len(p['slots'])}/{self._slot_limit()}\n" + "\n".join(rows), kind="techniques")
+            extra = [x for x in (t["effect"], self._tech_fx_text(t), self._tech_meta_text(t),
+                                 "HALF POWER (above your realm)" if self._art_over(t) else "", "FORBIDDEN" if t["forbidden"] else "") if x]
+            rows.append([tid, t["name"], f"T{t['tier']}", self._tech_tag(t), f"x{t['power_mult']}", self._tech_qi(t),
+                         f"{self._tech_mastery(t) * 100:.0f}%", p["slots"].index(tid) + 1 if tid in p["slots"] else "", " · ".join(extra)])
+        text = rules.table(["ID", "Art", "Tier", "Type", "Power", "Qi", "Mastery", "Slot", "Notes"], rows, right=(4, 5, 6))
+        return self._finish(True, f"Slots {len(p['slots'])}/{self._slot_limit()}\n" + text, kind="techniques")
 
     def slot(self, tid):
         p = self.p

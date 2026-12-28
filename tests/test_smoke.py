@@ -5412,3 +5412,38 @@ def test_shield_cards_and_status_show_the_guard():
     assert "shield" in txt.lower() and "guard 0.60" in txt
     jian = _give(g, "Jian")
     assert "good guard" in g.item_card(jian)["text"]
+
+
+# ---- borderless table menus ----
+
+def test_table_helper_aligns_columns_without_borders():
+    t = rules.table(["ID", "Item", "Qty", "Notes"], [["a1", "Sword", 1, "sharp"], ["b22", "Long Bow", 12, ""]], right=(2,))
+    lines = t.splitlines()
+    assert lines[0].split() == ["ID", "Item", "Qty", "Notes"] and len(lines) == 3
+    assert not any(ch in t for ch in "|+─│┌┐└┘")                          # no box drawing, no rules
+    assert all(not ln.endswith(" ") for ln in lines)                       # the last column is never padded
+    assert lines[1].index("Sword") == lines[2].index("Long Bow") == lines[0].index("Item")
+    end = lines[0].index("Qty") + 3                                       # numbers end under the end of their heading
+    assert lines[1][:end].split()[-1] == "1" and lines[2][:end].split()[-1] == "12" and lines[1][end] == " "
+    assert rules.table(["A"], []) == "A" and rules.table(None, []) == ""
+
+
+def test_status_shows_the_stat_pool_as_a_table():
+    g = Game.new("Grid", seed=61)
+    lines = g.status()["text"].splitlines()
+    head = next(i for i, ln in enumerate(lines) if ln.split()[:6] == ["MIG", "FOR", "POI", "HAS", "SPI", "WIL"])
+    assert lines[head].split()[-1] == "Pool"
+    base, now = lines[head + 1].split(), lines[head + 2].split()
+    assert base[0] == "Base" and now[0] == "Now"
+    assert [int(x) for x in base[1:7]] == [g.p["stats"][k] for k in STATS]
+    assert base[7] == f"{sum(g.p['stats'].values())}/{rules.pool_cap(g.p['realm'], g.p['layer']):.0f}"
+
+
+def test_inventory_shop_board_and_arts_are_tables_whose_rows_start_with_the_id():
+    g, owner, i, e = _stocked_shop(41)
+    inv = g.inventory()["text"].splitlines()
+    assert inv[0].split()[:4] == ["ID", "Item", "Qty", "Worn"]
+    first = next(iid for iid in g.p["inventory"])
+    assert any(ln.startswith(first) for ln in inv[1:]) and inv[-1].startswith("Purse:")
+    shop = g.shop()["text"].splitlines()
+    assert any(ln.split()[:3] == ["ID", "Item", "Price"] for ln in shop) and any(ln.startswith(i) for ln in shop)

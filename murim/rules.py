@@ -349,6 +349,20 @@ def attitude_state(score: float) -> str:
     return "Sworn"
 
 
+def table(header, rows, right=()):
+    """Aligned columns with no borders. Columns listed in `right` are right-aligned (numbers); the last column is never padded."""
+    allr = ([[str(h) for h in header]] if header else []) + [[str(c) for c in r] for r in rows]
+    if not allr:
+        return ""
+    n = len(allr[0])
+    w = [max(len(r[i]) for r in allr) for i in range(n)]
+    out = []
+    for r in allr:
+        cells = [c if i == n - 1 else (c.rjust(w[i]) if i in right else c.ljust(w[i])) for i, c in enumerate(r)]
+        out.append("  ".join(cells).rstrip())
+    return "\n".join(out)
+
+
 def money_str(copper: int) -> str:
     g, rem = divmod(int(copper), 10000)
     s, c = divmod(rem, 100)
