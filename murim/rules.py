@@ -437,7 +437,8 @@ def pet_power(pet: dict, day: int) -> float:
     days = pet_hunger(pet, day)
     hunger = 1.0 if days <= PET_FEED_EVERY else 0.8 if days < PET_STARVE_AT else 0.55
     bond = 0.85 + 0.15 * min(1.0, pet.get("bond", 0) / 20.0)
-    return PET_GRADES[pet["grade"] - 1][1] * (1 + PET_LEVEL_STEP * pet.get("level", 1)) * (1 + PET_EVO_STEP * pet.get("evo", 0)) * bond * hunger
+    grown = (0.5 + 0.5 * min(1.0, pet.get("growth", 0) / PET_CUB_DAYS)) if pet.get("cub") else 1.0
+    return PET_GRADES[pet["grade"] - 1][1] * (1 + PET_LEVEL_STEP * pet.get("level", 1)) * (1 + PET_EVO_STEP * pet.get("evo", 0)) * bond * hunger * grown
 
 
 def pet_level_xp(level: int) -> int:
@@ -459,3 +460,22 @@ def home_guard_mult(pets, day: int) -> float:
         if x.get("post") == "home" and not x.get("downed") and pet_hunger(x, day) < PET_STARVE_AT:
             m *= 1.0 / (1.0 + PET_GUARD_K * pet_power(x, day))
     return m
+
+
+def pet_price(grade: int) -> int:
+    return int(PET_CUB_PRICE * PET_PRICE_STEP ** (grade - 1))
+
+
+def pet_ready(pet: dict, day: int) -> bool:
+    """A pet that can do its job right now: grown, on its feet, travelling with you and not starving."""
+    return not (pet.get("cub") or pet.get("downed") or pet.get("post")) and pet_hunger(pet, day) < PET_STARVE_AT
+
+
+def scout_avert(pet: dict) -> float:
+    """Chance a scouting pet gets you around an ambush."""
+    return min(0.7, 0.2 + 0.08 * pet["grade"] + 0.01 * pet.get("level", 1))
+
+
+def mount_speed(pet: dict) -> float:
+    """Travel-speed multiplier from riding a mount."""
+    return 1.0 + min(0.5, 0.15 + 0.08 * pet["grade"])

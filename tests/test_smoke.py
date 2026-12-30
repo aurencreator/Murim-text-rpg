@@ -5999,7 +5999,7 @@ def test_companions_strike_every_round(monkeypatch):
     from murim import pets as pets_mod
     monkeypatch.setattr(pets_mod, "PET_TARGET_P", 0.0)
     g, n = _fight_setup()
-    _pet_of(g)
+    _pet_of(g, grade=1)                                              # too lowly to know its species' art yet
     _attacker(g)
     _rigged(g)
     hp0 = n["hp"]
@@ -6228,3 +6228,226 @@ def test_pets_evolve_at_milestone_levels():
     pet["xp"] = rules.pet_level_xp(pet["level"]) - 3
     g._pets_reward({"pets_in": [pet["id"]]})
     assert pet["evo"] == 1                                                         # not at an ordinary level
+
+
+# ---------------------------------------------------------------- pets, part two: handler, cubs, roles, arts, wild taming
+def _handler_game(seed=231, money=10 ** 6):
+    g = Game.new("Buyer", seed=seed)
+    loc = next(l for l in g.w["locations"].values() if l["tier"] >= 3)
+    if not loc["generated"]:
+        gen.gen_location_detail(g.w, g.rng, loc["id"], g.day)
+    g.p["loc"] = loc["id"]
+    g.p["money"] = money
+    loc["handler_rolled"] = True                                      # set the scene by hand, whatever the dice would say
+    if "beast_handler" not in loc["buildings"]:
+        nid = gen.gen_npc(g.w, random.Random(1), "merchant", loc["id"], loc["allegiance"], realm=1, building="beast_handler", now_day=g.day)
+        loc["residents"].append(nid)
+        loc["buildings"].append("beast_handler")
+    return g, loc
+
+
+def test_a_beast_handler_appears_lazily_without_shifting_the_world():
+    a = Game.new("W", seed=232)
+    b = Game.new("W", seed=232)
+    assert a.w["locations"] == b.w["locations"] and a.w["npcs"].keys() == b.w["npcs"].keys()
+    assert all("beast_handler" not in l["buildings"] for l in a.w["locations"].values())      # generation never makes one
+    big = [l for l in a.w["locations"].values() if l["tier"] >= 3 and l.get("generated")]
+    small = [l for l in a.w["locations"].values() if l["tier"] < 3 and l.get("generated")]
+    for l in big + small:
+        a._ensure_handler(l)
+        b._ensure_handler(l)
+    assert [l["buildings"] for l in a.w["locations"].values()] == [l["buildings"] for l in b.w["locations"].values()]    # same answer every time
+    assert all("beast_handler" not in l["buildings"] for l in small)                      # only the bigger places
+    for l in big:
+        if "beast_handler" in l["buildings"]:
+            staff = [a.npc(i) for i in l["residents"] if a.npc(i) and a.npc(i).get("building") == "beast_handler"]
+            assert len(staff) == 1 and staff[0]["title"] == "beast handler"
+    assert all(l.get("handler_rolled") for l in big)
+    n = len(a.w["npcs"])
+    for l in big:
+        a._ensure_handler(l)
+    assert len(a.w["npcs"]) == n                                                          # decided once only
+
+
+def test_the_handler_sells_cubs_that_scale_in_price_and_turn_over():
+    g, loc = _handler_game()
+    r = g.cubs()
+    assert r["ok"] and "Grade" in r["text"] and "adopt" in r["text"]
+    stock = g._cub_stock(loc)
+    assert len(stock) == PET_CUB_STOCK and all(1 <= x["grade"] <= min(6, loc["tier"]) for x in stock)
+    for x in stock:
+        assert x["price"] == rules.pet_price(x["grade"]) and PET_PURITY_BAND[x["grade"] - 1][0] <= x["purity"] <= PET_PURITY_BAND[x["grade"] - 1][1]
+    assert [rules.pet_price(i) for i in range(1, 7)] == sorted(rules.pet_price(i) for i in range(1, 7)) and rules.pet_price(1) == PET_CUB_PRICE
+    assert g._cub_stock(loc) == stock                                                     # stable within its window
+    g.s["day"] += PET_CUB_WINDOW
+    assert g._cub_stock(loc) is not stock and g.loc()["cubs"]["win"] == g.day // PET_CUB_WINDOW
+    g.p["loc"] = g.p["start_loc"]
+    assert g.cubs()["ok"] is False and "no beast handler" in g.cubs()["text"]
+
+
+def test_adopting_a_cub_costs_money_a_slot_and_a_month_of_feeding():
+    g, loc = _handler_game(money=10 ** 6)
+    stock = g._cub_stock(loc)
+    spec = dict(stock[0])
+    money = g.p["money"]
+    r = g.adopt("1")
+    assert r["ok"] and g.p["money"] == money - spec["price"] and len(g._cub_stock(loc)) == PET_CUB_STOCK - 1
+    pet = g.p["pets"][0]
+    assert pet["cub"] and pet["grade"] == spec["grade"] and pet["align"] == spec["align"] and pet["species"] == spec["species"]
+    assert pet["name"].endswith(" Cub") and pet["id"] not in g.w["npcs"] and all(not k.startswith("pb_") for k in g.w["npcs"])
+    assert g.adopt("1")["ok"] is False and "cannot lead another" in g.adopt("1")["text"]
+    grown = rules.pet_power(pet, g.day)
+    assert grown == pytest.approx(rules.pet_power(dict(pet, cub=False), g.day) * 0.5)
+    for _ in range(PET_CUB_DAYS - 1):
+        g.s["day"] += 1
+        pet["fed"] = g.day
+        g._pet_tick()
+    assert pet["cub"] and rules.pet_power(pet, g.day) > grown
+    g.s["day"] += 1
+    pet["fed"] = g.day
+    g.notes.clear()
+    g._pet_tick()
+    assert pet["cub"] is False and not pet["name"].endswith("Cub") and any("fully grown" in x for x in g.notes)
+    g.p["pets"].clear()
+    g.p["money"] = 1
+    assert "wants" in g.adopt("1")["text"] and not g.p["pets"]
+
+
+def test_a_cub_does_not_fight_and_hunger_stalls_its_growth():
+    g, n = _fight_setup()
+    cub = _pet_of(g, grade=4)
+    cub["cub"], cub["growth"] = True, 0
+    _attacker(g)
+    _rigged(g)
+    r = g.fight("defend")
+    assert "tears into" not in r["text"] and "unleashes" not in r["text"]
+    assert n["hp"] == 10 ** 6 and not g.s["combat"].get("pets_in")
+    cub["fed"] = g.day - PET_FEED_EVERY - 2                                              # hungry: no growth
+    g._pet_tick()
+    assert cub["growth"] == 0
+    cub["fed"] = g.day
+    g._pet_tick()
+    assert cub["growth"] == 1
+
+
+def test_roles_have_limits_and_take_a_pet_out_of_fights():
+    g, n = _fight_setup()
+    wolf = _pet_of(g, "wolf", grade=3)
+    assert g.role("1", "mount")["ok"] and wolf["role"] == "mount"
+    assert g.role("1", "scout")["ok"] and wolf["role"] == "scout"
+    assert g.role("1", "dancer")["ok"] is False
+    g.p["pets"].clear()
+    _pet_of(g, "boar", grade=3)
+    assert "poor scout" in g.role("1", "scout")["text"] and g.role("1", "mount")["ok"]
+    g.p["pets"].clear()
+    mongrel = _pet_of(g, "bear", grade=1)
+    assert "too weak" in g.role("1", "mount")["text"]
+    mongrel["grade"] = 2
+    assert g.role("1", "mount")["ok"]
+    g.p["pets"].clear()
+    fox = _pet_of(g, "spirit fox", grade=3)
+    assert "cannot carry" in g.role("1", "mount")["text"] and g.role("1", "scout")["ok"]
+    _attacker(g)
+    _rigged(g)
+    r = g.fight("defend")
+    assert n["hp"] == 10 ** 6 and "tears into" not in r["text"] and "unleashes" not in r["text"]        # a scout hangs back
+    fox["cub"] = True
+    assert "still a cub" in g.role("1", "fighter")["text"]
+
+
+def test_a_mount_cuts_travel_time_and_a_scout_can_turn_away_an_ambush():
+    g = Game.new("Rider", seed=233)
+    g.p["stats"]["haste"] = 5
+    dist = 300
+    plain = rules.travel_days(dist, g._speed_ratio())
+    assert plain >= 4
+    mount = _pet_of(g, "tiger", grade=4)
+    mount["role"] = "mount"
+    g.p["realm"] = 1
+    days = max(1, round(plain / rules.mount_speed(mount)))
+    assert days < plain
+    g._continue_journey = lambda fresh=False: None                                          # only the plan, not the walk
+    dest = next(l for l in g.w["locations"] if l != g.p["loc"])
+    g._go(dest, dist)
+    assert g.p["journey"]["days"] == days
+    mount["role"] = "fighter"
+    g._go(dest, dist)
+    assert g.p["journey"]["days"] == plain
+    mount["role"] = "mount"
+    mount["downed"] = True
+    assert g._mount() is None and g._scout() is None                                      # downed, cubs, guards and the starving do not work
+    g.p["journey"] = None
+    mount["downed"], mount["role"] = False, "scout"
+    mount["grade"], mount["level"] = 6, 5
+    assert rules.scout_avert(mount) == 0.7 and rules.scout_avert({"grade": 1, "level": 1}) == pytest.approx(0.2 + 0.08 + 0.01)
+    kinds = []
+    for day in range(40):
+        g.s["day"] = 10 + day
+        g.rng = random.Random(day)
+        g.rng.random = (lambda r=g.rng.random: 0.1)                                         # every day rolls an event
+        g.rng.choices = lambda pop, w, k=1: [pop[0]]                                        # always an ambush
+        kinds += [k for _, k in g._plan_road(3)]
+    assert "scouted" in kinds and "ambush" in kinds and set(kinds) <= {"scouted", "ambush"}
+    out = g._road_event("scouted")
+    assert out.startswith("[scout]") and "ambush" not in out.split("]")[0]
+
+
+def test_grade_three_pets_use_their_species_art_every_third_round():
+    g, n = _fight_setup()
+    pet = _pet_of(g, "wolf", grade=4)
+    c = g.s["combat"]
+    seen = []
+    for rnd in range(6):
+        lines = []
+        E = g._cb_npc(n)
+        E["fxm"] = g._fx_mods([])
+        c["round"] = rnd + 1
+        c.setdefault("fx_e", [])
+        g.rng.random = lambda: 0.0                                                          # the effect always lands
+        g._pets_strike(c, n, E, "attack", 1.0, lines)
+        seen.append(any("Rending Fangs" in x for x in lines))
+    assert seen == [True, False, False, True, False, False]
+    assert any(f["s"] == "bleed" and f["t"] == min(8, pet["grade"]) for f in c["fx_e"])
+    g2, n2 = _fight_setup()
+    low = _pet_of(g2, "wolf", grade=2)
+    lines = []
+    E2 = g2._cb_npc(n2)
+    E2["fxm"] = g2._fx_mods([])
+    g2._pets_strike(g2.s["combat"], n2, E2, "attack", 1.0, lines)
+    assert not any("Rending" in x for x in lines)
+    assert set(PET_ARTS) == set(BEASTS) and all(st in STATUS_LIB for _, st in PET_ARTS.values())
+
+
+def test_taming_an_unhurt_beast_is_harder_and_failure_starts_a_fight():
+    g = Game.new("Lure", seed=234)
+    g.p["stats"].update(will=14, spirit=14)
+    n = _beast_npc(g, hp=10 ** 6)
+    g.loc()["residents"].append(n["id"])
+    n["hp"] = rules.derived(n, armor=n["gear"]["armor"])["max_hp"]
+    assert "no such beast" in g.tame_wild("dragon")["text"].lower()
+    P, E = g._cb_player(), g._cb_npc(n)
+    hurt = rules.tame_chance(P["d"]["will"], P["d"]["spirit"], E["d"]["will"], 0.5, g.p["destiny"], False)
+    assert rules.tame_chance(P["d"]["will"], P["d"]["spirit"], E["d"]["will"], 1.0, g.p["destiny"], False) < hurt
+    g.rng.random = lambda: 0.99
+    r = g.tame_wild(n["name"])
+    assert r["ok"] and g.s["combat"] and g.s["combat"]["enemy"] == n["id"] and not g.p["pets"]
+    g.s["combat"] = None
+    g.rng.random = lambda: 0.0
+    r = g.tame_wild(n["name"])
+    assert r["ok"] and len(g.p["pets"]) == 1 and not g.s["combat"] and n["is_alive"] is False and n["id"] not in g.loc()["residents"]
+    human = g.w["npcs"][gen.gen_npc(g.w, g.rng, "bandit", g.p["loc"], "Independent", realm=0, layer=0, hostile=True, now_day=0)]
+    g.loc()["residents"].append(human["id"])
+    assert "no such beast" in g.tame_wild(human["name"])["text"].lower()
+
+
+def test_the_new_pet_commands_are_routed():
+    from murim import commands
+    g, loc = _handler_game(seed=235)
+    assert "Grade" in commands.dispatch(g, "cubs")["text"]
+    assert commands.dispatch(g, "adopt 1")["ok"] and len(g.p["pets"]) == 1
+    g.p["pets"][0]["cub"] = False
+    sp = g.p["pets"][0]["species"]
+    r = commands.dispatch(g, "role 1 scout")
+    assert r["ok"] == (sp in PET_SCOUTS)
+    assert commands.dispatch(g, "tame")["ok"] is False and "Name the beast" in commands.dispatch(g, "tame")["text"]
+    assert commands.dispatch(g, "tame nobody")["ok"] is False

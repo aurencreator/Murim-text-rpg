@@ -239,4 +239,8 @@ Commands: `steal <person>` (pickpocket), `steal <item_id>` (an item on a shop or
 - **In fights:** every companion strikes each round; an enemy turns on one about a quarter of the time; at zero health a pet is downed and heals over days, and dies only to a critical from an enemy two realms stronger. Pets level with victories and bond with feeding.
 - **Cravings (hidden):** some demonic pets, left hungry in a settlement, take a villager off-screen. You carry the sin, the heat and the villagers' goodwill. Nothing is shown in detail and the narrator is told never to reveal the craving beforehand.
 - **Guard and evolution:** `stay <#>` leaves a pet on guard at your house (up to 2 beyond your travelling slots; `call <#>` fetches it back): each fed, standing guard cuts the home robbery chance. At levels 10 and 20 a pet evolves (+25% power each).
-- **Layout addition:** `pets.py`. Honest limits: no balance pass; no way yet to buy or raise pets; no scout or mount roles; pets do not use arts.
+- **Beast handler and cubs:** places of tier 3+ may have one (`cubs`, `adopt <#>`). Cubs cost from 150 copper (grade 1) up by 2.6x per grade, need 30 fed days to grow up and cannot fight until then.
+- **Roles:** `role <#> fighter|scout|mount`. Scouts (wolf, wildcat, serpent, spirit fox, thunder hawk) can turn away a road ambush; mounts (wolf, boar, bear, tiger, grade 2+) cut travel time. Both stay out of fights.
+- **Pet arts:** grade-3+ fighters use their species' art every third round (stronger blow plus bleed, stun, poison, burn or shock).
+- **Wild taming:** `tame <beast> [food id]` works on an unhurt beast too, at half the odds; a failure starts the fight.
+- **Layout addition:** `pets.py`. Honest limits: no balance pass; pets cannot be sold back; no eggs; no taught pet arts.

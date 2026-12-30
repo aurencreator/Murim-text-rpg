@@ -31,11 +31,18 @@ class StoryMixin:
                 break
             if self.rng.random() < 0.5:
                 plan.append((d, self.rng.choices(ROAD_KINDS, w)[0]))
+        scout = self._scout()
+        if scout:                                                      # a scouting companion may get you round an ambush (private dice, the plan itself is unchanged)
+            rr = self._prng("scout", self.day, self.p["loc"])
+            plan = [(d, "scouted" if (k == "ambush" and rr.random() < rules.scout_avert(scout)) else k) for d, k in plan]
         return plan
 
     def _go(self, dest_id, dist):
         p = self.p
         days = rules.travel_days(dist, self._speed_ratio())
+        mount = self._mount()
+        if mount:
+            days = max(1, round(days / rules.mount_speed(mount)))
         p["journey"] = {"dest": dest_id, "origin": p["loc"], "days": days, "done": 0, "plan": self._plan_road(days), "km": round(dist)}
         return self._continue_journey(fresh=True)
 
@@ -88,6 +95,9 @@ class StoryMixin:
 
     def _road_event(self, kind):
         p, rng = self.p, self.rng
+        if kind == "scouted":
+            sc = self._scout()
+            return f"[scout] {sc['name'] if sc else 'your scout'} stiffens, then leads you round a bend in the road; whoever lay in wait never sees you pass."
         tier = min(8, p["realm"] + 1)
         who = rng.choice(SPEAKERS)
         if kind == "ambush":

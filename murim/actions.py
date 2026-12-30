@@ -109,6 +109,7 @@ class ActionsMixin:
         return out + self._heat_line()
 
     def look(self):
+        self._ensure_handler(self.loc())
         home = self._home_line()
         return self._finish(True, self._look_text() + (("\n" + home) if home else ""), kind="look", location=self.p["loc"])
 
@@ -360,6 +361,7 @@ class ActionsMixin:
             away = self._catch_up(loc) or ""
         loc["first_visit_day"] = loc["first_visit_day"] if loc["first_visit_day"] is not None else self.day
         loc["last_visit_day"] = self.day
+        self._ensure_handler(loc)
         p["loc"] = lid
         for lst in ("known", "visited"):
             if lid not in p[lst]:

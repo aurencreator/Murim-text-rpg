@@ -591,7 +591,7 @@ def gen_location_detail(w, rng, loc_id, now_day=0, force=(), kin=None):
     seat = loc.get("sect_seat")
     blds = []
     for b, (bt, role, kind) in BUILDINGS.items():
-        if bt > T or (b in SECT_SEAT_ONLY and not seat):
+        if b in LAZY_BUILDINGS or bt > T or (b in SECT_SEAT_ONLY and not seat):
             continue
         if b == "sect_branch" and not (sid or seat):
             continue

@@ -356,7 +356,9 @@ BUILDINGS = {
     "black_market": (5, "smuggler", "shop"), "treasure_pavilion": (5, "merchant", "shop"),
     "sect_headquarters": (6, "elder", "service"), "grand_library": (6, "elder", "service"),
     "breakthrough_chamber": (6, "elder", "service"), "vault": (6, "elder", "service"),
+    "beast_handler": (3, "merchant", "service"),          # added lazily on first visit (private dice), so generated worlds do not shift
 }
+LAZY_BUILDINGS = {"beast_handler"}
 SECT_SEAT_ONLY = {"sect_headquarters", "grand_library", "breakthrough_chamber", "vault"}
 SHOP_ITEM_KINDS = {
     "general_trader": ["herb", "medicine", "armor"], "blacksmith": ["weapon", "armor"],
@@ -548,3 +550,20 @@ PET_EVO_LEVELS = (10, 20)                       # milestones where a pet evolves
 PET_EVO_STEP = 0.25                             # each evolution adds this share to its power
 PET_HOME_EXTRA = 2                              # pets kept at home on guard, beyond the ones that travel with you
 PET_GUARD_K = 1.5                               # how strongly a guard pet cuts the robbery chance (see rules.home_guard_mult)
+PET_HANDLER_P = {3: 0.50, 4: 0.60, 5: 0.70, 6: 0.80}      # chance a place of this tier has a beast handler
+PET_CUB_PRICE = 150                             # copper for a grade-1 cub; each grade costs PET_PRICE_STEP times the one below
+PET_PRICE_STEP = 2.6
+PET_CUB_STOCK = 3
+PET_CUB_WINDOW = 10                             # days before a handler's stock turns over
+PET_CUB_DAYS = 30                               # fed days a cub needs to grow up
+PET_PURITY_BAND = [(1, 19), (20, 39), (40, 59), (60, 79), (80, 94), (95, 100)]
+PET_SCOUTS = ("wolf", "wildcat", "serpent", "spirit fox", "thunder hawk")
+PET_MOUNTS = ("wolf", "boar", "bear", "tiger")
+PET_ROLES = ("fighter", "scout", "mount")
+PET_ART_GRADE = 3                               # grade at which a pet learns its species' art
+PET_ART_EVERY = 3                               # rounds between uses
+PET_ART_MULT = 1.3
+PET_ARTS = {"wolf": ("Rending Fangs", "bleed"), "boar": ("Tusk Charge", "stun"), "wildcat": ("Shadow Claws", "bleed"),
+            "serpent": ("Venom Strike", "poison"), "bear": ("Crushing Maul", "stun"), "tiger": ("Tiger's Leap", "bleed"),
+            "spirit fox": ("Foxfire", "burn"), "thunder hawk": ("Thunder Dive", "shock")}
+PET_WILD_PENALTY = 0.5                          # taming a beast that is not beaten down is harder by this much

@@ -22,7 +22,7 @@ A text game played inside an AI chat. A Python engine owns every rule, number an
 ## Planned (nothing here is built; build only when asked)
 Grouped, with my suggested order inside each group.
 - **Around the home:** house upgrades (carpenter), second homes (land office), thieves traced and goods recovered, enemies raiding your house, training places.
-- **Companions:** the beast tamer path, and the rest of pets (buying and raising them, scout and mount roles, pet arts).
+- **Companions:** the beast tamer path (pets themselves are built).
 - **Combat depth:** pursuit and fleeing, enemy chains and dual wielding, formation arts, a compact combat window to save tokens.
 - **People:** populated villages and families, romance and relationships (no explicit or coercive mechanics), teaching, quest reward menus.
 - **Bigger world:** living world (heirs, sect rise and fall), past lives leaving traces, founding your own sect, bigger caravans.
