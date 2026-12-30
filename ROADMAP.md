@@ -18,6 +18,7 @@ A text game played inside an AI chat. A Python engine owns every rule, number an
 ## Waiting on you
 - **Economy numbers:** prices, pay and rewards feel low. Left alone for now; you said you would say what to change.
 - **Pets:** tame a beaten beast in a fight, six grades by bloodline, sacred and demonic, real food by grade, hunger, levels, companions strike in every round and can be targeted, beast meat drops; demonic cravings carry real consequences.
+- **Windows:** boxed menus for status, inventory, shop, quests, arts, pets, cubs and map (the job board, bank, sect and known-people screens are still plain).
 
 ## Planned (nothing here is built; build only when asked)
 Grouped, with my suggested order inside each group.

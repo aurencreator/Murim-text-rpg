@@ -133,19 +133,19 @@ class SocialMixin:
             if building and b != building:
                 continue
             owner = self.npc(sh["owner"])
+            head = [(b.replace("_", " ").upper(), f"Purse {rules.money_str(self.p['money'])}"), owner["name"]]
             if self._locked(owner):
-                out.append(f"[{b}] closed — {owner['name']} wants nothing to do with you.")
+                out.append(rules.window(head, [(None, [f"Closed: {owner['name']} wants nothing to do with you."])], width=56))
                 continue
-            out.append(f"[{b}] {owner['name']}:")
-            rows = []
+            lines = []
             for e in sh["stock"]:
                 if e["qty"] <= 0:
                     continue
                 it = self.item(e["item"])
                 need = f"; needs realm {it['req_realm']}" if it["req_realm"] > self.p["realm"] else ""
-                rows.append([e["item"], self.iname(it), rules.money_str(self._current_ask(owner, it, e)), e["qty"],
-                             f"{self._stat_line(it)}{self._shop_desc(it)}{need}"])
-            out.append(rules.table(["ID", "Item", "Price", "Qty", "Details"], rows, right=(3,)))
+                lines.append(f"{e['item']}  {self.iname(it)} ×{e['qty']}  {rules.money_str(self._current_ask(owner, it, e))}")
+                lines += rules.wrap(f"{self._stat_line(it)}{self._shop_desc(it)}{need}", 52, 4)
+            out.append(rules.window(head, [("WARES", lines or ["Nothing on the shelves."])], width=56))
         return self._finish(True, "\n".join(out), kind="shop")
 
     def buy(self, item_id, qty=1):
@@ -607,7 +607,15 @@ class SocialMixin:
         return self._quest_table([q for q in self.s["quests"].values() if q["state"] == "accepted"])
 
     def quest_log(self):
-        return self._finish(True, self._quest_log_text() or "No active quests.", kind="quest_log")
+        qs = [q for q in self.s["quests"].values() if q["state"] == "accepted"]
+        lines = []
+        for q in qs:
+            r = q["reward"]
+            lines.append(f"{q['id']}  {rules.money_str(r.get('money', 0))}" + (f" +{r['pts']} pts" if r.get("pts") else "") + f" · due day {q['deadline_day']}")
+            for o in q["objectives"]:
+                lines += rules.wrap(o["label"] + (" ✔" if self._obj_done(o) else ""), 52, 4)
+            lines += rules.wrap("From: " + q["story"], 52, 4)
+        return self._finish(True, rules.window([("QUEST LOG", f"{len(qs)} active")], [("ACTIVE", lines or ["No active quests."])], width=56), kind="quest_log")
 
     def _check_quests(self):
         for q in self.s["quests"].values():

@@ -129,7 +129,7 @@ class TechMixin:
                                       f", {t['align']}{', of the ' + self.w['sects'][t['origin_sect']]['name'] if t.get('origin_sect') else ''}.", kind="techniques")
         known = p.get("techniques", {})
         if not known:
-            return self._finish(True, "You know no arts yet, only your basic palm. Find manuals, or a teacher (teach <npc>).", kind="techniques")
+            return self._finish(True, rules.window([("ARTS", f"Slots 0/{self._slot_limit()}")], [("KNOWN", ["No arts yet, only your basic palm.", "Find manuals, or a teacher (teach <npc>)."])], width=56), kind="techniques")
         rows = []
         for tid, _ in known.items():
             t = self._tech(tid)
@@ -137,8 +137,11 @@ class TechMixin:
                                  "HALF POWER (above your realm)" if self._art_over(t) else "", "FORBIDDEN" if t["forbidden"] else "") if x]
             rows.append([tid, t["name"], f"T{t['tier']}", self._tech_tag(t), f"x{t['power_mult']}", self._tech_qi(t),
                          f"{self._tech_mastery(t) * 100:.0f}%", p["slots"].index(tid) + 1 if tid in p["slots"] else "", " · ".join(extra)])
-        text = rules.table(["ID", "Art", "Tier", "Type", "Power", "Qi", "Mastery", "Slot", "Notes"], rows, right=(4, 5, 6))
-        return self._finish(True, f"Slots {len(p['slots'])}/{self._slot_limit()}\n" + text, kind="techniques")
+        lines = []
+        for r in rows:
+            lines.append(f"{r[0]}  {r[1]}  {r[2]} {r[3]}" + (f"  [slot {r[7]}]" if r[7] != "" else ""))
+            lines += rules.wrap(f"power {r[4]} · {r[5]} qi · mastery {r[6]}" + (f" · {r[8]}" if r[8] else ""), 52, 4)
+        return self._finish(True, rules.window([("ARTS", f"Slots {len(p['slots'])}/{self._slot_limit()}")], [("KNOWN", lines)], width=56), kind="techniques")
 
     def slot(self, tid):
         p = self.p

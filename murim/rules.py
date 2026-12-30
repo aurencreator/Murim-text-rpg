@@ -479,3 +479,51 @@ def scout_avert(pet: dict) -> float:
 def mount_speed(pet: dict) -> float:
     """Travel-speed multiplier from riding a mount."""
     return 1.0 + min(0.5, 0.15 + 0.08 * pet["grade"])
+
+
+# ---------------------------------------------------------------- windows (boxed menus)
+WIN_W = 38
+
+
+def bar(frac: float, n: int = 10) -> str:
+    k = max(0, min(n, round(frac * n)))
+    return "█" * k + "░" * (n - k)
+
+
+def wrap(text: str, width: int, indent: int = 0) -> list:
+    """Word-wrap into lines of at most `width` characters, every line indented by `indent` spaces."""
+    out, cur = [], ""
+    for word in str(text).split():
+        if cur and len(cur) + 1 + len(word) > width - indent:
+            out.append(" " * indent + cur)
+            cur = word
+        else:
+            cur = (cur + " " + word) if cur else word
+    if cur:
+        out.append(" " * indent + cur)
+    return out
+
+
+def window(head, sections, width=WIN_W) -> str:
+    """A boxed menu. `head` lines may be (left, right) pairs, justified to the box; `sections` are (heading or None, [lines]).
+    Rows have no right border, so long text can never break the frame."""
+    w = max(width, max((len(l) for _, ls in sections for l in ls), default=0) + 3)
+    def row(l):
+        if l == "":
+            return ""
+        if isinstance(l, tuple):
+            left, right = l
+            return "  " + left + " " * max(2, w - 2 - len(left) - len(right)) + right
+        return "  " + l
+    out = ["╔" + "═" * w + "╗"] + [row(l) for l in head]
+    for h, ls in sections:
+        if h:
+            label = f" {h} "
+            pad = w - len(label)
+            sep = "╠" + "═" * (pad // 2) + label + "═" * (pad - pad // 2) + "╣"
+        else:
+            sep = "╠" + "═" * w + "╣"
+        out.append(sep)
+        out += [row(l) for l in ls]
+    out.append("╚" + "═" * w + "╝")
+    return "\n".join(out)

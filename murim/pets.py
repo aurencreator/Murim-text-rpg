@@ -90,14 +90,18 @@ class PetMixin:
                 lines.append("There is something about it that makes honest folk step aside.")
             return self._finish(True, " ".join(lines), kind="pet")
         if not pets:
-            return self._finish(True, f"You have no companions. You can lead {rules.pet_slots(p['realm'])} at your realm; beat a wild beast down to half its health and use 'tame' in the fight.", kind="pets")
+            return self._finish(True, rules.window([("COMPANIONS", f"Lead 0/{rules.pet_slots(p['realm'])}")], [("PETS", ["None yet. Beat a wild beast down to half health and tame it,", "or adopt a cub from a beast handler."])], width=56), kind="pets")
         rows = []
         for i, x in enumerate(pets, 1):
             d = rules.pet_hunger(x, self.day)
             rows.append([i, x["name"], PET_GRADES[x["grade"] - 1][0], x["align"], x["level"], x["bond"],
                          "down" if x["downed"] else f"{max(0, x['hp'])}/{self._cb_pet(x)['d']['max_hp']}", rules.pet_hunger_word(d) + (", on guard at home" if x.get("post") else "") + (", cub" if x.get("cub") else "") + (f", {x['role']}" if x.get("role", "fighter") != "fighter" else "")])
-        text = rules.table(["#", "Companion", "Grade", "Kind", "Lv", "Bond", "HP", "Hunger"], rows, right=(0, 4, 5, 6))
-        return self._finish(True, f"{text}\nYou can lead {rules.pet_slots(p['realm'])} at your realm. feed <#> <item>, release <#>, stay <#> (guard the house), call <#>, role <#> fighter|scout|mount.", kind="pets")
+        lines = []
+        for r in rows:
+            lines.append(f"{r[0]}  {r[1]}  {r[2]} {r[3]} · level {r[4]} · bond {r[5]}")
+            lines += rules.wrap(f"HP {r[6]} · {r[7]}", 52, 4)
+        return self._finish(True, rules.window([("COMPANIONS", f"Lead {len([x for x in pets if not x.get('post')])}/{rules.pet_slots(p['realm'])}")], [("PETS", lines)], width=56)
+                            + "\nfeed <#> <item>, release <#>, stay/call <#>, role <#> fighter|scout|mount", kind="pets")
 
     def feed(self, ref, item_id):
         p = self.p
@@ -192,10 +196,12 @@ class PetMixin:
         stock = self._cub_stock(loc)
         if not stock:
             return self._finish(True, "The handler's pens are empty for now; try again in a few days.", kind="cubs")
-        rows = [[i, f"{x['species'].title()} cub", PET_GRADES[x["grade"] - 1][0], x["align"], rules.money_str(x["price"]),
-                 f"tier {PET_GRADES[x['grade'] - 1][2]}+ " + ("herbs, pills" if x["align"] == "sacred" else "beast meat, parts")] for i, x in enumerate(stock, 1)]
-        text = rules.table(["#", "Cub", "Grade", "Kind", "Price", "Eats"], rows, right=(0,))
-        return self._finish(True, text + f"\nA cub needs {PET_CUB_DAYS} fed days to grow up and cannot fight until then. adopt <#>.", kind="cubs")
+        lines = []
+        for i, x in enumerate(stock, 1):
+            lines.append(f"{i}  {x['species'].title()} cub · {PET_GRADES[x['grade'] - 1][0]} {x['align']} · {rules.money_str(x['price'])}")
+            lines.append(f"    eats tier {PET_GRADES[x['grade'] - 1][2]}+ " + ("herbs, pills" if x["align"] == "sacred" else "beast meat, parts"))
+        win = rules.window([("BEAST HANDLER", f"Purse {rules.money_str(self.p['money'])}")], [("CUBS", lines)], width=56)
+        return self._finish(True, win + f"\nA cub needs {PET_CUB_DAYS} fed days to grow up and cannot fight until then. adopt <#>.", kind="cubs")
 
     def adopt(self, num):
         p = self.p

@@ -227,7 +227,7 @@ def test_crime_consequences():
     assert smith["is_hostile"] and smith["has_blacklisted_player"] and smith["affinity"] == -100
     assert g.p["bounty"] > 0
     g.s["combat"] = None
-    assert "closed" in g.shop("herbalist")["text"]
+    assert "closed" in g.shop("herbalist")["text"].lower()
 
 
 def test_ai_cannot_set_engine_fields():
@@ -1528,7 +1528,7 @@ def test_one_shot_cli_persists_state(tmp_path, monkeypatch, capsys):
     assert play.main(["new", "Han"]) == 0 and "OPENING SCENE" in capsys.readouterr().out
     assert play.main(["do", "train", "might", "5"]) == 0
     out1 = capsys.readouterr().out
-    assert play.main(["recap"]) == 0 and "Han" in capsys.readouterr().out
+    assert play.main(["recap"]) == 0 and "han" in capsys.readouterr().out.lower()
     assert play.main(["do", "status"]) == 0 and "day" in capsys.readouterr().out.lower()
 
 
@@ -1713,7 +1713,7 @@ def test_vial_and_shop_messages_respect_what_you_know():
         for e in sh["stock"]:
             it = g.item(e["item"])
             if it["kind"] == "medicine" and g._lore_level(it) < 2:
-                line = next(x for x in g.shop()["text"].splitlines() if x.startswith(e["item"]))
+                line = next(x for x in g.shop()["text"].splitlines() if x.strip().startswith(e["item"]))
                 assert it["name"] not in line and "unidentified" in line
                 return
     raise AssertionError("no unidentified medicine on sale to test with")
@@ -1749,12 +1749,14 @@ def _set_pitch(g, owner, i, lie, claim=None, tells_hidden=True):
 
 def test_listing_has_descriptions_and_hides_what_you_dont_know():
     g, owner, i, e = _stocked_shop(41)
-    line = next(x for x in g.shop()["text"].splitlines() if x.startswith(i))
+    line = next(x for x in g.shop()["text"].splitlines() if x.strip().startswith(i))
     it = g.item(i)
     assert it["name"] not in line and "unidentified" in line and "restores" not in line and "refills" not in line
     g._learn_lore(it, 2)
-    line = next(x for x in g.shop()["text"].splitlines() if x.startswith(i))
-    assert it["name"] in line and "refills your qi" in line                # described once you know it
+    rows = g.shop()["text"].splitlines()
+    k = next(n for n, x in enumerate(rows) if x.strip().startswith(i))
+    block = " ".join(" ".join(rows[k:k + 3]).split())                     # the entry and its wrapped description lines
+    assert it["name"] in rows[k] and "refills your qi" in block            # described once you know it
 
 
 def test_honest_seller_tells_the_truth_and_maybe_a_secret():
@@ -1997,9 +1999,10 @@ def test_multiword_names_inventory_purse_and_no_such_action_voice():
     assert r and "nobody like that" not in r["text"].lower() and "can ask for" not in r["text"]
     r = commands.dispatch(g, "ask " + n["name"].split()[0] + " work")
     assert r and "nobody like that" not in r["text"].lower()
-    assert "Purse:" in g.inventory()["text"]
+    assert "Purse" in g.inventory()["text"]
     g.p["inventory"] = {}
-    assert g.inventory()["text"].startswith("Pack empty. Purse:")
+    empty = g.inventory()["text"]
+    assert "Pack empty." in empty and "Purse" in empty
     bad = commands.dispatch(g, "xyzzy")
     assert not bad["ok"] if "ok" in bad else True
     assert "engine" not in bad["text"].lower() and "no time passed" in bad["text"]
@@ -2047,7 +2050,7 @@ def test_shop_lists_the_ask_and_buy_pays_it():
     g, owner, i, e = _trader(331, False)
     it = g.item(i)
     ask = g._current_ask(owner, it, e)
-    line = next(x for x in g.shop()["text"].splitlines() if x.startswith(i))
+    line = next(x for x in g.shop()["text"].splitlines() if x.strip().startswith(i))
     assert rules_money(ask) in line
     cash = g.p["money"]
     assert g.buy(i, 1)["ok"] and cash - g.p["money"] == ask
@@ -3111,7 +3114,7 @@ def test_status_shows_afflictions_and_toxic_pills_poison_you():
     g = _walk_game(23)
     assert "Afflicted" not in g.status()["text"]
     g.p["fx"] = [{"s": "burn", "t": 2, "d": 3, "left": 3, "fresh": False}]
-    assert "Afflicted: burn T2" in g.status()["text"]
+    assert "Afflicted" in g.status()["text"] and "burn T2" in g.status()["text"]
 
 
 # ======================================================================= requirements, wind-ups, sweeps (v1.4)
@@ -3700,7 +3703,7 @@ def test_arts_list_marks_opposed_arts():
     g.p.update(con="mortal", affinity=["Ice"], element="Ice")
     tid = gen.gen_technique(g.w, random.Random(1), 2, "common", ttype="strike", element="Fire")
     g.p["techniques"][tid] = 0.0
-    assert "OPPOSED to your body" in g.techniques()["text"]
+    assert "OPPOSED to your body" in " ".join(g.techniques()["text"].split())
 
 
 def test_npc_special_body_odds_follow_the_tiers_of_prominence():
@@ -5430,25 +5433,50 @@ def test_table_helper_aligns_columns_without_borders():
     assert rules.table(["A"], []) == "A" and rules.table(None, []) == ""
 
 
-def test_status_shows_the_stat_pool_as_a_table():
+def test_status_is_a_boxed_window_with_the_stat_pool():
     g = Game.new("Grid", seed=61)
-    lines = g.status()["text"].splitlines()
-    head = next(i for i, ln in enumerate(lines) if ln.split()[:6] == ["MIG", "FOR", "POI", "HAS", "SPI", "WIL"])
-    assert lines[head].split()[-1] == "Pool"
-    base, now = lines[head + 1].split(), lines[head + 2].split()
-    assert base[0] == "Base" and now[0] == "Now"
-    assert [int(x) for x in base[1:7]] == [g.p["stats"][k] for k in STATS]
-    assert base[7] == f"{sum(g.p['stats'].values())}/{rules.pool_cap(g.p['realm'], g.p['layer']):.0f}"
+    text = g.status()["text"]
+    lines = text.splitlines()
+    assert lines[0].startswith("╔") and lines[0].endswith("╗") and lines[-1].startswith("╚") and lines[-1].endswith("╝")
+    assert len(lines[0]) == len(lines[-1])
+    heads = [ln for ln in lines if ln.startswith("╠")]
+    assert any("ATTRIBUTES" in h for h in heads) and any("EQUIPMENT" in h for h in heads)
+    assert all(len(h) == len(lines[0]) for h in heads)                                  # every divider spans the box
+    limit = next(ln for ln in lines if "Stat limit" in ln)
+    assert limit.split()[-1] == f"{sum(g.p['stats'].values())}/{rules.pool_cap(g.p['realm'], g.p['layer']):.0f}"
+    for k in ("Might", "Fortitude", "Poise", "Haste", "Spirit", "Will"):
+        row = next(ln for ln in lines if k in ln.split())
+        assert str(g.p["stats"][k.lower()]) in row
+    assert lines[1].split()[0] == "AUREN" or g.p["name"].upper() in lines[1]
 
 
-def test_inventory_shop_board_and_arts_are_tables_whose_rows_start_with_the_id():
+def test_inventory_shop_quests_and_arts_are_boxed_windows_whose_rows_start_with_the_id():
     g, owner, i, e = _stocked_shop(41)
     inv = g.inventory()["text"].splitlines()
-    assert inv[0].split()[:4] == ["ID", "Item", "Qty", "Worn"]
+    assert inv[0].startswith("╔") and inv[-1].startswith("╚") and any("ITEMS" in ln for ln in inv)
     first = next(iid for iid in g.p["inventory"])
-    assert any(ln.startswith(first) for ln in inv[1:]) and inv[-1].startswith("Purse:")
+    assert any(ln.strip().startswith(first) for ln in inv) and any(ln.strip().startswith("PACK") and "Purse" in ln for ln in inv)
     shop = g.shop()["text"].splitlines()
-    assert any(ln.split()[:3] == ["ID", "Item", "Price"] for ln in shop) and any(ln.startswith(i) for ln in shop)
+    assert shop[0].startswith("╔") and any("WARES" in ln for ln in shop) and any(ln.strip().startswith(i) for ln in shop)
+    quests = g.quest_log()["text"]
+    assert quests.startswith("╔") and "QUEST LOG" in quests and "No active quests." in quests
+    arts = g.techniques()["text"]
+    assert arts.startswith("╔") and "ARTS" in arts and "Slots" in arts
+    m = g.map()["text"].splitlines()
+    assert m[0].startswith("╔") and m[-1].startswith("╚") and any("@" in ln for ln in m) and any("KEY" in ln for ln in m)
+
+
+def test_window_helper_frames_text_without_a_right_border():
+    w = rules.window([("TITLE", "right"), "sub"], [(None, ["a", ""]), ("HEAD", ["long " * 30])], width=20)
+    lines = w.splitlines()
+    assert lines[0][0] == "╔" and lines[-1][0] == "╚"
+    assert lines[1].startswith("  TITLE") and lines[1].endswith("right")
+    assert sum(1 for ln in lines if ln.startswith("╠")) == 2 and "═ HEAD ═" in next(ln for ln in lines if "HEAD" in ln)
+    width = len(lines[0])
+    assert all(len(ln) == width for ln in lines if ln and ln[0] in "╔╠╚")                    # the frame is always one width
+    assert width >= len("  " + "long " * 30)                                         # a long row widens the box rather than breaking it
+    assert rules.bar(0.5) == "█████░░░░░" and rules.bar(0) == "░" * 10 and rules.bar(2) == "█" * 10
+    assert rules.wrap("one two three four", 9, 2) == ["  one two", "  three", "  four"]
 
 
 # ---- daggers and stealth ----
@@ -6114,12 +6142,12 @@ def test_pets_slots_commands_status_and_saving(tmp_path):
     from murim import commands
     assert (rules.pet_slots(0), rules.pet_slots(1), rules.pet_slots(2), rules.pet_slots(3), rules.pet_slots(4), rules.pet_slots(6)) == (1, 1, 2, 2, 3, 3)
     g = Game.new("Cmd", seed=210, path=tmp_path / "save.json")
-    assert "no companions" in commands.dispatch(g, "pets")["text"]
+    assert "None yet" in commands.dispatch(g, "pets")["text"]
     r = commands.dispatch(g, "tame")
     assert r["ok"] is False and "in a fight" in r["text"]
     pet = _pet_of(g, align="demonic")
-    assert "Companions:" in g.status()["text"] and "demonic" in g.status()["text"]
-    assert "Companion" in commands.dispatch(g, "pets")["text"] and "level 1" in commands.dispatch(g, "pets 1")["text"]
+    assert "Pets" in g.status()["text"] and "demonic" in g.status()["text"]
+    assert "COMPANIONS" in commands.dispatch(g, "pets")["text"] and "level 1" in commands.dispatch(g, "pets 1")["text"]
     g.save()
     h = Game.load(tmp_path / "save.json")
     assert h.p["pets"] == g.p["pets"] and h._cb_pet(h.p["pets"][0])["d"]["max_hp"] == g._cb_pet(pet)["d"]["max_hp"]
@@ -6272,7 +6300,7 @@ def test_a_beast_handler_appears_lazily_without_shifting_the_world():
 def test_the_handler_sells_cubs_that_scale_in_price_and_turn_over():
     g, loc = _handler_game()
     r = g.cubs()
-    assert r["ok"] and "Grade" in r["text"] and "adopt" in r["text"]
+    assert r["ok"] and "CUBS" in r["text"] and "adopt" in r["text"]
     stock = g._cub_stock(loc)
     assert len(stock) == PET_CUB_STOCK and all(1 <= x["grade"] <= min(6, loc["tier"]) for x in stock)
     for x in stock:
@@ -6443,7 +6471,7 @@ def test_taming_an_unhurt_beast_is_harder_and_failure_starts_a_fight():
 def test_the_new_pet_commands_are_routed():
     from murim import commands
     g, loc = _handler_game(seed=235)
-    assert "Grade" in commands.dispatch(g, "cubs")["text"]
+    assert "CUBS" in commands.dispatch(g, "cubs")["text"]
     assert commands.dispatch(g, "adopt 1")["ok"] and len(g.p["pets"]) == 1
     g.p["pets"][0]["cub"] = False
     sp = g.p["pets"][0]["species"]

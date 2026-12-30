@@ -244,3 +244,8 @@ Commands: `steal <person>` (pickpocket), `steal <item_id>` (an item on a shop or
 - **Pet arts:** grade-3+ fighters use their species' art every third round (stronger blow plus bleed, stun, poison, burn or shock).
 - **Wild taming:** `tame <beast> [food id]` works on an unhurt beast too, at half the odds; a failure starts the fight.
 - **Layout addition:** `pets.py`. Honest limits: no balance pass; pets cannot be sold back; no eggs; no taught pet arts.
+
+## v2.2: boxed windows
+- Menus are now boxed windows in the style `╔═╗ ╠═ HEADING ═╣ ╚═╝`, with no right border so long text can never break the frame: **status** (realm and progress, HP, Qi and deviation bars, attributes, mastery bars, equipment, purse and load, plus sect, bounty, afflictions and pets when present), **inventory**, **shop**, **quest log**, **arts**, **pets**, **beast handler** and **map**.
+- `rules.window(head, sections, width)` builds them; `rules.bar` draws the bars; `rules.wrap` wraps long details. The narrator is told to show a window exactly as returned, in a code block.
+- The earlier borderless tables (`rules.table`) are kept for anything not yet converted (the job board and the bank).

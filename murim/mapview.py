@@ -1,6 +1,7 @@
 """Fog-of-war map: only places you have heard of (?) or visited are drawn."""
 import math
 from .data import *
+from . import rules
 
 COLS, ROWS = 40, 12
 BEARING = ["E", "SE", "S", "SW", "W", "NW", "N", "NE"]
@@ -38,19 +39,19 @@ def render(game) -> str:
         grid[r][c] = TIER_SYMBOL[l["tier"]] if l["id"] in p["visited"] else "?"
     r, c = cell(here)
     grid[r][c] = "@"
-    out = ["+" + "-" * COLS + "+"] + ["|" + "".join(row) + "|" for row in grid] + ["+" + "-" * COLS + "+"]
-    out.append("@ you  ? rumored  x wilds  · o O ◉ ★ ▲ = hamlet village town city capital seat")
-    rows = []
+    key = "@ you  ? rumored  x wilds  · o O ◉ ★ ▲ = hamlet village town city capital seat"
+    near = []
     for l in sorted(known, key=lambda l: gen_dist(here, l)):
         if l["id"] == here["id"]:
             continue
         tag = (TIERS[l["tier"]]["name"] if l["tier"] else l["kind"]) if l["id"] in p["visited"] else "unexplored"
         sid = l.get("sect_seat")
         extra = f" — seat of {w['sects'][sid]['name']}" if sid and sid in w["sects"] else ""
-        rows.append(f"  {TIER_SYMBOL[l['tier']] if l['id'] in p['visited'] else '?'} {l['name']} ({tag}): {gen_dist(here, l):.0f} km {bearing(here, l)}{extra}")
-    out.append(f"You are at {here['name']} ({here['x']:.0f}, {here['y']:.0f}).")
-    out += rows[:6]
-    return "\n".join(out)
+        near.append(f"{TIER_SYMBOL[l['tier']] if l['id'] in p['visited'] else '?'} {l['name']} ({tag}): {gen_dist(here, l):.0f} km {bearing(here, l)}{extra}")
+    sections = [(None, ["".join(row) for row in grid]), ("KEY", rules.wrap(key, COLS))]
+    if near:
+        sections.append(("NEARBY", near[:6]))
+    return rules.window([("MAP", f"({here['x']:.0f}, {here['y']:.0f})"), f"You are at {here['name']}"], sections, width=COLS + 4)
 
 
 def gen_dist(a, b):

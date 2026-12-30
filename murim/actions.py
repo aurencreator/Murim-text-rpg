@@ -12,42 +12,69 @@ class ActionsMixin:
         p, d = self.p, self.pd()
         con = CONSTITUTIONS[p["con"]]
         nxt = f" (next {QI_THRESHOLD[p['realm']]}y)" if p["realm"] < len(REALMS) - 1 else ""
-        w, ar = p["equipped"].get("weapon"), p["equipped"].get("armor")
         prof = sorted(((k, rules.mastery_frac(v)) for k, v in p["mastery"].items() if v > 0), key=lambda kv: -kv[1])[:3]
-        grid = rules.table([""] + [k[:3].upper() for k in STATS] + ["Pool"],
-                           [["Base"] + [p["stats"][k] for k in STATS] + [f"{sum(p['stats'].values())}/{rules.pool_cap(p['realm'], p['layer']):.0f}"],
-                            ["Now"] + [f"{d[k]:.0f}" for k in STATS] + [f"poise total {d['poise_total']:.0f}"]], right=range(1, 7))
-        lines = [f"{p['name']}, {self.age_years()}y, day {self.day} | {REALMS[p['realm']]} {LAYERS[p['layer']]} {p['meter']:.0f}% | inner qi {p['inner_qi']:.1f}y{nxt}",
-                 f"HP {p['hp']}/{d['max_hp']}  Qi {p['qi']}/{d['max_qi']}  Dev {p['deviation']:.0f}%" + (" INJURED" if self.injured() else ""),
-                 grid,
-                 f"{rules.money_str(p['money'])}" + (f" (bank {rules.money_str(self._bank_total())})" if self._bank_total() else "") + f" · {self.weight():.0f}/{d['carry']:.0f}kg" + (f" slow -{d['weight_speed_penalty'] * 100:.0f}%" if d["weight_speed_penalty"] else "")
-                 + f" · {self._my_gear_text()} · at {self.loc()['name']}"
-                 + (f" · sect {self.w['sects'][p['sect']]['name']} ({self._rank_name()}, {p.get('sect_pts', 0)} pts)" if p["sect"] else "") + (f" · bounty {rules.money_str(p['bounty'])}" if p["bounty"] else ""),
-                 f"{SPECIES[rules.species_of(p)]['name']}, {con['name']}, affinity {'/'.join(p['affinity'])} ({'can hold every element' if CONSTITUTIONS[p['con']].get('cap_all') else 'can hold ' + str(rules.elem_cap(p))})" + ("; mastery " + ", ".join(f"{k} {v * 100:.0f}%" for k, v in prof) if prof else "")]
+        pool = f"{sum(p['stats'].values())}/{rules.pool_cap(p['realm'], p['layer']):.0f}"
+
+        def stat(k):
+            base, now = p["stats"][k], d[k]
+            return f"{base}" + (f" ({now:.0f})" if abs(now - base) >= 0.5 else "")
+
+        def gear(slot):
+            iid = p["equipped"].get(slot)
+            return self.iname(self.item(iid)) if iid else "none"
+
+        elem = "can hold every element" if CONSTITUTIONS[p["con"]].get("cap_all") else f"can hold {rules.elem_cap(p)}"
+        names = list(STATS)
+        left, right = ["might", "fortitude", "poise"], ["haste", "spirit", "will"]
+        rows = [f"{a.title():<10}{stat(a):<9}{b.title():<8}{stat(b)}" for a, b in zip(left, right)]
+        head = [(p["name"].upper(), f"Age {self.age_years()} · Day {self.day}"), f"{SPECIES[rules.species_of(p)]['name']} · {con['name']}"]
+        sections = [
+            (None, [f"{'Realm':<10}{REALMS[p['realm']]} ({LAYERS[p['layer']]})", f"{'Progress':<10}{rules.bar(p['meter'] / 100)}  {p['meter']:.0f}%",
+                    f"{'Inner Qi':<10}{p['inner_qi']:.1f} years{nxt}", "",
+                    f"{'HP':<10}{rules.bar(p['hp'] / max(1, d['max_hp']))}  {max(0, p['hp'])}/{d['max_hp']}" + ("  INJURED" if self.injured() else ""),
+                    f"{'Qi':<10}{rules.bar(p['qi'] / max(1, d['max_qi']))}  {p['qi']}/{d['max_qi']}",
+                    f"{'Deviation':<10}{rules.bar(p['deviation'] / 100)}  {p['deviation']:.0f}%"]),
+            ("ATTRIBUTES", rows + [f"{'Total poise':<19}{d['poise_total']:.0f}", f"{'Stat limit':<19}{pool}"]),
+            ("MASTERY", [f"{k:<10}{rules.bar(v)}  {v * 100:.0f}%" for k, v in prof] + [f"{'Affinity':<10}{' / '.join(p['affinity'])} ({elem})"]),
+            ("EQUIPMENT", [f"{'Weapon':<10}{gear('weapon')}", f"{'Armour':<10}{gear('armor')}"] + ([f"{'Off-hand':<10}{gear('offhand')}"] if p["equipped"].get("offhand") else [])),
+            (None, [f"{'Purse':<10}{rules.money_str(p['money'])}" + (f" (bank {rules.money_str(self._bank_total())})" if self._bank_total() else ""),
+                    f"{'Load':<10}{self.weight():.0f}/{d['carry']:.0f} kg" + (f" · slow -{d['weight_speed_penalty'] * 100:.0f}%" if d["weight_speed_penalty"] else ""),
+                    f"{'Location':<10}{self.loc()['name']}"]),
+        ]
+        extra = []
+        if p["sect"]:
+            extra.append(f"{'Sect':<10}{self.w['sects'][p['sect']]['name']} · {self._rank_name()} · {p.get('sect_pts', 0)} pts")
+        if p["bounty"]:
+            extra.append(f"{'Bounty':<10}{rules.money_str(p['bounty'])}")
         if p.get("fx"):
-            lines.append("Afflicted: " + self._fx_text(p["fx"]))
+            extra.append(f"{'Afflicted':<10}{self._fx_text(p['fx'])}")
         if p.get("pets"):
-            lines.append("Companions: " + ", ".join(f"{x['name']} ({PET_GRADES[x['grade'] - 1][0]} {x['align']}, {'down' if x['downed'] else 'on guard at home' if x.get('post') else rules.pet_hunger_word(rules.pet_hunger(x, self.day))})" for x in p["pets"]))
+            extra.append(f"{'Pets':<10}" + ", ".join(f"{x['name']} ({PET_GRADES[x['grade'] - 1][0]} {x['align']}, "
+                                                      f"{'down' if x['downed'] else 'on guard at home' if x.get('post') else 'cub' if x.get('cub') else rules.pet_hunger_word(rules.pet_hunger(x, self.day))})" for x in p["pets"]))
+        if extra:
+            sections.append(("STATE", extra))
         if self.s.get("show_rolls"):
             P = self._cb_player()
             lo, hi = rules.damage_range(rules.melee_stat(P["d"], P["cat"]) * 2 + P["weapon_power"], P["mw"])
             tl, th = rules.damage_range((P["d"]["spirit"] * 2.5 + rules.tech_power(p["realm"])) * P["elem_bonus"], P["me"])
-            lines.append(f"Damage/hit: weapon {lo:.0f}-{hi:.0f}, technique {tl:.0f}-{th:.0f} (cost {rules.qi_cost(p['realm'])} qi)")
-        return "\n".join(lines)
+            sections.append(("ROLLS", [f"Weapon hit  {lo:.0f}-{hi:.0f}", f"Technique   {tl:.0f}-{th:.0f} (cost {rules.qi_cost(p['realm'])} qi)"]))
+        return rules.window(head, sections)
 
     def status(self):
         return self._finish(True, self._status_text(), kind="status")
 
     def inventory(self):
         p = self.p
+        d = self.pd()
+        head = [("PACK", f"Purse {rules.money_str(p['money'])}"), f"Load {self.weight():.0f}/{d['carry']:.0f} kg · {len(p['inventory'])} item{'s' if len(p['inventory']) != 1 else ''}"]
         if not p["inventory"]:
-            return self._finish(True, f"Pack empty. Purse: {rules.money_str(p['money'])}", kind="inventory")
-        rows = []
+            return self._finish(True, rules.window(head, [("ITEMS", ["Pack empty."])], width=56), kind="inventory")
+        lines = []
         for iid, n in p["inventory"].items():
             it = self.item(iid)
-            rows.append([iid, self.iname(it), n, "E" if iid in p["equipped"].values() else "", self._stat_line(it)])
-        text = rules.table(["ID", "Item", "Qty", "Worn", "Details"], rows, right=(2,))
-        return self._finish(True, text + f"\nPurse: {rules.money_str(p['money'])}", kind="inventory")
+            lines.append(f"{iid}  {self.iname(it)} ×{n}" + ("  [worn]" if iid in p["equipped"].values() else ""))
+            lines += rules.wrap(self._stat_line(it), 52, 4)
+        return self._finish(True, rules.window(head, [("ITEMS", lines)], width=56), kind="inventory")
 
     def recap(self):
         if self.dead:
