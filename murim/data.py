@@ -567,3 +567,10 @@ PET_ARTS = {"wolf": ("Rending Fangs", "bleed"), "boar": ("Tusk Charge", "stun"),
             "serpent": ("Venom Strike", "poison"), "bear": ("Crushing Maul", "stun"), "tiger": ("Tiger's Leap", "bleed"),
             "spirit fox": ("Foxfire", "burn"), "thunder hawk": ("Thunder Dive", "shock")}
 PET_WILD_PENALTY = 0.5                          # taming a beast that is not beaten down is harder by this much
+PET_EGG_P = 0.35                                # share of a handler's stock that is eggs
+PET_EGG_PRICE = 0.4                             # an egg costs this share of a cub of its grade
+PET_EGG_DAYS = 10                               # days for an egg to hatch into a cub
+PET_TEACH_BOND = 20                             # bond needed before a pet will learn one of your arts
+TAMER_TAME_BONUS = 0.25                         # added to the taming chance at full Taming mastery
+TAMER_POWER = 0.15                              # pet power bonus at full Taming mastery
+BEASTKIN_TAME_BONUS = 0.10

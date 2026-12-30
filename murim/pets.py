@@ -40,11 +40,20 @@ class PetMixin:
         D["d"] = dict(D["d"])
         for k in ("might", "spirit", "poise_total"):
             D["d"][k] *= m
+        m *= 1 + TAMER_POWER * self._tamer_frac()
+        for k in ("might", "spirit", "poise_total"):
+            D["d"][k] *= 1 + TAMER_POWER * self._tamer_frac()
         D["d"]["max_hp"] = max(1, int(D["d"]["max_hp"] * m))
         D["d"]["melee_mult"] = m
         D["weapon_power"] *= m
         D["name"] = pet["name"]
         return D
+
+    def _tamer_frac(self):
+        return rules.mastery_frac(self.p["mastery"].get("Taming", 0))
+
+    def _pet_slots(self):
+        return rules.pet_slots(self.p["realm"], self._tamer_frac())
 
     def _find_pet(self, ref):
         pets = self.p.get("pets", [])
@@ -90,17 +99,17 @@ class PetMixin:
                 lines.append("There is something about it that makes honest folk step aside.")
             return self._finish(True, " ".join(lines), kind="pet")
         if not pets:
-            return self._finish(True, rules.window([("COMPANIONS", f"Lead 0/{rules.pet_slots(p['realm'])}")], [("PETS", ["None yet. Beat a wild beast down to half health and tame it,", "or adopt a cub from a beast handler."])], width=56), kind="pets")
+            return self._finish(True, rules.window([("COMPANIONS", f"Lead 0/{self._pet_slots()}")], [("PETS", ["None yet. Beat a wild beast down to half health and tame it,", "or adopt a cub from a beast handler."])], width=56), kind="pets")
         rows = []
         for i, x in enumerate(pets, 1):
             d = rules.pet_hunger(x, self.day)
             rows.append([i, x["name"], PET_GRADES[x["grade"] - 1][0], x["align"], x["level"], x["bond"],
-                         "down" if x["downed"] else f"{max(0, x['hp'])}/{self._cb_pet(x)['d']['max_hp']}", rules.pet_hunger_word(d) + (", on guard at home" if x.get("post") else "") + (", cub" if x.get("cub") else "") + (f", {x['role']}" if x.get("role", "fighter") != "fighter" else "")])
+                         "egg" if x.get("egg") else "down" if x["downed"] else f"{max(0, x['hp'])}/{self._cb_pet(x)['d']['max_hp']}", ("egg" if x.get("egg") else rules.pet_hunger_word(d)) + (", on guard at home" if x.get("post") else "") + (", cub" if x.get("cub") else "") + (f", {x['role']}" if x.get("role", "fighter") != "fighter" else "")])
         lines = []
         for r in rows:
             lines.append(f"{r[0]}  {r[1]}  {r[2]} {r[3]} · level {r[4]} · bond {r[5]}")
             lines += rules.wrap(f"HP {r[6]} · {r[7]}", 52, 4)
-        return self._finish(True, rules.window([("COMPANIONS", f"Lead {len([x for x in pets if not x.get('post')])}/{rules.pet_slots(p['realm'])}")], [("PETS", lines)], width=56)
+        return self._finish(True, rules.window([("COMPANIONS", f"Lead {len([x for x in pets if not x.get('post')])}/{self._pet_slots()}")], [("PETS", lines)], width=56)
                             + "\nfeed <#> <item>, release <#>, stay/call <#>, role <#> fighter|scout|mount", kind="pets")
 
     def feed(self, ref, item_id):
@@ -110,6 +119,8 @@ class PetMixin:
             return self._fail("Feed whom? (feed <#> <item id>; see 'pets')")
         if x.get("post") and p["loc"] != p.get("start_loc"):
             return self._fail(f"{x['name']} is back at your house.")
+        if x.get("egg"):
+            return self._fail(f"{x['name']} is an egg and needs no food.")
         if not item_id or item_id not in p["inventory"]:
             return self._fail("You are not carrying that.")
         it = self.item(item_id)
@@ -119,6 +130,7 @@ class PetMixin:
         extra = it["tier"] - self._pet_food_need(x)
         x["fed"] = self.day
         x["bond"] = min(100, x["bond"] + 2 + extra)
+        p["mastery"]["Taming"] = p["mastery"].get("Taming", 0) + 6
         x["craving_noted"] = False
         return self._finish(True, f"{x['name']} wolfs down {self.iname(it)}. It will not be hungry for {PET_FEED_EVERY} days.", kind="feed")
 
@@ -138,8 +150,8 @@ class PetMixin:
         which = (which or "").lower()
         if which not in PET_ROLES:
             return self._fail("Roles: fighter (strikes in every fight), scout (helps you avoid road ambushes), mount (cuts travel time). A scout or mount stays out of fights.")
-        if x.get("cub"):
-            return self._fail(f"{x['name']} is still a cub.")
+        if x.get("egg") or x.get("cub"):
+            return self._fail(f"{x['name']} is still too young.")
         if which == "scout" and x["species"] not in PET_SCOUTS:
             return self._fail(f"A {x['species']} makes a poor scout.")
         if which == "mount" and (x["species"] not in PET_MOUNTS or x["grade"] < 2):
@@ -179,8 +191,10 @@ class PetMixin:
                 sp = rr.choice(list(BEASTS))
                 purity = rr.randint(*PET_PURITY_BAND[g - 1])
                 demonic = rr.random() < PET_DEMONIC_P.get(sp, 0.2)
+                egg = rr.random() < PET_EGG_P
                 stock.append({"species": sp, "grade": g, "purity": purity, "align": "demonic" if demonic else "sacred",
-                              "craves": bool(demonic and rr.random() < PET_CRAVE_P), "price": rules.pet_price(g)})
+                              "craves": bool(demonic and rr.random() < PET_CRAVE_P), "egg": egg,
+                              "price": int(rules.pet_price(g) * (PET_EGG_PRICE if egg else 1.0))})
             st = loc["cubs"] = {"win": win, "stock": stock}
         return st["stock"]
 
@@ -198,10 +212,10 @@ class PetMixin:
             return self._finish(True, "The handler's pens are empty for now; try again in a few days.", kind="cubs")
         lines = []
         for i, x in enumerate(stock, 1):
-            lines.append(f"{i}  {x['species'].title()} cub · {PET_GRADES[x['grade'] - 1][0]} {x['align']} · {rules.money_str(x['price'])}")
-            lines.append(f"    eats tier {PET_GRADES[x['grade'] - 1][2]}+ " + ("herbs, pills" if x["align"] == "sacred" else "beast meat, parts"))
+            lines.append(f"{i}  {x['species'].title()} {'egg' if x.get('egg') else 'cub'} · {PET_GRADES[x['grade'] - 1][0]} {x['align']} · {rules.money_str(x['price'])}")
+            lines.append(f"    eats tier {PET_GRADES[x['grade'] - 1][2]}+ " + ("herbs, pills" if x["align"] == "sacred" else "beast meat, parts") + (f"; hatches in {PET_EGG_DAYS} days" if x.get("egg") else ""))
         win = rules.window([("BEAST HANDLER", f"Purse {rules.money_str(self.p['money'])}")], [("CUBS", lines)], width=56)
-        return self._finish(True, win + f"\nA cub needs {PET_CUB_DAYS} fed days to grow up and cannot fight until then. adopt <#>.", kind="cubs")
+        return self._finish(True, win + f"\nEggs hatch in {PET_EGG_DAYS} days; a cub needs {PET_CUB_DAYS} fed days to grow up and cannot fight until then. adopt <#>, sellpet <#>.", kind="cubs")
 
     def adopt(self, num):
         p = self.p
@@ -212,8 +226,8 @@ class PetMixin:
         if not str(num).isdigit() or not 1 <= int(num) <= len(stock):
             return self._fail("Adopt which cub? (cubs, then adopt <#>)")
         spec = stock[int(num) - 1]
-        if len([x for x in p.setdefault("pets", []) if not x.get("post")]) >= rules.pet_slots(p["realm"]) or len(p["pets"]) >= rules.pet_slots(p["realm"]) + PET_HOME_EXTRA:
-            return self._fail(f"You cannot lead another beast (you can lead {rules.pet_slots(p['realm'])}). Release one or leave it on guard at home.")
+        if len([x for x in p.setdefault("pets", []) if not x.get("post")]) >= self._pet_slots() or len(p["pets"]) >= self._pet_slots() + PET_HOME_EXTRA:
+            return self._fail(f"You cannot lead another beast (you can lead {self._pet_slots()}). Release one or leave it on guard at home.")
         if p["money"] < spec["price"]:
             return self._fail(f"The handler wants {rules.money_str(spec['price'])}; you have {rules.money_str(p['money'])}.")
         sp = spec["species"]
@@ -225,12 +239,56 @@ class PetMixin:
         pet = self._pet_from(n)
         pet.update(grade=spec["grade"], purity=spec["purity"], align=spec["align"], craves=spec["craves"], cub=True, growth=0, bond=2)
         pet["name"] = n["name"] + " Cub"
+        if spec.get("egg"):
+            pet.update(egg=True, cub=False, hatch=self.day + PET_EGG_DAYS, bond=0, name=n["name"] + " Egg")
         pet["hp"] = self._cb_pet(pet)["d"]["max_hp"]
         p["money"] -= spec["price"]
         p["pets"].append(pet)
         stock.pop(int(num) - 1)
+        if pet.get("egg"):
+            return self._finish(True, f"You pay {rules.money_str(spec['price'])} and carry off {pet['name']}: a {PET_GRADES[pet['grade'] - 1][0]} {pet['align']} {sp}, due to hatch in {PET_EGG_DAYS} days.", kind="adopt")
         return self._finish(True, f"You pay {rules.money_str(spec['price'])} and the handler hands over {pet['name']}: a {PET_GRADES[pet['grade'] - 1][0]} {pet['align']} {sp}. "
                                   f"It needs {self._pet_food_text(pet)} every {PET_FEED_EVERY} days and {PET_CUB_DAYS} fed days to grow up.", kind="adopt")
+
+    def sellpet(self, ref):
+        p = self.p
+        loc = self._handler_here()
+        if not loc:
+            return self._fail("There is no beast handler here.")
+        x = self._find_pet(ref)
+        if not x:
+            return self._fail("Sell which companion? (sellpet <#>)")
+        if x.get("post"):
+            return self._fail(f"{x['name']} is on guard at your house.")
+        if x.get("stained"):
+            return self._fail("The handler looks at the beast, then at you, and shakes his head: he will not take a creature that has tasted people.")
+        price = rules.pet_sale_price(x)
+        p["pets"].remove(x)
+        p["money"] += price
+        return self._finish(True, f"The handler looks {x['name']} over, runs a hand along its flank and counts out {rules.money_str(price)}.", kind="sellpet")
+
+    def instruct(self, ref, art_id):
+        """Teach a bonded, high-grade pet one of your arts that carries an affliction; it uses that in place of its species' art."""
+        p = self.p
+        x = self._find_pet(ref)
+        if not x:
+            return self._fail("Teach which companion? (instruct <#> <art id>)")
+        t = self._known_tech(art_id) if art_id else None
+        if not t:
+            return self._fail("You do not know that art.")
+        if x["grade"] < PET_ART_GRADE or x.get("egg") or x.get("cub"):
+            return self._fail(f"{x['name']} is not ready to learn an art (a grown pet of grade {PET_ART_GRADE} or better).")
+        if x["bond"] < PET_TEACH_BOND:
+            return self._fail(f"{x['name']} does not trust you enough yet (bond {x['bond']}/{PET_TEACH_BOND}).")
+        fx = t.get("effects") or []
+        if not fx:
+            return self._fail(f"The {t['name']} has no affliction a beast could carry.")
+        if t["tier"] > x["grade"] + 1:
+            return self._fail(f"The {t['name']} is beyond what {x['name']} can grasp.")
+        x["taught"] = {"id": t["id"], "name": t["name"], "status": fx[0]["status"]}
+        p["mastery"]["Taming"] = p["mastery"].get("Taming", 0) + 20
+        self._run_days(1)
+        return self._finish(True, f"A day of patient drilling, and {x['name']} learns to unleash its own version of the {t['name']} ({fx[0]['status']}).", kind="instruct")
 
     def stay(self, ref):
         p = self.p
@@ -251,8 +309,8 @@ class PetMixin:
             return self._fail("Call whom? (call <#>; only pets on guard at home)")
         if p["loc"] != p.get("start_loc"):
             return self._fail(f"{x['name']} is back at your house.")
-        if len([y for y in p["pets"] if not y.get("post")]) >= rules.pet_slots(p["realm"]):
-            return self._fail(f"You cannot lead another beast (you can lead {rules.pet_slots(p['realm'])}).")
+        if len([y for y in p["pets"] if not y.get("post")]) >= self._pet_slots():
+            return self._fail(f"You cannot lead another beast (you can lead {self._pet_slots()}).")
         x.pop("post")
         return self._finish(True, f"{x['name']} falls in at your heel.", kind="call")
 
@@ -289,8 +347,8 @@ class PetMixin:
         if n["realm"] > p["realm"]:
             return "It stands too far above you to bend to your will."
         pets = p.setdefault("pets", [])
-        if len([x for x in pets if not x.get("post")]) >= rules.pet_slots(p["realm"]) or len(pets) >= rules.pet_slots(p["realm"]) + PET_HOME_EXTRA:
-            return f"You cannot lead another beast (you can lead {rules.pet_slots(p['realm'])}). Release one or leave it on guard at home."
+        if len([x for x in pets if not x.get("post")]) >= self._pet_slots() or len(pets) >= self._pet_slots() + PET_HOME_EXTRA:
+            return f"You cannot lead another beast (you can lead {self._pet_slots()}). Release one or leave it on guard at home."
         if not wild and n["hp"] > PET_TAME_HP * rules.derived(n, armor=n["gear"]["armor"])["max_hp"]:
             return "It still has too much fight in it. Beat it down to half its health first."
         return ""
@@ -306,7 +364,8 @@ class PetMixin:
             self._remove_item(item)
             lines.append(f"You toss {self.iname(it)} to the {n['name']}" + (" and it sniffs, interested." if fed else "; it ignores it."))
         frac = min(1.0, max(0.0, n["hp"]) / max(1, E["d"]["max_hp"]))
-        ch = rules.tame_chance(P["d"]["will"], P["d"]["spirit"], E["d"]["will"], frac, p["destiny"], fed) * penalty
+        bonus = TAMER_TAME_BONUS * self._tamer_frac() + (BEASTKIN_TAME_BONUS if rules.species_of(p) == "beastkin" else 0.0)
+        ch = min(0.95, rules.tame_chance(P["d"]["will"], P["d"]["spirit"], E["d"]["will"], frac, p["destiny"], fed) + bonus) * penalty
         r = self.rng.random()
         self.rolls.append(f"Tame: Will×0.6+Spirit×0.4 {P['d']['will'] * 0.6 + P['d']['spirit'] * 0.4:.1f} vs its Will {E['d']['will']:.1f}, "
                           f"its health {frac * 100:.0f}%{', proper food' if fed else ''}, luck → {ch * 100:.0f}%; rolled {r * 100:.0f} → {'TAMED' if r < ch else 'it resists'}")
@@ -315,6 +374,7 @@ class PetMixin:
             return False
         pet["bond"] = 3 if fed else 0
         p["pets"].append(pet)
+        p["mastery"]["Taming"] = p["mastery"].get("Taming", 0) + 50
         self._deed("virtue" if pet["align"] == "sacred" else "sin", 0.3)
         n["is_alive"], n["tamed"] = False, True
         loc = self.w["locations"].get(n["location"])
@@ -327,7 +387,7 @@ class PetMixin:
     # ------------------------------------------------------------------ in a fight
     def _fighter(self, pt):
         """Grown, on its feet, travelling with you and not set to scout or carry."""
-        return not (pt["downed"] or pt.get("post") or pt.get("cub")) and pt.get("role", "fighter") == "fighter"
+        return not (pt["downed"] or pt.get("post") or pt.get("cub") or pt.get("egg")) and pt.get("role", "fighter") == "fighter"
 
     def _pet_target(self, c, n):
         """Now and then an enemy's blow goes for a companion instead of you (private dice)."""
@@ -358,6 +418,8 @@ class PetMixin:
             PD = self._cb_pet(pt)
             pt["hp"] = min(pt["hp"], PD["d"]["max_hp"])
             art = PET_ARTS.get(pt["species"]) if pt["grade"] >= PET_ART_GRADE else None
+            if art and pt.get("taught"):
+                art = (pt["taught"]["name"], pt["taught"]["status"])
             cds[pt["id"]] = cds.get(pt["id"], 0) - 1
             use_art = bool(art) and cds[pt["id"]] <= 0
             kind = "technique" if (not use_art and PD.get("elem") and rng.random() < 0.35) else "attack"
@@ -388,6 +450,7 @@ class PetMixin:
             if pt["id"] in c.get("pets_in", []):
                 pt["xp"] += 3
                 pt["bond"] = min(100, pt["bond"] + 1)
+                self.p["mastery"]["Taming"] = self.p["mastery"].get("Taming", 0) + 8
                 while pt["level"] < PET_LEVEL_CAP and pt["xp"] >= rules.pet_level_xp(pt["level"]):
                     pt["xp"] -= rules.pet_level_xp(pt["level"])
                     pt["level"] += 1
@@ -409,6 +472,14 @@ class PetMixin:
         if self.dead or not p.get("pets"):
             return
         for pt in list(p["pets"]):
+            if pt.get("egg"):
+                pt["fed"] = self.day
+                if self.day >= pt["hatch"]:
+                    pt.update(egg=False, cub=True, growth=0, bond=1)
+                    pt["name"] = pt["name"].removesuffix(" Egg") + " Cub"
+                    pt["hp"] = self._cb_pet(pt)["d"]["max_hp"]
+                    self._note(f"✦ The egg hatches: {pt['name']} blinks up at you.")
+                continue
             d = rules.pet_hunger(pt, self.day)
             if d == PET_FEED_EVERY + 1:
                 self._note(f"Your {pt['name']} is hungry.")

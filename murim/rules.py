@@ -419,9 +419,9 @@ def pet_grade_of(purity: int) -> int:
     return 1 + sum(1 for b in PET_BANDS if purity >= b)
 
 
-def pet_slots(realm: int) -> int:
-    """How many beasts you can lead at your realm."""
-    return 1 if realm < 2 else 2 if realm < 4 else 3
+def pet_slots(realm: int, taming: float = 0.0) -> int:
+    """How many beasts you can lead at your realm; a practised beast tamer leads one more at 40% mastery and another at 75%."""
+    return (1 if realm < 2 else 2 if realm < 4 else 3) + (1 if taming >= 0.40 else 0) + (1 if taming >= 0.75 else 0)
 
 
 def pet_hunger(pet: dict, day: int) -> int:
@@ -438,6 +438,8 @@ def pet_power(pet: dict, day: int) -> float:
     hunger = 1.0 if days <= PET_FEED_EVERY else 0.8 if days < PET_STARVE_AT else 0.55
     bond = 0.85 + 0.15 * min(1.0, pet.get("bond", 0) / 20.0)
     grown = (0.5 + 0.5 * min(1.0, pet.get("growth", 0) / PET_CUB_DAYS)) if pet.get("cub") else 1.0
+    if pet.get("egg"):
+        return 0.0
     return PET_GRADES[pet["grade"] - 1][1] * (1 + PET_LEVEL_STEP * pet.get("level", 1)) * (1 + PET_EVO_STEP * pet.get("evo", 0)) * bond * hunger * grown
 
 
@@ -468,7 +470,7 @@ def pet_price(grade: int) -> int:
 
 def pet_ready(pet: dict, day: int) -> bool:
     """A pet that can do its job right now: grown, on its feet, travelling with you and not starving."""
-    return not (pet.get("cub") or pet.get("downed") or pet.get("post")) and pet_hunger(pet, day) < PET_STARVE_AT
+    return not (pet.get("egg") or pet.get("cub") or pet.get("downed") or pet.get("post")) and pet_hunger(pet, day) < PET_STARVE_AT
 
 
 def scout_avert(pet: dict) -> float:
@@ -527,3 +529,9 @@ def window(head, sections, width=WIN_W) -> str:
         out += [row(l) for l in ls]
     out.append("╚" + "═" * w + "╝")
     return "\n".join(out)
+
+
+def pet_sale_price(pet: dict) -> int:
+    """What a handler pays for a pet: a share of a cub of its grade, better for a trained and bonded animal."""
+    share = min(0.8, 0.35 + 0.02 * pet.get("level", 1) + 0.002 * pet.get("bond", 0))
+    return max(1, int(pet_price(pet["grade"]) * share))

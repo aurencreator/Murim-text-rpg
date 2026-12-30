@@ -6304,7 +6304,7 @@ def test_the_handler_sells_cubs_that_scale_in_price_and_turn_over():
     stock = g._cub_stock(loc)
     assert len(stock) == PET_CUB_STOCK and all(1 <= x["grade"] <= min(6, loc["tier"]) for x in stock)
     for x in stock:
-        assert x["price"] == rules.pet_price(x["grade"]) and PET_PURITY_BAND[x["grade"] - 1][0] <= x["purity"] <= PET_PURITY_BAND[x["grade"] - 1][1]
+        assert x["price"] == int(rules.pet_price(x["grade"]) * (PET_EGG_PRICE if x["egg"] else 1.0)) and PET_PURITY_BAND[x["grade"] - 1][0] <= x["purity"] <= PET_PURITY_BAND[x["grade"] - 1][1]
     assert [rules.pet_price(i) for i in range(1, 7)] == sorted(rules.pet_price(i) for i in range(1, 7)) and rules.pet_price(1) == PET_CUB_PRICE
     assert g._cub_stock(loc) == stock                                                     # stable within its window
     g.s["day"] += PET_CUB_WINDOW
@@ -6380,7 +6380,7 @@ def test_roles_have_limits_and_take_a_pet_out_of_fights():
     r = g.fight("defend")
     assert n["hp"] == 10 ** 6 and "tears into" not in r["text"] and "unleashes" not in r["text"]        # a scout hangs back
     fox["cub"] = True
-    assert "still a cub" in g.role("1", "fighter")["text"]
+    assert "too young" in g.role("1", "fighter")["text"]
 
 
 def test_a_mount_cuts_travel_time_and_a_scout_can_turn_away_an_ambush():
@@ -6497,3 +6497,127 @@ def test_board_bank_and_sect_screens_are_boxed_windows():
     assert st.startswith("╔") and sect["name"] in st and "Rank" in st and "Points" in st
     frame = [len(ln) for ln in st.splitlines() if ln[:1] in "╔╠╚"]
     assert len(set(frame)) == 1
+
+
+# ---------------------------------------------------------------- pets, part three: eggs, selling, taught arts, the tamer's skill
+def _adopt_first(g, loc, want_egg):
+    stock = g._cub_stock(loc)
+    for x in stock:
+        x["egg"] = want_egg
+        x["price"] = int(rules.pet_price(x["grade"]) * (PET_EGG_PRICE if want_egg else 1.0))
+    assert g.adopt("1")["ok"]
+    return g.p["pets"][-1]
+
+
+def test_an_egg_is_cheaper_hatches_into_a_cub_and_needs_no_food():
+    g, loc = _handler_game(seed=251)
+    cash = g.p["money"]
+    egg = _adopt_first(g, loc, True)
+    assert egg["egg"] and not egg["cub"] and egg["name"].endswith(" Egg")
+    assert cash - g.p["money"] == int(rules.pet_price(egg["grade"]) * PET_EGG_PRICE)
+    assert rules.pet_power(egg, g.day) == 0.0 and not rules.pet_ready(egg, g.day) and not g._fighter(egg)
+    assert "needs no food" in g.feed("1", _food(g, "herb", 6))["text"]
+    assert "too young" in g.role("1", "scout")["text"]
+    assert "egg" in g.pets()["text"]
+    g.notes.clear()
+    for _ in range(PET_EGG_DAYS - 1):
+        g.s["day"] += 1
+        g._pet_tick()
+        assert egg["egg"] and rules.pet_hunger(egg, g.day) == 0
+    g.s["day"] += 1
+    g._pet_tick()
+    assert not egg["egg"] and egg["cub"] and egg["name"].endswith(" Cub") and egg["hp"] > 0
+    assert any("hatches" in x for x in g.notes)
+
+
+def test_a_handler_buys_a_pet_back_but_not_one_that_has_tasted_people():
+    g, loc = _handler_game(seed=252)
+    pet = _adopt_first(g, loc, False)
+    pet["cub"] = False
+    cash = g.p["money"]
+    low = rules.pet_sale_price(pet)
+    assert 0 < low < rules.pet_price(pet["grade"])
+    pet["level"], pet["bond"] = 15, 60
+    assert rules.pet_sale_price(pet) > low and rules.pet_sale_price(pet) <= int(rules.pet_price(pet["grade"]) * 0.8)
+    stained = _pet_of(g, "boar")
+    stained["stained"] = 1
+    g.p["realm"] = 2
+    assert "tasted people" in g.sellpet("2")["text"] and stained in g.p["pets"]
+    assert g.sellpet("1")["ok"] and pet not in g.p["pets"] and g.p["money"] == cash + rules.pet_sale_price(pet)
+    g.p["loc"] = g.p["start_loc"]
+    assert g.sellpet("1")["ok"] is False and "no beast handler" in g.sellpet("1")["text"]
+
+
+def test_a_bonded_pet_can_be_taught_one_of_your_arts():
+    g = Game.new("Teacher", seed=253)
+    pet = _pet_of(g, "wolf", grade=4)
+    tid = gen.gen_technique(g.w, random.Random(2), 2, "common", ttype="strike", element="Fire")
+    g.p["techniques"][tid] = 0.0
+    t = g.w["techniques"][tid]
+    t["effects"] = [{"status": "burn", "chance": 0.4}]
+    assert "does not trust you" in g.instruct("1", tid)["text"]
+    pet["bond"] = PET_TEACH_BOND
+    assert "do not know" in g.instruct("1", "tech_nope")["text"]
+    t["effects"] = []
+    assert "no affliction" in g.instruct("1", tid)["text"]
+    t["effects"] = [{"status": "burn", "chance": 0.4}]
+    day = g.day
+    assert g.instruct("1", tid)["ok"] and g.day == day + 1
+    assert pet["taught"] == {"id": tid, "name": t["name"], "status": "burn"}
+    low = _pet_of(g, "boar", grade=2)
+    low["bond"] = 50
+    g.p["realm"] = 2
+    assert "not ready" in g.instruct("2", tid)["text"]
+    g2, n = _fight_setup()
+    p2 = _pet_of(g2, "wolf", grade=4)
+    p2["taught"] = {"id": "x", "name": "Cinder Howl", "status": "burn"}
+    c = g2.s["combat"]
+    lines = []
+    E = g2._cb_npc(n)
+    E["fxm"] = g2._fx_mods([])
+    g2.rng.random = lambda: 0.0
+    g2._pets_strike(c, n, E, "attack", 1.0, lines)
+    assert any("Cinder Howl" in x for x in lines) and not any("Rending Fangs" in x for x in lines)
+    assert any(f["s"] == "burn" for f in c["fx_e"])
+
+
+def test_taming_skill_grows_and_gives_slots_odds_and_pet_power():
+    g = Game.new("Tamer", seed=254)
+    assert g._tamer_frac() == 0 and g._pet_slots() == rules.pet_slots(0)
+    base = g._cb_pet(_pet_of(g))["d"]["max_hp"]
+    g.p["pets"].clear()
+    g.p["mastery"]["Taming"] = 600
+    assert g._tamer_frac() >= 0.40 and g._pet_slots() == rules.pet_slots(0) + 1
+    assert g._cb_pet(_pet_of(g))["d"]["max_hp"] > base
+    g.p["mastery"]["Taming"] = 6000
+    assert g._pet_slots() == rules.pet_slots(0) + 2
+    assert rules.pet_slots(0, 0.39) == 1 and rules.pet_slots(0, 0.40) == 2 and rules.pet_slots(0, 0.75) == 3 and rules.pet_slots(4, 0.75) == 5
+    g2 = Game.new("Gains", seed=255)
+    n = _beast_npc(g2, hp=1)
+    g2._start_combat(n["id"])
+    g2.rng.random = lambda: 0.0
+    g2.fight("tame")
+    assert g2.p["mastery"]["Taming"] == 50
+    g2.feed("1", _food(g2, "herb", 6)) if g2.p["pets"][0]["align"] == "sacred" else g2.feed("1", _food(g2, "material", 6, "meat"))
+    assert g2.p["mastery"]["Taming"] == 56
+    g2._pets_reward({"pets_in": [g2.p["pets"][0]["id"]]})
+    assert g2.p["mastery"]["Taming"] == 64
+
+
+def test_beastkin_and_taming_skill_raise_the_chance_to_tame():
+    def chance(species, taming):
+        g = Game.new("K", seed=256)
+        g.p["species"] = species
+        g.p["mastery"]["Taming"] = taming
+        g.p["stats"].update(will=10, spirit=10)
+        n = _beast_npc(g, hp=1)
+        P, E = g._cb_player(), g._cb_npc(n)
+        g.rng.random = lambda: 0.5
+        lines = []
+        g._tame_try(n, P, E, None, lines)
+        return next(r for r in g.rolls if r.startswith("Tame:"))
+    assert "→" in chance("human", 0)
+    import re
+    pct = lambda t: int(re.search(r"→ (\d+)%", t).group(1))
+    human, kin, skilled = pct(chance("human", 0)), pct(chance("beastkin", 0)), pct(chance("human", 6000))
+    assert kin > human and skilled > human
