@@ -747,6 +747,8 @@ class CombatMixin:
             if kind == "attack" and p["equipped"].get("armor"):
                 self._wear(p["equipped"]["armor"], (2 if crit else 1) * (0.5 if action == "defend" else 1))
             lines.append(f"{n['name']} {'hurls a technique' if kind == 'technique' else 'hits you'} for {dmg} damage{' (CRIT)' if crit else ''}.")
+            if kind == "attack" and not force and p["hp"] > 0 and action != "stunned":
+                self._enemy_followups(n, E, P, c, guarding, GUARD_STRIKE_SHARE if guarded else 1.0, lines)
             if c.get("charge") and p["hp"] > 0 and (crit or dmg >= WINDUP_INTERRUPT * P["d"]["max_hp"]):
                 c.pop("charge")
                 lines.append("The blow breaks your concentration; the gathered qi is lost.")
@@ -918,6 +920,52 @@ class CombatMixin:
         status = f" [You {max(0, p['hp'])} HP · {n['name']} {max(0, n['hp'])} HP{aff}]" if self.s["combat"] else ""
         return self._finish(True, text + status, kind="combat_round", round=c["round"], player_hp=max(0, p["hp"]),
                             enemy_hp=max(0, n["hp"]), outcome=outcome)
+
+    # ------------------------------------------------------------ enemy follow-ups
+    def _enemy_dual(self, n):
+        """Whether this fighter carries a second weapon (fixed by the world seed and the person, not by the fight)."""
+        if n["type"] == "beast" or n["role"] not in ENEMY_DUAL_ROLES or n["weapon"] not in ENEMY_DUAL_CATS:
+            return False
+        return random.Random(f"{self.s['seed']}:dual:{n['id']}").random() < ENEMY_DUAL_P
+
+    def _edice(self, n, c):
+        """Private dice for what an enemy's blow does next, so the main sequence stays untouched."""
+        return random.Random(f"{self.s['seed']}:echain:{self.day}:{n['id']}:{c['round']}:{self.p['hp']}:{n['hp']}:{len(self.rolls)}")
+
+    def _enemy_followups(self, n, E, P, c, guarding, gshare, lines):
+        """After a plain blow an enemy may chain more strikes (Haste and Destiny against yours, capped by its realm) and a dual wielder adds its second weapon."""
+        p = self.p
+        rule = CHAIN_RULES.get(E["cat"])
+        dice = self._edice(n, c)
+        if self._enemy_dual(n):
+            Eo = dict(E, weapon_power=E["weapon_power"] * ENEMY_OFFHAND_POWER)
+            dm, cr, inf = self._hit(Eo, P, "attack", defending=guarding, gshare=gshare)
+            got = max(1, int(dm * OFFHAND_SHARE_BASE))
+            p["hp"] -= got
+            self.rolls.append(self._fmt_hit(f"{n['name']} (off-hand)", inf, dm, cr) + f" (x{OFFHAND_SHARE_BASE} → {got})")
+            lines.append(f"{n['name']}'s second weapon follows for {got} damage{' (CRIT)' if cr else ''}.")
+        if not rule or p["hp"] <= 0:
+            return
+        top = min(rule["max"], 1 + n["realm"])
+        ch, links = rules.chain_chance(E["d"]["haste"], P["d"]["haste"], n.get("destiny", 10), p["destiny"]), 0
+        while links < top and p["hp"] > 0:
+            r = dice.random()
+            self.rolls.append(f"{n['name']} chain: Haste {E['d']['haste']:.0f} vs {P['d']['haste']:.0f}, Destiny {n.get('destiny', 10)} vs {p['destiny']} → {ch * 100:.0f}% "
+                              f"(links so far {links}, at most {top}); rolled {r * 100:.0f} → {'CHAINS' if r < ch else 'ends'}")
+            if r >= ch:
+                break
+            links += 1
+            dm, cr, inf = self._hit(E, P, "attack", defending=guarding, gshare=gshare)
+            got = max(1, int(dm * rule["share"]))
+            wd = c.get("ward")
+            if wd and wd["hp"] > 0:
+                soak = min(got, wd["hp"])
+                wd["hp"] -= soak
+                got -= soak
+            p["hp"] -= got
+            self.rolls.append(self._fmt_hit(f"{n['name']} chain {links}", inf, dm, cr) + f" (x{rule['share']} → {got})")
+            lines.append(f"{n['name']} chains another strike for {got} damage{' (CRIT)' if cr else ''}.")
+            ch *= rule["decay"]
 
     # ------------------------------------------------------------ sweep arts
     def _sweep_others(self, P, T, others, c, hp_mult, lines):

@@ -6621,3 +6621,104 @@ def test_beastkin_and_taming_skill_raise_the_chance_to_tame():
     pct = lambda t: int(re.search(r"→ (\d+)%", t).group(1))
     human, kin, skilled = pct(chance("human", 0)), pct(chance("beastkin", 0)), pct(chance("human", 6000))
     assert kin > human and skilled > human
+
+
+# ---------------------------------------------------------------- enemy chains and dual wielding
+class _Dice:
+    def __init__(self, v):
+        self.v = v
+
+    def random(self):
+        return self.v
+
+
+def _chaser(weapon="Dagger", realm=0, role="bandit"):
+    g, n = _fight_setup()
+    n["weapon"], n["realm"], n["role"] = weapon, realm, role
+    n["stats"]["haste"] = 60
+    n["destiny"] = 25
+    g.p["destiny"] = 1
+    g.p["hp"] = 10 ** 6
+    _attacker(g)
+    _rigged(g)
+    return g, n
+
+
+def test_enemies_chain_extra_strikes_capped_by_their_realm():
+    g, n = _chaser("Dagger", realm=0)
+    g._edice = lambda n_, c: _Dice(0.0)                              # every link lands
+    g._enemy_dual = lambda n_: False
+    r = g.fight("defend")
+    assert r["text"].count("chains another strike") == 1             # a realm-0 enemy gets one extra link at most
+    g2, n2 = _chaser("Dagger", realm=3)
+    g2._edice = lambda n_, c: _Dice(0.0)
+    g2._enemy_dual = lambda n_: False
+    r2 = g2.fight("defend")
+    assert r2["text"].count("chains another strike") == CHAIN_RULES["Dagger"]["max"]
+    g3, n3 = _chaser("Mace", realm=3)
+    g3._edice = lambda n_, c: _Dice(0.0)
+    g3._enemy_dual = lambda n_: False
+    assert g3.fight("defend")["text"].count("chains another strike") == CHAIN_RULES["Mace"]["max"] == 1
+
+
+def test_a_chain_needs_the_dice_a_weapon_with_a_rule_and_a_plain_blow():
+    g, n = _chaser("Dagger", realm=3)
+    g._edice = lambda n_, c: _Dice(0.999)
+    g._enemy_dual = lambda n_: False
+    assert "chains another" not in g.fight("defend")["text"]
+    g2, n2 = _chaser("Bow", realm=3)
+    g2._edice = lambda n_, c: _Dice(0.0)
+    g2._enemy_dual = lambda n_: False
+    assert "chains another" not in g2.fight("defend")["text"]
+    g3, n3 = _chaser("Dagger", realm=3)
+    g3._edice = lambda n_, c: _Dice(0.0)
+    g3._enemy_dual = lambda n_: False
+    g3._enemy_action = lambda n_, E: "technique"
+    assert "chains another" not in g3.fight("defend")["text"]
+
+
+def test_a_chain_hits_the_player_and_respects_the_ward():
+    def lost(dice, ward=False):
+        g, n = _chaser("Dagger", realm=3)
+        g._edice = lambda n_, c: _Dice(dice)
+        g._enemy_dual = lambda n_: False
+        full = g.pd()["max_hp"]
+        g.p["hp"] = full
+        if ward:
+            g.s["combat"]["ward"] = {"hp": 10 ** 6, "left": 3}
+        g.fight("defend")
+        return full - g.p["hp"]
+    plain, chained = lost(0.999), lost(0.0)
+    assert plain > 0 and chained > plain                              # each link adds real damage
+    assert lost(0.0, ward=True) == 0                                  # a ward soaks the blow and every link
+
+
+def test_some_bandits_and_assassins_fight_with_two_weapons_fixed_by_the_world():
+    g = Game.new("Duel", seed=261)
+    flags = []
+    for i in range(80):
+        nid = gen.gen_npc(g.w, g.rng, "bandit", g.p["loc"], "Independent", realm=0, layer=0, hostile=True, now_day=0, style="brawler")
+        n = g.w["npcs"][nid]
+        n["weapon"] = "Dagger"
+        flags.append(g._enemy_dual(n))
+        assert g._enemy_dual(n) == flags[-1]                          # same answer every time
+    assert 0.25 < sum(flags) / len(flags) < 0.65                      # close to ENEMY_DUAL_P
+    n["weapon"] = "Mace"
+    assert not g._enemy_dual(n)
+    n["weapon"], n["role"] = "Dagger", "farmer"
+    assert not g._enemy_dual(n)
+    beast = _beast_npc(g)
+    assert not g._enemy_dual(beast)
+
+
+def test_a_dual_wielder_adds_a_second_weaker_blow():
+    g, n = _chaser("Dagger", realm=0)
+    g._enemy_dual = lambda n_: True
+    g._edice = lambda n_, c: _Dice(0.999)                            # no chain, just the second weapon
+    r = g.fight("defend")
+    assert "second weapon follows" in r["text"]
+    g2, n2 = _chaser("Dagger", realm=0)
+    g2._enemy_dual = lambda n_: False
+    g2._edice = lambda n_, c: _Dice(0.999)
+    assert "second weapon" not in g2.fight("defend")["text"]
+    assert 0 < ENEMY_OFFHAND_POWER < 1

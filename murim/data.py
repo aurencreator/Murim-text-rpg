@@ -574,3 +574,7 @@ PET_TEACH_BOND = 20                             # bond needed before a pet will 
 TAMER_TAME_BONUS = 0.25                         # added to the taming chance at full Taming mastery
 TAMER_POWER = 0.15                              # pet power bonus at full Taming mastery
 BEASTKIN_TAME_BONUS = 0.10
+ENEMY_DUAL_ROLES = ("assassin", "bandit", "mercenary", "wandering swordsman")
+ENEMY_DUAL_P = 0.45                             # share of such fighters (with a dagger, sword or blade) who carry a second weapon
+ENEMY_DUAL_CATS = ("Dagger", "Sword", "Blade")
+ENEMY_OFFHAND_POWER = 0.6                       # the second weapon's power against the first
