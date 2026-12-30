@@ -570,9 +570,8 @@ class SocialMixin:
             for _ in range(3 if givers else 0):
                 b["quests"].append(self._make_quest(self.rng.choice(givers))["id"])
         offers = [self.s["quests"][i] for i in b["quests"] if self.s["quests"][i]["state"] == "offered"]
-        if not offers:
-            return self._finish(True, "The board is bare.", kind="board")
-        return self._finish(True, self._quest_table(offers), kind="board")
+        head = [("JOB BOARD", loc["name"])]
+        return self._finish(True, rules.window(head, [("OFFERS", self._quest_lines(offers) or ["The board is bare."])], width=56), kind="board")
 
     def quest_accept(self, qid):
         q = self.s["quests"].get(qid)
@@ -606,8 +605,7 @@ class SocialMixin:
     def _quest_log_text(self):
         return self._quest_table([q for q in self.s["quests"].values() if q["state"] == "accepted"])
 
-    def quest_log(self):
-        qs = [q for q in self.s["quests"].values() if q["state"] == "accepted"]
+    def _quest_lines(self, qs):
         lines = []
         for q in qs:
             r = q["reward"]
@@ -615,7 +613,11 @@ class SocialMixin:
             for o in q["objectives"]:
                 lines += rules.wrap(o["label"] + (" ✔" if self._obj_done(o) else ""), 52, 4)
             lines += rules.wrap("From: " + q["story"], 52, 4)
-        return self._finish(True, rules.window([("QUEST LOG", f"{len(qs)} active")], [("ACTIVE", lines or ["No active quests."])], width=56), kind="quest_log")
+        return lines
+
+    def quest_log(self):
+        qs = [q for q in self.s["quests"].values() if q["state"] == "accepted"]
+        return self._finish(True, rules.window([("QUEST LOG", f"{len(qs)} active")], [("ACTIVE", self._quest_lines(qs) or ["No active quests."])], width=56), kind="quest_log")
 
     def _check_quests(self):
         for q in self.s["quests"].values():

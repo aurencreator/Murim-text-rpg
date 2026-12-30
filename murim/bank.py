@@ -29,8 +29,11 @@ class BankMixin:
         action = (str(action) or "balance").strip().lower() or "balance"
         if action in ("balance", "bal"):
             others = ", ".join(f"{self.w['locations'][l]['name']} {rules.money_str(v)}" for l, v in acc.items() if l != here and v > 0)
-            return self._finish(True, f"Your account here holds {rules.money_str(bal)}." + (f" Elsewhere: {others}." if others else "")
-                                + f" (Deposits cost {BANK_FEE * 100:.0f}%.)", kind="bank")
+            rows = [f"{'Here':<12}{rules.money_str(bal)}"]
+            far = [f"  {self.w['locations'][l]['name']:<12}{rules.money_str(v)}" for l, v in acc.items() if l != here and v > 0]
+            rows += (["Elsewhere:"] + far) if far else []
+            rows.append(f"{'Deposit fee':<12}{BANK_FEE * 100:.0f}%")
+            return self._finish(True, rules.window([("BANK", self.loc()["name"]), f"Purse {rules.money_str(p['money'])}"], [("ACCOUNTS", rows)], width=44), kind="bank")
         if action not in ("deposit", "withdraw"):
             return self._fail("bank [balance | deposit <copper|all> | withdraw <copper|all>]")
         pool = p["money"] if action == "deposit" else bal

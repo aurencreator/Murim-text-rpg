@@ -91,8 +91,14 @@ class SectMixin:
         rel = self._sect_relations(sect)
         pol = "; ".join(f"{k}: {', '.join(v)}" for k, v in rel.items() if k != "neutral")
         stip = f" Stipend {rules.money_str(int(STIPEND[r] * 1.8 ** p['realm']))} a month." if STIPEND[r] else ""
-        return self._finish(True, f"{sect['name']} ({sect['allegiance']}): you are an {self._rank_name()}, {p.get('sect_pts', 0)} contribution points.{need}{stip}"
-                                  + (f" Relations: {pol}." if pol else "") + " Members keep goods in the sect vault for free.", kind="sect")
+        rows = [f"{'Rank':<10}{self._rank_name()}", f"{'Points':<10}{p.get('sect_pts', 0)} contribution points"]
+        if need:
+            rows += rules.wrap(need.strip(), 50, 0)
+        if stip:
+            rows.append(f"{'Stipend':<10}{rules.money_str(int(STIPEND[r] * 1.8 ** p['realm']))} a month")
+        rel_rows = [ln for k, v in rel.items() if k != "neutral" for ln in rules.wrap(f"{k.title()}: {', '.join(v)}", 50, 0)]
+        sections = [(None, rows)] + ([("RELATIONS", rel_rows)] if rel_rows else []) + [(None, ["Members keep goods in the sect vault for free."])]
+        return self._finish(True, rules.window([(sect["name"], sect["allegiance"])], sections, width=56), kind="sect")
 
     # ------------------------------------------------------------ missions
     def _sect_missions(self, hall):
@@ -109,9 +115,8 @@ class SectMixin:
                 if enemies and rng.random() < (0.9 if any(hall["relations"][e] == "war" for e in enemies) else 0.4):
                     b["quests"].append(self._make_skirmish(rng.choice(givers), hall, rng.choice(enemies))["id"])
         offers = [self.s["quests"][i] for i in b["quests"] if self.s["quests"][i]["state"] == "offered"]
-        if not offers:
-            return self._finish(True, "No missions are posted just now.", kind="sect")
-        return self._finish(True, "Sect missions:\n" + "\n".join(self._quest_line(q) for q in offers), kind="sect")
+        head = [("SECT MISSIONS", hall["name"] if isinstance(hall, dict) and hall.get("name") else loc["name"])]
+        return self._finish(True, rules.window(head, [("POSTED", self._quest_lines(offers) or ["No missions are posted just now."])], width=56), kind="sect")
 
     def _mission_points(self, kind_mult=1.0):
         p = self.p

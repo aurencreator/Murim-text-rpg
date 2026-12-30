@@ -6479,3 +6479,21 @@ def test_the_new_pet_commands_are_routed():
     assert r["ok"] == (sp in PET_SCOUTS)
     assert commands.dispatch(g, "tame")["ok"] is False and "Name the beast" in commands.dispatch(g, "tame")["text"]
     assert commands.dispatch(g, "tame nobody")["ok"] is False
+
+
+def test_board_bank_and_sect_screens_are_boxed_windows():
+    g = Game.new("Boxes", seed=241)
+    loc = next(l for l in g.w["locations"].values() if l["tier"] >= 2 and "job_board" in l.get("buildings", []))
+    g.p["loc"] = loc["id"]
+    r = g.board()
+    assert r["ok"] and r["text"].startswith("╔") and "JOB BOARD" in r["text"] and r["text"].rstrip().endswith("╝")
+    assert "OFFERS" in r["text"] and loc["name"] in r["text"]
+    gb = _bank_game(54)
+    gb.bank("deposit", "200")
+    t = gb.bank("balance")["text"]
+    assert t.startswith("╔") and "BANK" in t and "Deposit fee" in t and "Here" in t and "Purse" in t
+    gs, sect = _sect_game()
+    st = gs.sect("status")["text"]
+    assert st.startswith("╔") and sect["name"] in st and "Rank" in st and "Points" in st
+    frame = [len(ln) for ln in st.splitlines() if ln[:1] in "╔╠╚"]
+    assert len(set(frame)) == 1
