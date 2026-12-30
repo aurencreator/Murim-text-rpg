@@ -397,9 +397,56 @@ def shelf_days(kind: str, rarity: str, part=None):
     if kind == "herb":
         return int(HERB_SHELF * RARITY_MULT[rarity])
     if kind == "material":
+        if part == "meat":
+            return max(2, int(MEAT_SHELF * RARITY_MULT[rarity]))
         return int(GALL_SHELF * RARITY_MULT[rarity]) if part == "gall" else None
     if kind == "medicine":
         return int(PILL_SHELF * RARITY_MULT[rarity])
     if kind == "breakthrough":
         return int(PILL_SHELF * 2 * RARITY_MULT[rarity])
     return None
+
+
+# ---------------------------------------------------------------- pets
+def pet_purity(rng, beast_realm: int, layer: int, species: str) -> int:
+    """How close to the original bloodline: wilder ground and higher realms carry purer blood; spirit beasts more so."""
+    v = rng.uniform(10, 60) + 15 * beast_realm + 3 * layer + (10 if species in PET_SPIRIT_SPECIES else 0)
+    return int(max(1, min(100, v)))
+
+
+def pet_grade_of(purity: int) -> int:
+    """Grade 1 (Mongrel) to 6 (Primordial)."""
+    return 1 + sum(1 for b in PET_BANDS if purity >= b)
+
+
+def pet_slots(realm: int) -> int:
+    """How many beasts you can lead at your realm."""
+    return 1 if realm < 2 else 2 if realm < 4 else 3
+
+
+def pet_hunger(pet: dict, day: int) -> int:
+    return max(0, day - pet.get("fed", day))
+
+
+def pet_hunger_word(days: int) -> str:
+    return "fed" if days <= PET_FEED_EVERY else "hungry" if days < PET_STARVE_AT else "starving"
+
+
+def pet_power(pet: dict, day: int) -> float:
+    """How hard a pet hits and how tough it is: grade, level and bond lift it, hunger drags it down."""
+    days = pet_hunger(pet, day)
+    hunger = 1.0 if days <= PET_FEED_EVERY else 0.8 if days < PET_STARVE_AT else 0.55
+    bond = 0.85 + 0.15 * min(1.0, pet.get("bond", 0) / 20.0)
+    return PET_GRADES[pet["grade"] - 1][1] * (1 + PET_LEVEL_STEP * pet.get("level", 1)) * bond * hunger
+
+
+def pet_level_xp(level: int) -> int:
+    return 10 * level
+
+
+def tame_chance(will: float, spirit: float, beast_will: float, hp_frac: float, destiny: int, fed: bool) -> float:
+    """Will and Spirit against the beast's own will, easier the more it is beaten down, nudged by luck and a proper meal."""
+    mine = will * 0.6 + spirit * 0.4
+    ratio = mine / max(1e-9, mine + beast_will)
+    ch = ratio * 0.9 * (1.4 - hp_frac) + 0.003 * destiny + (PET_TAME_FOOD_BONUS if fed else 0.0)
+    return max(0.05, min(0.90, ch))

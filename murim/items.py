@@ -40,7 +40,7 @@ class ItemsMixin:
         return it["id"]
 
     def _rot_word(self, it):
-        return "rots away" if (it["kind"] == "herb" or it.get("part") == "gall") else "has dispersed"
+        return "rots away" if (it["kind"] == "herb" or it.get("part") in ("gall", "meat")) else "has dispersed"
 
     def _sweep(self):
         """Remove spoiled stuff from the pack; warn once when something is nearly gone."""

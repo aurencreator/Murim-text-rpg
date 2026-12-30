@@ -26,6 +26,8 @@ class ActionsMixin:
                  f"{SPECIES[rules.species_of(p)]['name']}, {con['name']}, affinity {'/'.join(p['affinity'])} ({'can hold every element' if CONSTITUTIONS[p['con']].get('cap_all') else 'can hold ' + str(rules.elem_cap(p))})" + ("; mastery " + ", ".join(f"{k} {v * 100:.0f}%" for k, v in prof) if prof else "")]
         if p.get("fx"):
             lines.append("Afflicted: " + self._fx_text(p["fx"]))
+        if p.get("pets"):
+            lines.append("Companions: " + ", ".join(f"{x['name']} ({PET_GRADES[x['grade'] - 1][0]} {x['align']}, {'down' if x['downed'] else rules.pet_hunger_word(rules.pet_hunger(x, self.day))})" for x in p["pets"]))
         if self.s.get("show_rolls"):
             P = self._cb_player()
             lo, hi = rules.damage_range(rules.melee_stat(P["d"], P["cat"]) * 2 + P["weapon_power"], P["mw"])

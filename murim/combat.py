@@ -493,6 +493,12 @@ class CombatMixin:
             return self._fail(f"Not enough qi for that art (need {tcost}, have {p['qi']}).")
         if action == "item" and (item not in p["inventory"] or self.item(item)["kind"] != "medicine"):
             return self._fail("You can't use that now.")
+        if action == "tame":
+            err = self._tame_check(n)
+            if err:
+                return self._fail(err)
+            if item and item not in p["inventory"]:
+                return self._fail("You are not carrying that.")
         if dodge and action not in ("attack", "technique"):
             return self._fail("Duck together with an attack or technique (e.g. 'a dodge').")
         if infuse and action == "attack" and P["fxm"]["shock"]:
@@ -686,6 +692,16 @@ class CombatMixin:
             cv = c.get("e_coat_bonus", 0.0) if (kind == "attack" and c.get("e_coat", 0) > 0) else 0.0
             if kind == "technique" and len(E.get("elems", ())) > 1:
                 E["elem"] = rng.choice(E["elems"])                      # a body with several elements uses any of them
+            pt = None if force else self._pet_target(c, n)
+            if pt:                                                      # the blow goes for a companion instead
+                PD = self._cb_pet(pt)
+                dmg, crit, info = self._hit(E, PD, kind, coat=cv)
+                self.rolls.append(self._fmt_hit(f"{n['name']} → {pt['name']}", info, dmg, crit))
+                pt["hp"] -= dmg
+                lines.append(f"{n['name']} turns on your {pt['name']} for {dmg} damage{' (CRIT)' if crit else ''}.")
+                if pt["hp"] <= 0:
+                    lines.append(self._pet_fall(pt, n, crit))
+                return
             if kind == "attack" and not force and action != "stunned":
                 sl = rules.slip_chance(P["d"]["haste"], E["d"]["haste"], p["destiny"], n.get("destiny", 10))
                 rs = random.Random(f"{self.s['seed']}:slip:{self.day}:{n['id']}:{c['round']}:{p['hp']}:{n['hp']}:{len(self.rolls)}").random()   # private dice
@@ -826,6 +842,9 @@ class CombatMixin:
                             lines.append("You try to flee but can't break away!")
                     elif action == "item":
                         lines.append(self._use_item_text(item))
+                    elif action == "tame":
+                        if self._tame_try(n, P, E, item, lines):
+                            outcome = "tamed"
                 else:
                     if e_act == "stunned":
                         pass
@@ -835,6 +854,9 @@ class CombatMixin:
                         lines.append(f"{n['name']} guards.")
                     else:
                         e_strike()
+        if not outcome and not self.dead and action != "flee" and self.p.get("pets"):
+            if self._pets_strike(c, n, E, e_act, hp_mult, lines):
+                outcome = "win"
         if not outcome:
             ed, edrain, el_ = self._fx_round_end(c["fx_e"], n["name"], E["d"]["max_qi"])
             if ed:
@@ -866,7 +888,12 @@ class CombatMixin:
                 c[k] -= 1
         text = " ".join(lines)
         if outcome == "win":
+            self._pets_reward(c)
             text += " " + self._victory(n, c)
+        elif outcome == "tamed":
+            self.s["combat"] = None
+            if n.get("group"):
+                text += self._next_in_queue(c)
         elif outcome == "lose":
             text += " " + self._defeat(n, c)
         elif outcome == "fled":
@@ -965,6 +992,9 @@ class CombatMixin:
             core = self._beast_core(n)
             if core:
                 got = list(got) + [core]
+            meat = self._beast_meat(n)
+            if meat:
+                got = list(got) + [meat]
             for i in got:
                 self._give(i, 1)
             self._check_quests()

@@ -310,6 +310,7 @@ class Core:
             self._visitor_tick()
             self._hunt_tick()
             self._theft_tick()
+            self._pet_tick()
         return passed
 
     def _daily_upkeep(self):

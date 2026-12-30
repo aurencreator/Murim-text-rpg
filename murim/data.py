@@ -125,9 +125,10 @@ DUR_BASE = 60                                   # durability of a tier-1 common 
 REPAIR_LOSS = {"common": (0.05, 0.08), "uncommon": (0.08, 0.12), "rare": (0.12, 0.16), "legendary": (0.16, 0.20)}
 HERB_SHELF = 20                                 # days a common herb stays usable (x rarity multiplier)
 PILL_SHELF = 180                                # days before a pill's potency fully disperses outside a container
-PART_NAME = {"hide": "Hide", "bone": "Bone", "fang": "Fang", "gall": "Gall", "core": "Core"}
-PART_VALUE = {"hide": 1.0, "bone": 0.8, "fang": 1.2, "gall": 1.5, "core": 6.0}
-PART_WEIGHT = {"hide": 2.0, "bone": 2.5, "fang": 0.3, "gall": 0.2, "core": 0.3}
+PART_NAME = {"hide": "Hide", "bone": "Bone", "fang": "Fang", "gall": "Gall", "core": "Core", "meat": "Meat"}
+PART_VALUE = {"hide": 1.0, "bone": 0.8, "fang": 1.2, "gall": 1.5, "core": 6.0, "meat": 0.6}
+PART_WEIGHT = {"hide": 2.0, "bone": 2.5, "fang": 0.3, "gall": 0.2, "core": 0.3, "meat": 1.5}
+MEAT_SHELF = 6                                  # days before a haunch of beast meat spoils (x rarity multiplier)
 GALL_SHELF = 90
 ARMOR_NOUN = ["Jerkin", "Vest", "Coat", "Mail", "Robe"]
 # wild creatures: realm range they appear in, fighting style, harvestable parts, habitats (wild site kinds)
@@ -522,3 +523,24 @@ BRIDGE_ITEM = ("Yin-Yang Lotus", 6)       # lets a body hold two opposed element
 GRANT_BASE, GRANT_PER_HELD = 0.85, 0.12
 RECIPE_FIND_P = 0.25                      # chance a tomb, vault or master's hoard also holds a scrap of a ritual
 OFFER_SIZE = 3
+
+
+# ---------------------------------------------------------------- pets (tamed beasts)
+# grade by bloodline purity: name, power multiplier, the lowest item tier that counts as a proper meal
+PET_GRADES = [("Mongrel", 0.7, 1), ("Common", 0.9, 2), ("Fine", 1.15, 3), ("Pure", 1.5, 4), ("Ancient", 2.0, 5), ("Primordial", 2.8, 6)]
+PET_BANDS = (20, 40, 60, 80, 95)                # purity below each of these is the grade at that index
+PET_SPIRIT_SPECIES = ("spirit fox", "thunder hawk")   # spirit beasts carry thicker blood
+PET_DEMONIC_P = {"wolf": 0.35, "boar": 0.20, "wildcat": 0.25, "serpent": 0.50, "bear": 0.15, "tiger": 0.40, "spirit fox": 0.10, "thunder hawk": 0.05}
+PET_CRAVE_P = 0.60                              # of the demonic ones, how many will one day want more than meat
+PET_FEED_EVERY = 7                              # days a meal lasts
+PET_STARVE_AT = 14                              # days unfed: weak and sullen
+PET_LEAVE_AT = 28                               # days unfed: it goes back to the wild
+PET_CRAVE_AFTER = PET_FEED_EVERY + 3
+PET_CRAVE_DAILY = 0.30
+PET_TARGET_P = 0.25                             # chance an enemy's blow goes for a companion
+PET_LEVEL_CAP = 20
+PET_LEVEL_STEP = 0.06
+PET_TAME_HP = 0.5                               # a beast must be beaten down to this share of its health before it will listen
+PET_TAME_FOOD_BONUS = 0.15
+PET_HEAL_DAILY = 0.20
+PET_ALIGN = {"sacred": "sacred", "demonic": "demonic"}

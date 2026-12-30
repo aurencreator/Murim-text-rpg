@@ -230,3 +230,12 @@ Commands: `steal <person>` (pickpocket), `steal <item_id>` (an item on a shop or
 - **Mastery:** Blood arts grow from blood spent, Venom arts from poisonings dealt.
 - **Layout additions:** `library.py` (catalog, loot, rites, element items), `catalog.json`, `tools/build_catalog.py`.
 - **Honest limits:** no balance pass; species social effects are light; none of it has been tried in a real chatbot yet.
+
+## v2.1: pets
+- **Taming:** in a fight, once a wild beast is at half health, `tame` (or `tame <food id>` to offer something proper) uses your round: Will and Spirit against its Will, with luck and the food helping. Not above your realm, not beast kings. Slots: 1 (realms 0-1), 2 (2-3), 3 (4+).
+- **Grades:** bloodline purity (beast realm, layer, spirit blood) gives Mongrel, Common, Fine, Pure, Ancient or Primordial; higher grades hit harder, last longer and need food of a higher item tier.
+- **Sacred and demonic:** sacred pets eat herbs and pills; demonic ones eat beast meat, bone, fang or gall. Beast kills now sometimes also give meat, which spoils in about six days.
+- **Upkeep:** a meal lasts 7 days; hungry pets are 20% weaker, starving ones 45% weaker, and at 28 days they leave. `pets [#]`, `feed <#> <item>`, `release <#>`.
+- **In fights:** every companion strikes each round; an enemy turns on one about a quarter of the time; at zero health a pet is downed and heals over days, and dies only to a critical from an enemy two realms stronger. Pets level with victories and bond with feeding.
+- **Cravings (hidden):** some demonic pets, left hungry in a settlement, take a villager off-screen. You carry the sin, the heat and the villagers' goodwill. Nothing is shown in detail and the narrator is told never to reveal the craving beforehand.
+- **Layout addition:** `pets.py`. Honest limits: no balance pass; no way yet to buy or raise pets; pets do not use arts.

@@ -137,7 +137,7 @@ class CardMixin:
         if it.get("shelf"):
             fr = self._fresh(it)
             left = int(it["shelf"] * fr)
-            word = "rots" if (k == "herb" or it.get("part") == "gall") else "disperses"
+            word = "rots" if (k == "herb" or it.get("part") in ("gall", "meat")) else "disperses"
             rows.append(f"Freshness: {fr * 100:.0f}%, about {left} days until it {word}" + ("; sealed in a vial, it will not age" if it.get("stored_in") else ""))
         # who can work it
         recipes = self._recipes_text(it)

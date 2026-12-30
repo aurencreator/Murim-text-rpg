@@ -5856,3 +5856,297 @@ def test_the_sleep_command_is_rest():
     _hurt(g)
     r = commands.dispatch(g, "sleep 2")
     assert r["ok"] and "2 day(s) in your own bed" in r["text"]
+
+
+# ---------------------------------------------------------------- pets
+def _beast_npc(g, species="wolf", realm=0, layer=0, hp=1):
+    nid = gen.gen_beast(g.w, random.Random(5), species, g.p["loc"], realm=realm, layer=layer, now_day=g.day)
+    n = g.w["npcs"][nid]
+    n["hp"] = hp
+    return n
+
+
+def _pet_of(g, species="wolf", realm=0, align="sacred", craves=False, grade=None):
+    """A companion in the party, with its blood fixed so the test does not depend on the roll."""
+    pet = g._pet_from(_beast_npc(g, species, realm))
+    pet["align"], pet["craves"] = align, craves
+    if grade:
+        pet["grade"] = grade
+    pet["hp"] = g._cb_pet(pet)["d"]["max_hp"]
+    g.p["pets"].append(pet)
+    return pet
+
+
+def _food(g, kind="herb", tier=1, part=None):
+    if kind == "material":
+        iid = gen.gen_material(g.w, random.Random(9), "wolf", part or "meat", tier, rarity="common")
+    else:
+        iid = gen.gen_item(g.w, random.Random(9), tier, kind=kind, rarity="common")
+    g.p["inventory"][iid] = 1
+    return iid
+
+
+def test_pet_grade_follows_bloodline_purity():
+    grades = [rules.pet_grade_of(v) for v in range(1, 101)]
+    assert grades == sorted(grades) and grades[0] == 1 and grades[-1] == 6
+    assert (rules.pet_grade_of(19), rules.pet_grade_of(20), rules.pet_grade_of(94), rules.pet_grade_of(95)) == (1, 2, 5, 6)
+    rr = random.Random(1)
+    low = sum(rules.pet_purity(rr, 0, 0, "wolf") for _ in range(300))
+    high = sum(rules.pet_purity(rr, 3, 0, "wolf") for _ in range(300))
+    spirit = sum(rules.pet_purity(rr, 0, 0, "spirit fox") for _ in range(300))
+    assert high > low + 300 * 30 and spirit > low + 300 * 5      # higher realms and spirit beasts carry purer blood
+    assert [x[1] for x in PET_GRADES] == sorted(x[1] for x in PET_GRADES)          # the purer, the stronger
+    assert [x[2] for x in PET_GRADES] == sorted(x[2] for x in PET_GRADES) and PET_GRADES[-1][2] > PET_GRADES[0][2]   # and the dearer to feed
+
+
+def test_only_a_weakened_beast_within_your_realm_can_be_tamed():
+    g = Game.new("Tamer", seed=201)
+    human = g.w["npcs"][gen.gen_npc(g.w, g.rng, "bandit", g.p["loc"], "Independent", realm=0, layer=0, hostile=True, now_day=0)]
+    assert "wild beasts" in g._tame_check(human)
+    beast = _beast_npc(g, hp=10 ** 6)
+    assert "too much fight" in g._tame_check(beast)
+    beast["hp"] = 1
+    assert g._tame_check(beast) == ""
+    beast["realm"] = g.p["realm"] + 1
+    assert "too far above" in g._tame_check(beast) or "too far" in g._tame_check(beast)
+    beast["realm"], beast["king"] = 0, True
+    assert "lord of the wild" in g._tame_check(beast)
+    beast["king"] = False
+    _pet_of(g)
+    assert "cannot lead another" in g._tame_check(beast)           # one slot at realm 0, already taken
+
+
+def test_a_tame_attempt_costs_a_round_and_can_fail_or_succeed():
+    g = Game.new("Tamer", seed=202)
+    g.p["stats"].update(will=14, spirit=14)
+    d = g.pd()
+    g.p["hp"] = d["max_hp"]
+    n = _beast_npc(g, hp=1)
+    assert g._pet_roll(n) == g._pet_roll(n)                          # the blood is fixed by the beast itself
+    g._start_combat(n["id"])
+    g.rng.random = lambda: 0.99
+    r = g.fight("tame")
+    assert g.s["combat"] and not g.p["pets"] and "fights the bond" in r["text"]
+    assert g.p["hp"] <= d["max_hp"]                                  # it still bit back
+    g.rng.random = lambda: 0.0
+    r = g.fight("tame")
+    assert not g.s["combat"] and len(g.p["pets"]) == 1 and n["is_alive"] is False
+    assert n["id"] not in g.loc()["residents"]
+    pet = g.p["pets"][0]
+    assert pet["hp"] >= 1 and pet["species"] == "wolf" and pet["align"] in ("sacred", "demonic")
+    assert "It is yours" in r["text"]
+    assert g.p["kills"] == 0                                         # a tamed beast is not a kill
+
+
+def test_tame_chance_rises_when_it_is_beaten_down_and_with_proper_food():
+    base = rules.tame_chance(20, 20, 20, 0.5, 10, False)
+    assert rules.tame_chance(20, 20, 20, 0.1, 10, False) > base
+    assert rules.tame_chance(20, 20, 20, 0.5, 10, True) == pytest.approx(base + PET_TAME_FOOD_BONUS)
+    assert rules.tame_chance(40, 40, 10, 0.5, 10, False) > rules.tame_chance(10, 10, 40, 0.5, 10, False)
+    assert 0.05 <= rules.tame_chance(1, 1, 500, 0.5, 1, False) and rules.tame_chance(500, 500, 1, 0.0, 25, True) <= 0.90
+
+
+def test_pets_take_only_food_that_fits_their_kind_and_grade():
+    g = Game.new("Feeder", seed=203)
+    sacred = _pet_of(g, align="sacred", grade=3)                      # grade 3 wants tier 3 or better
+    weak, ok, pill, meat = _food(g, "herb", 1), _food(g, "herb", 3), _food(g, "medicine", 4), _food(g, "material", 3)
+    assert "will not eat" in g.feed("1", weak)["text"] and weak in g.p["inventory"]
+    assert "will not eat" in g.feed("1", meat)["text"]                # sacred beasts leave meat alone
+    g.s["day"] += 9
+    assert rules.pet_hunger_word(rules.pet_hunger(sacred, g.day)) == "hungry"
+    bond0 = sacred["bond"]
+    assert g.feed("1", ok)["ok"] and ok not in g.p["inventory"]
+    assert sacred["fed"] == g.day and sacred["bond"] == bond0 + 2
+    g.s["day"] += 9
+    assert g.feed("wolf", pill)["ok"] and sacred["bond"] == bond0 + 2 + 2 + 1      # a finer meal earns more trust
+    g.p["pets"].clear()
+    demon = _pet_of(g, align="demonic", grade=2)
+    herb, hide, cheap = _food(g, "herb", 4), _food(g, "material", 4, "hide"), _food(g, "material", 1, "meat")
+    for bad in (herb, hide, cheap):
+        assert "will not eat" in g.feed("1", bad)["text"]
+    for part in ("meat", "bone", "fang", "gall"):
+        assert g.feed("1", _food(g, "material", 2, part))["ok"], part
+
+
+def test_hunger_weakens_a_pet_and_starvation_sends_it_away():
+    g = Game.new("Hungry", seed=204)
+    pet = _pet_of(g, grade=3)
+    fed = rules.pet_power(pet, g.day)
+    pet["fed"] = g.day - (PET_FEED_EVERY + 1)
+    hungry = rules.pet_power(pet, g.day)
+    pet["fed"] = g.day - PET_STARVE_AT
+    starving = rules.pet_power(pet, g.day)
+    assert fed == pytest.approx(hungry / 0.8) and hungry == pytest.approx(starving / 0.55 * 0.8)
+    assert fed > hungry > starving
+    pet["fed"] = g.day - PET_LEAVE_AT
+    g.notes.clear()
+    g._pet_tick()
+    assert g.p["pets"] == [] and any("vanishes into the wild" in x for x in g.notes)
+
+
+def test_a_higher_grade_pet_hits_and_endures_more():
+    g = Game.new("Grades", seed=205)
+    pet = _pet_of(g, grade=1)
+    lo = g._cb_pet(pet)
+    pet["grade"] = 6
+    hi = g._cb_pet(pet)
+    assert hi["d"]["max_hp"] > lo["d"]["max_hp"] * 3 and hi["weapon_power"] > lo["weapon_power"] * 3
+    pet["level"] = 10
+    assert g._cb_pet(pet)["d"]["max_hp"] > hi["d"]["max_hp"]
+
+
+def test_companions_strike_every_round(monkeypatch):
+    from murim import pets as pets_mod
+    monkeypatch.setattr(pets_mod, "PET_TARGET_P", 0.0)
+    g, n = _fight_setup()
+    _pet_of(g)
+    _attacker(g)
+    _rigged(g)
+    hp0 = n["hp"]
+    r = g.fight("defend")                                            # you do nothing; whatever lands is the pet's
+    assert hp0 - n["hp"] > 0 and "tears into" in r["text"]
+    assert g.s["combat"]["pets_in"] == [g.p["pets"][0]["id"]]
+    g2, n2 = _fight_setup()
+    _attacker(g2)
+    _rigged(g2)
+    g2.fight("defend")
+    assert n2["hp"] == 10 ** 6                                       # without a companion nothing lands
+
+
+def test_an_enemy_can_turn_on_a_companion_instead_of_you(monkeypatch):
+    from murim import pets as pets_mod
+    monkeypatch.setattr(pets_mod, "PET_TARGET_P", 1.1)
+    g, n = _fight_setup()
+    pet = _pet_of(g)
+    hp0, php0 = g.p["hp"], pet["hp"]
+    _attacker(g)
+    _rigged(g)
+    r = g.fight("defend")
+    assert "turns on your" in r["text"] and pet["hp"] < php0 and g.p["hp"] >= hp0
+
+
+def test_a_fallen_pet_is_downed_and_only_a_far_stronger_crit_kills_it():
+    g, n = _fight_setup()
+    pet = _pet_of(g)
+    n["realm"] = 0
+    assert "goes down" in g._pet_fall(pet, n, True) and pet["downed"] and pet in g.p["pets"]
+    pet["downed"] = False
+    n["realm"] = 2
+    assert "goes down" in g._pet_fall(pet, n, False) and pet in g.p["pets"]
+    assert "dies" in g._pet_fall(pet, n, True) and pet not in g.p["pets"]
+    pet2 = _pet_of(g)
+    pet2["hp"], pet2["downed"] = 0, True
+    for _ in range(6):
+        g.s["day"] += 1
+        pet2["fed"] = g.day
+        g._pet_tick()
+    assert pet2["downed"] is False and pet2["hp"] > 0
+
+
+def test_a_hungry_demonic_pet_with_a_craving_takes_a_villager_and_you_pay_for_it():
+    g = Game.new("Craver", seed=206)
+    pet = _pet_of(g, align="demonic", craves=True)
+    pet["fed"] = g.day - PET_CRAVE_AFTER
+    folks = len([x for x in g._people() if not x["is_hostile"] and not x.get("notable")])
+    assert folks >= 1
+    sin0, heat0 = g.p["deeds"]["sin"], g._heat()
+    g.notes.clear()
+    for _ in range(40):
+        g.s["day"] += 1
+        pet["fed"] = min(pet["fed"], g.day - PET_CRAVE_AFTER)
+        g._pet_tick()
+        if g.p.get("pet_crimes"):
+            break
+    assert g.p["pet_crimes"] == 1
+    assert len([x for x in g._people() if not x["is_hostile"] and not x.get("notable")]) == folks - 1
+    assert g.p["deeds"]["sin"] == pytest.approx(sin0 + 4.0) and g._heat() > heat0
+    assert pet["stained"] == 1 and pet["fed"] == g.day
+    assert any("found gone in the night" in x for x in g.notes)
+
+
+def test_pets_that_do_not_crave_or_are_fed_never_hunt():
+    g = Game.new("Calm", seed=207)
+    pets = [_pet_of(g, align="demonic", craves=False), _pet_of(g, align="sacred", craves=False)]
+    g.p["realm"] = 4                                                  # three slots
+    pets.append(_pet_of(g, align="demonic", craves=True))
+    folks = len(g._people())
+    pets[0]["fed"] = pets[1]["fed"] = g.day - PET_CRAVE_AFTER - 2
+    for _ in range(PET_LEAVE_AT - PET_CRAVE_AFTER - 4):
+        g.s["day"] += 1
+        pets[2]["fed"] = g.day                                         # the craving one is kept fed
+        g._pet_tick()
+    assert g.p.get("pet_crimes", 0) == 0 and len(g._people()) == folks
+
+
+def test_beast_meat_is_a_rare_private_drop_that_spoils_fast():
+    g = Game.new("Butcher", seed=208)
+    state = g.rng.getstate()
+    got = [g._beast_meat(_beast_npc(g, hp=0)) for _ in range(60)]
+    assert g.rng.getstate() == state                                   # the world's dice were never touched
+    meat = [i for i in got if i]
+    assert 10 < len(meat) < 55
+    for i in meat:
+        it = g.item(i)
+        assert it["part"] == "meat" and it["species"] == "wolf" and it["tier"] == 1
+        assert it["shelf"] == max(2, int(MEAT_SHELF * RARITY_MULT["common"])) <= 6
+    g.p["inventory"][meat[0]] = 1
+    card = g.item_card(meat[0])["text"]
+    assert "Freshness" in card and "until it rots" in card
+
+
+def test_pets_gain_levels_from_victories_they_fought_in():
+    g = Game.new("Leveler", seed=209)
+    a, b = _pet_of(g), None
+    g.p["realm"] = 2
+    b = _pet_of(g)
+    a["xp"] = rules.pet_level_xp(1) - 3
+    g.notes.clear()
+    g._pets_reward({"pets_in": [a["id"]]})
+    assert a["level"] == 2 and a["xp"] == 0 and a["bond"] == 1
+    assert b["level"] == 1 and b["xp"] == 0 and b["bond"] == 0
+    assert any("grows stronger" in x for x in g.notes)
+    a["level"], a["xp"] = PET_LEVEL_CAP, 10 ** 6
+    g._pets_reward({"pets_in": [a["id"]]})
+    assert a["level"] == PET_LEVEL_CAP
+
+
+def test_pets_slots_commands_status_and_saving(tmp_path):
+    from murim import commands
+    assert (rules.pet_slots(0), rules.pet_slots(1), rules.pet_slots(2), rules.pet_slots(3), rules.pet_slots(4), rules.pet_slots(6)) == (1, 1, 2, 2, 3, 3)
+    g = Game.new("Cmd", seed=210, path=tmp_path / "save.json")
+    assert "no companions" in commands.dispatch(g, "pets")["text"]
+    r = commands.dispatch(g, "tame")
+    assert r["ok"] is False and "in a fight" in r["text"]
+    pet = _pet_of(g, align="demonic")
+    assert "Companions:" in g.status()["text"] and "demonic" in g.status()["text"]
+    assert "Companion" in commands.dispatch(g, "pets")["text"] and "level 1" in commands.dispatch(g, "pets 1")["text"]
+    g.save()
+    h = Game.load(tmp_path / "save.json")
+    assert h.p["pets"] == g.p["pets"] and h._cb_pet(h.p["pets"][0])["d"]["max_hp"] == g._cb_pet(pet)["d"]["max_hp"]
+    assert "slinks off" in commands.dispatch(h, "release 1")["text"] and h.p["pets"] == []
+    assert commands.dispatch(h, "release 1")["ok"] is False
+
+
+def test_tame_through_the_fight_command_line():
+    from murim import commands
+    g = Game.new("Fight", seed=211)
+    g.p["stats"].update(will=16, spirit=16)
+    n = _beast_npc(g, hp=1)
+    g._start_combat(n["id"])
+    assert "tame" in commands.dispatch(g, "x")["text"]               # the in-fight help mentions it
+    g.rng.random = lambda: 0.0
+    r = commands.dispatch(g, "tame")
+    assert r["ok"] and len(g.p["pets"]) == 1 and not g.s["combat"]
+
+
+def test_a_companion_can_land_the_killing_blow_and_earns_the_win(monkeypatch):
+    from murim import pets as pets_mod
+    monkeypatch.setattr(pets_mod, "PET_TARGET_P", 0.0)
+    g, n = _fight_setup()
+    n["hp"] = 1
+    pet = _pet_of(g)
+    _attacker(g)
+    _rigged(g)
+    r = g.fight("defend")
+    assert not g.s["combat"] and n["is_alive"] is False and "falls" in r["text"]
+    assert pet["xp"] == 3 and pet["bond"] == 1
