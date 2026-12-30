@@ -902,6 +902,7 @@ class CombatMixin:
             self.s["combat"] = None
             text += f" You escape {n['name']}'s reach."
             n["memory"].append(f"Day {self.day}: the player fled from me.")
+            text += self._start_pursuit(n)
         elif outcome == "enemy_fled":
             self.s["combat"] = None
             text += f" {n['name']} breaks off and flees!"

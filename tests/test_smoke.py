@@ -6722,3 +6722,73 @@ def test_a_dual_wielder_adds_a_second_weaker_blow():
     g2._edice = lambda n_, c: _Dice(0.999)
     assert "second weapon" not in g2.fight("defend")["text"]
     assert 0 < ENEMY_OFFHAND_POWER < 1
+
+
+# ---- pursuit after fleeing
+def _fled_from(role="assassin", **kw):
+    g, n = _fight_setup(role=role)
+    n["hp"] = 100
+    n["stats"]["haste"] = kw.get("haste", 60)
+    outcome_text = g._start_pursuit(n)
+    return g, n, outcome_text
+
+
+def test_a_killer_pursues_but_a_bandit_stays_put():
+    g, n, text = _fled_from("assassin")
+    assert g.p["pursuit"]["npc"] == n["id"] and g.p["pursuit"]["left"] == PURSUIT_DAYS and "over" in text
+    g2, n2, text2 = _fled_from("bandit")
+    assert "pursuit" not in g2.p and text2 == ""
+
+
+def test_a_grudge_makes_anyone_a_pursuer_but_never_a_beast():
+    g, n = _fight_setup(role="bandit")
+    n["has_blacklisted_player"] = True
+    assert g._start_pursuit(n) != ""
+    g.p.pop("pursuit")
+    n["type"] = "beast"
+    assert g._start_pursuit(n) == ""
+
+
+def test_pursuit_chance_follows_haste_luck_distance_and_hiding():
+    base = rules.pursuit_chance(60, 20)
+    assert rules.pursuit_chance(20, 60) < base                                    # you are faster: safer
+    assert rules.pursuit_chance(60, 20, 20, 5) > base                              # luck favours the hunter
+    assert rules.pursuit_chance(60, 20, moved=True) < base                         # you left the spot
+    assert rules.pursuit_chance(60, 20, hidden=True) < base                        # concealed
+    assert rules.pursuit_chance(10 ** 6, 1, 99, 1) <= PURSUIT_MAX
+
+
+def test_a_pursuer_catches_up_and_a_fight_starts():
+    g, n, _ = _fled_from("assassin")
+    g.s["combat"] = None
+    n["location"] = "elsewhere"
+    g._guard_here = lambda: None
+    g._prng = lambda *a: _Dice(0.0)
+    g._pursuit_tick()
+    assert "pursuit" not in g.p and n["location"] == g.p["loc"] and g.s["combat"]
+    assert any("catches up" in x for x in g.notes)
+
+
+def test_a_pursuit_that_misses_runs_out_after_its_days():
+    g, n, _ = _fled_from("assassin")
+    g.s["combat"] = None
+    g._guard_here = lambda: None
+    g._prng = lambda *a: _Dice(0.999)
+    g.p["pursuit"]["from"] = g.p["loc"]
+    for _ in range(PURSUIT_DAYS):
+        g._pursuit_tick()
+    assert "pursuit" not in g.p and any("lost" in x for x in g.notes) and not g.s["combat"]
+
+
+def test_a_dead_pursuer_ends_the_pursuit_and_a_guard_town_stops_it():
+    g, n, _ = _fled_from("assassin")
+    g.s["combat"] = None
+    n["is_alive"] = False
+    g._pursuit_tick()
+    assert "pursuit" not in g.p
+    g, n, _ = _fled_from("assassin")
+    g.s["combat"] = None
+    g.loc()["tier"] = 2
+    g._guard_here = lambda: {"role": "guard"}
+    g._pursuit_tick()
+    assert "pursuit" not in g.p and any("watch" in x for x in g.notes)

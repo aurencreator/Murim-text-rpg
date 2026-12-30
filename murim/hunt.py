@@ -63,6 +63,47 @@ class HuntMixin:
                 done.append(th)
                 self._note(msg)
 
+    # ------------------------------------------------------------ pursuit
+    def _is_pursuer(self, n):
+        """Hunters, killers and people you have wronged follow a fugitive; ordinary bandits and beasts stay with their ground."""
+        if n["type"] == "beast" or not n["is_alive"]:
+            return False
+        grp = self.w.get("groups", {}).get(n.get("group"), {})
+        return bool(n["role"] in PURSUER_ROLES or grp.get("kind") == "hunters" or n.get("has_blacklisted_player"))
+
+    def _start_pursuit(self, n):
+        if not self._is_pursuer(n):
+            return ""
+        self.p["pursuit"] = {"npc": n["id"], "left": PURSUIT_DAYS, "from": self.p["loc"]}
+        return f" {n['name']} does not let go so easily; you doubt this is over."
+
+    def _pursuit_tick(self):
+        p = self.p
+        pu = p.get("pursuit")
+        if not pu or self.dead or self.s["combat"]:
+            return
+        n = self.npc(pu["npc"])
+        if not n or not n["is_alive"]:
+            p.pop("pursuit")
+            return
+        loc = self.loc()
+        if loc["tier"] >= 2 and self._guard_here():
+            p.pop("pursuit")
+            self._note(f"The watch stands between you and {n['name']}; the pursuit ends here.")
+            return
+        pu["left"] -= 1
+        d = self.pd()
+        moved = p["loc"] != pu["from"] or bool(p.get("journey"))
+        ch = rules.pursuit_chance(rules.derived(n, armor=n["gear"]["armor"])["haste"], d["haste"], n.get("destiny", 10), p["destiny"], moved, self._concealed())
+        if self._prng("pursue", self.day, n["id"]).random() < ch:
+            p.pop("pursuit")
+            n["location"] = p["loc"]
+            self._note(f"⚠ {n['name']} catches up with you! " + self._start_combat(n["id"], True, ""))
+            return
+        if pu["left"] <= 0:
+            p.pop("pursuit")
+            self._note(f"You seem to have lost {n['name']} for good.")
+
     def _hunt_tick(self):
         if not self._special() or self.dead:
             return

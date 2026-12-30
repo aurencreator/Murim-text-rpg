@@ -311,6 +311,7 @@ class Core:
             self._hunt_tick()
             self._theft_tick()
             self._pet_tick()
+            self._pursuit_tick()
         return passed
 
     def _daily_upkeep(self):

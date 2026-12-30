@@ -535,3 +535,14 @@ def pet_sale_price(pet: dict) -> int:
     """What a handler pays for a pet: a share of a cub of its grade, better for a trained and bonded animal."""
     share = min(0.8, 0.35 + 0.02 * pet.get("level", 1) + 0.002 * pet.get("bond", 0))
     return max(1, int(pet_price(pet["grade"]) * share))
+
+
+def pursuit_chance(haste_them: float, haste_me: float, destiny_them: float = 10, destiny_me: float = 10, moved: bool = False, hidden: bool = False) -> float:
+    """Daily chance a pursuer catches up: their Haste against yours, nudged by luck; halved once you have moved on, cut again while concealed."""
+    share = haste_them / max(1e-9, haste_them + haste_me)
+    ch = PURSUIT_BASE + PURSUIT_SLOPE * share + (destiny_them - destiny_me) * PURSUIT_LUCK
+    if moved:
+        ch *= PURSUIT_MOVED
+    if hidden:
+        ch *= PURSUIT_HIDDEN
+    return max(0.0, min(PURSUIT_MAX, ch))
