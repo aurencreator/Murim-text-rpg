@@ -238,4 +238,5 @@ Commands: `steal <person>` (pickpocket), `steal <item_id>` (an item on a shop or
 - **Upkeep:** a meal lasts 7 days; hungry pets are 20% weaker, starving ones 45% weaker, and at 28 days they leave. `pets [#]`, `feed <#> <item>`, `release <#>`.
 - **In fights:** every companion strikes each round; an enemy turns on one about a quarter of the time; at zero health a pet is downed and heals over days, and dies only to a critical from an enemy two realms stronger. Pets level with victories and bond with feeding.
 - **Cravings (hidden):** some demonic pets, left hungry in a settlement, take a villager off-screen. You carry the sin, the heat and the villagers' goodwill. Nothing is shown in detail and the narrator is told never to reveal the craving beforehand.
-- **Layout addition:** `pets.py`. Honest limits: no balance pass; no way yet to buy or raise pets; pets do not use arts.
+- **Guard and evolution:** `stay <#>` leaves a pet on guard at your house (up to 2 beyond your travelling slots; `call <#>` fetches it back): each fed, standing guard cuts the home robbery chance. At levels 10 and 20 a pet evolves (+25% power each).
+- **Layout addition:** `pets.py`. Honest limits: no balance pass; no way yet to buy or raise pets; no scout or mount roles; pets do not use arts.

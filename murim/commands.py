@@ -21,7 +21,7 @@ HELP = """[bold]Movement[/] explore <n|ne|e|se|s|sw|w|nw> · travel <place> · c
          rumor · board · accept <qid> · quests · turnin <qid> · join · leave · sect [missions|exchange n|trial]
 [bold]Trade[/] shop · buy <item_id> [n] · sell <item_id> [n] · inv · equip <id> [off] · unequip <weapon|offhand|armor> · use <id>
 [bold]Crafting[/] show <item> · craft <item> [n] · repair <item> · inspect <item> · identify <item> · appraise <item> · store <pill> [vial] · take <pill>
-[bold]Services[/] heal | pulse | calm (healer) · bounty (pay fine) · pets [#] · feed <#> <item> · release <#> · tame (in a fight) · bank [deposit|withdraw n] · vault [store|fetch id n] (a free chest at your home village) · pray · study · arena [name]
+[bold]Services[/] heal | pulse | calm (healer) · bounty (pay fine) · pets [#] · feed <#> <item> · release <#> · stay/call <#> (guard the house) · tame (in a fight) · bank [deposit|withdraw n] · vault [store|fetch id n] (a free chest at your home village) · pray · study · arena [name]
 [bold]Arts[/] techniques [id] · slot|unslot <id> · learn <manual> · teach <npc> [n] · fuse <a> <b> · channel [art] · pick <art> · ritual [art] · drain · library [element|kind] · practice <art id|qingong|body|strike|support>
 [bold]Crime[/] steal <person> · steal <item_id> (shelf) · burgle <building> · when caught: return · bribe <copper> · run · fight
 [bold]Violence[/] attack <name> · ambush <name> · duel <name> · raid [name] (hostile bands)
@@ -97,6 +97,7 @@ def dispatch(g, line):
         "buy": lambda: g.buy(arg(0, ""), num(1, 1)), "sell": lambda: g.sell(arg(0, ""), num(1, 1)),
         "tame": lambda: g.tame_info(), "pets": lambda: g.pets(arg(0)), "pet": lambda: g.pets(arg(0)),
         "feed": lambda: g.feed(arg(0, ""), arg(1, "")), "release": lambda: g.release(arg(0, "")),
+        "stay": lambda: g.stay(arg(0, "")), "call": lambda: g.call(arg(0, "")),
         "equip": lambda: g.equip(arg(0, ""), arg(1, "")), "unequip": lambda: g.unequip(arg(0, "")), "use": lambda: g.use(arg(0, "")),
         "heal": lambda: g.healer("heal"), "pulse": lambda: g.healer("pulse"), "calm": lambda: g.healer("calm"),
         "bounty": lambda: g.pay_bounty(), "pray": lambda: g.pray(), "study": lambda: g.study(),

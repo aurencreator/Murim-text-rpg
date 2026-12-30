@@ -6150,3 +6150,81 @@ def test_a_companion_can_land_the_killing_blow_and_earns_the_win(monkeypatch):
     r = g.fight("defend")
     assert not g.s["combat"] and n["is_alive"] is False and "falls" in r["text"]
     assert pet["xp"] == 3 and pet["bond"] == 1
+
+
+def test_a_pet_on_guard_cuts_the_robbery_chance_and_stays_out_of_fights(monkeypatch):
+    from murim import pets as pets_mod
+    monkeypatch.setattr(pets_mod, "PET_TARGET_P", 1.1)
+    g = Game.new("Warden", seed=221)
+    pet = _pet_of(g, grade=4)
+    base = rules.home_rob_chance(10 ** 6, 30)
+    assert rules.home_guard_mult(g.p["pets"], g.day) == 1.0                         # travelling with you it guards nothing
+    assert g.stay("1")["ok"] is True
+    assert g.p["loc"] == g.p["start_loc"] and pet["post"] == "home"
+    m = rules.home_guard_mult(g.p["pets"], g.day)
+    assert 0.0 < m < 0.5
+    assert g.stay("1")["ok"] is False                                              # already on guard
+    pet2 = _pet_of(g, grade=4)
+    pet2["post"] = "home"
+    assert rules.home_guard_mult(g.p["pets"], g.day) < m * 0.6                      # two guards cut it further
+    pet["fed"] = g.day - PET_STARVE_AT                                              # a starving one no longer guards
+    assert rules.home_guard_mult(g.p["pets"], g.day) == pytest.approx(m)
+    pet["fed"] = g.day
+    pet["downed"] = True
+    assert rules.home_guard_mult(g.p["pets"], g.day) == pytest.approx(m)
+    assert base * m < base
+    g2, n = _fight_setup()
+    guard = _pet_of(g2)
+    guard["post"] = "home"
+    _attacker(g2)
+    _rigged(g2)
+    php = guard["hp"]
+    r = g2.fight("defend")
+    assert "tears into" not in r["text"] and "turns on your" not in r["text"] and guard["hp"] == php and n["hp"] == 10 ** 6
+
+
+def test_posting_and_calling_a_pet_needs_your_own_house():
+    g = Game.new("Door", seed=222)
+    pet = _pet_of(g)
+    other = next(l for l in g.w["locations"] if l != g.p["loc"])
+    g.p["loc"] = other
+    assert g.stay("1")["ok"] is False and "post" not in pet
+    g.p["loc"] = g.p["start_loc"]
+    assert g.stay("1")["ok"] is True and pet["post"] == "home"
+    g.p["loc"] = other
+    for r in (g.call("1"), g.feed("1", _food(g, "herb", 1)), g.release("1")):
+        assert r["ok"] is False and "back at your house" in r["text"]
+    g.p["loc"] = g.p["start_loc"]
+    assert g.call("1")["ok"] is True and "post" not in pet
+
+
+def test_guard_pets_do_not_use_up_your_slots_but_the_home_has_a_limit():
+    g = Game.new("Kennel", seed=223)
+    for _ in range(1 + PET_HOME_EXTRA):
+        pet = _pet_of(g)
+        pet["post"] = "home"
+    beast = _beast_npc(g, hp=1)
+    assert len(g.p["pets"]) == 1 + PET_HOME_EXTRA and "cannot lead another" in g._tame_check(beast)
+    g.p["pets"].pop()
+    assert g._tame_check(beast) == ""                                              # a slot is free again
+    walker = _pet_of(g)
+    assert "cannot lead another" in g._tame_check(beast)
+    walker["post"] = "home"
+    g.p["pets"].pop(0)
+    assert g._tame_check(beast) == ""
+
+
+def test_pets_evolve_at_milestone_levels():
+    g = Game.new("Evo", seed=224)
+    pet = _pet_of(g)
+    before = rules.pet_power(pet, g.day)
+    pet["level"], pet["xp"] = PET_EVO_LEVELS[0] - 1, rules.pet_level_xp(PET_EVO_LEVELS[0] - 1) - 3
+    g.notes.clear()
+    g._pets_reward({"pets_in": [pet["id"]]})
+    assert pet["level"] == PET_EVO_LEVELS[0] and pet["evo"] == 1 and any("evolved" in x for x in g.notes)
+    lvl_only = rules.pet_power(dict(pet, evo=0), g.day)
+    assert rules.pet_power(pet, g.day) == pytest.approx(lvl_only * (1 + PET_EVO_STEP))
+    assert rules.pet_power(pet, g.day) > before
+    pet["xp"] = rules.pet_level_xp(pet["level"]) - 3
+    g._pets_reward({"pets_in": [pet["id"]]})
+    assert pet["evo"] == 1                                                         # not at an ordinary level

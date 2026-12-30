@@ -437,7 +437,7 @@ def pet_power(pet: dict, day: int) -> float:
     days = pet_hunger(pet, day)
     hunger = 1.0 if days <= PET_FEED_EVERY else 0.8 if days < PET_STARVE_AT else 0.55
     bond = 0.85 + 0.15 * min(1.0, pet.get("bond", 0) / 20.0)
-    return PET_GRADES[pet["grade"] - 1][1] * (1 + PET_LEVEL_STEP * pet.get("level", 1)) * bond * hunger
+    return PET_GRADES[pet["grade"] - 1][1] * (1 + PET_LEVEL_STEP * pet.get("level", 1)) * (1 + PET_EVO_STEP * pet.get("evo", 0)) * bond * hunger
 
 
 def pet_level_xp(level: int) -> int:
@@ -450,3 +450,12 @@ def tame_chance(will: float, spirit: float, beast_will: float, hp_frac: float, d
     ratio = mine / max(1e-9, mine + beast_will)
     ch = ratio * 0.9 * (1.4 - hp_frac) + 0.003 * destiny + (PET_TAME_FOOD_BONUS if fed else 0.0)
     return max(0.05, min(0.90, ch))
+
+
+def home_guard_mult(pets, day: int) -> float:
+    """Chance multiplier for a robbery: every pet on guard that is fed and on its feet cuts it, the stronger the pet the more."""
+    m = 1.0
+    for x in pets:
+        if x.get("post") == "home" and not x.get("downed") and pet_hunger(x, day) < PET_STARVE_AT:
+            m *= 1.0 / (1.0 + PET_GUARD_K * pet_power(x, day))
+    return m

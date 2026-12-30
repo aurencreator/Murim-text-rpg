@@ -27,7 +27,7 @@ class ActionsMixin:
         if p.get("fx"):
             lines.append("Afflicted: " + self._fx_text(p["fx"]))
         if p.get("pets"):
-            lines.append("Companions: " + ", ".join(f"{x['name']} ({PET_GRADES[x['grade'] - 1][0]} {x['align']}, {'down' if x['downed'] else rules.pet_hunger_word(rules.pet_hunger(x, self.day))})" for x in p["pets"]))
+            lines.append("Companions: " + ", ".join(f"{x['name']} ({PET_GRADES[x['grade'] - 1][0]} {x['align']}, {'down' if x['downed'] else 'on guard at home' if x.get('post') else rules.pet_hunger_word(rules.pet_hunger(x, self.day))})" for x in p["pets"]))
         if self.s.get("show_rolls"):
             P = self._cb_player()
             lo, hi = rules.damage_range(rules.melee_stat(P["d"], P["cat"]) * 2 + P["weapon_power"], P["mw"])

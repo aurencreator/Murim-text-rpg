@@ -80,7 +80,7 @@ class PetMixin:
                 return self._fail("You have no such companion.")
             d = rules.pet_hunger(x, self.day)
             C = self._cb_pet(x)
-            lines = [f"{x['name']}: a {PET_GRADES[x['grade'] - 1][0]} {x['align']} {x['species']}, level {x['level']}, bond {x['bond']}.",
+            lines = [f"{x['name']}: a {PET_GRADES[x['grade'] - 1][0]} {x['align']} {x['species']}, level {x['level']}{', evolved x' + str(x['evo']) if x.get('evo') else ''}, bond {x['bond']}{', on guard at your house' if x.get('post') else ''}.",
                      f"Health {max(0, x['hp'])}/{C['d']['max_hp']}{' (down, resting)' if x['downed'] else ''}. It is {rules.pet_hunger_word(d)}"
                      f" (last fed {d} day{'s' if d != 1 else ''} ago, a meal lasts {PET_FEED_EVERY}).",
                      f"It needs {self._pet_food_text(x)}."]
@@ -95,15 +95,17 @@ class PetMixin:
         for i, x in enumerate(pets, 1):
             d = rules.pet_hunger(x, self.day)
             rows.append([i, x["name"], PET_GRADES[x["grade"] - 1][0], x["align"], x["level"], x["bond"],
-                         "down" if x["downed"] else f"{max(0, x['hp'])}/{self._cb_pet(x)['d']['max_hp']}", rules.pet_hunger_word(d)])
+                         "down" if x["downed"] else f"{max(0, x['hp'])}/{self._cb_pet(x)['d']['max_hp']}", rules.pet_hunger_word(d) + (", on guard at home" if x.get("post") else "")])
         text = rules.table(["#", "Companion", "Grade", "Kind", "Lv", "Bond", "HP", "Hunger"], rows, right=(0, 4, 5, 6))
-        return self._finish(True, f"{text}\nYou can lead {rules.pet_slots(p['realm'])} at your realm. feed <#> <item>, release <#>.", kind="pets")
+        return self._finish(True, f"{text}\nYou can lead {rules.pet_slots(p['realm'])} at your realm. feed <#> <item>, release <#>, stay <#> (guard the house), call <#>.", kind="pets")
 
     def feed(self, ref, item_id):
         p = self.p
         x = self._find_pet(ref)
         if not x:
             return self._fail("Feed whom? (feed <#> <item id>; see 'pets')")
+        if x.get("post") and p["loc"] != p.get("start_loc"):
+            return self._fail(f"{x['name']} is back at your house.")
         if not item_id or item_id not in p["inventory"]:
             return self._fail("You are not carrying that.")
         it = self.item(item_id)
@@ -120,8 +122,34 @@ class PetMixin:
         x = self._find_pet(ref)
         if not x:
             return self._fail("Release whom? (release <#>)")
+        if x.get("post") and self.p["loc"] != self.p.get("start_loc"):
+            return self._fail(f"{x['name']} is back at your house.")
         self.p["pets"].remove(x)
         return self._finish(True, f"You loose {x['name']} and it slinks off into the wild.", kind="release")
+
+    def stay(self, ref):
+        p = self.p
+        x = self._find_pet(ref)
+        if not x:
+            return self._fail("Leave whom on guard? (stay <#>)")
+        if p["loc"] != p.get("start_loc"):
+            return self._fail("A beast can only be left on guard at your own house.")
+        if x.get("post"):
+            return self._fail(f"{x['name']} is already on guard.")
+        x["post"] = "home"
+        return self._finish(True, f"{x['name']} settles by your door. Burglars will think twice, as long as it is fed (feed it when you are home).", kind="stay")
+
+    def call(self, ref):
+        p = self.p
+        x = self._find_pet(ref)
+        if not x or not x.get("post"):
+            return self._fail("Call whom? (call <#>; only pets on guard at home)")
+        if p["loc"] != p.get("start_loc"):
+            return self._fail(f"{x['name']} is back at your house.")
+        if len([y for y in p["pets"] if not y.get("post")]) >= rules.pet_slots(p["realm"]):
+            return self._fail(f"You cannot lead another beast (you can lead {rules.pet_slots(p['realm'])}).")
+        x.pop("post")
+        return self._finish(True, f"{x['name']} falls in at your heel.", kind="call")
 
     def tame_info(self):
         return self._fail("Taming happens in a fight: beat a wild beast down to half its health, then use 'tame' (or 'tame <item>' to offer it something proper to eat).")
@@ -135,8 +163,9 @@ class PetMixin:
             return "The lord of the wild will not be leashed by the likes of you."
         if n["realm"] > p["realm"]:
             return "It stands too far above you to bend to your will."
-        if len(p.setdefault("pets", [])) >= rules.pet_slots(p["realm"]):
-            return f"You cannot lead another beast (you can lead {rules.pet_slots(p['realm'])}). Release one first."
+        pets = p.setdefault("pets", [])
+        if len([x for x in pets if not x.get("post")]) >= rules.pet_slots(p["realm"]) or len(pets) >= rules.pet_slots(p["realm"]) + PET_HOME_EXTRA:
+            return f"You cannot lead another beast (you can lead {rules.pet_slots(p['realm'])}). Release one or leave it on guard at home."
         if n["hp"] > PET_TAME_HP * rules.derived(n, armor=n["gear"]["armor"])["max_hp"]:
             return "It still has too much fight in it. Beat it down to half its health first."
         return ""
@@ -173,7 +202,7 @@ class PetMixin:
     # ------------------------------------------------------------------ in a fight
     def _pet_target(self, c, n):
         """Now and then an enemy's blow goes for a companion instead of you (private dice)."""
-        live = [x for x in self.p.get("pets", []) if not x["downed"]]
+        live = [x for x in self.p.get("pets", []) if not x["downed"] and not x.get("post")]
         if not live:
             return None
         rr = random.Random(f"{self.s['seed']}:pt:{self.day}:{n['id']}:{c['round']}:{self.p['hp']}:{n['hp']}:{len(self.rolls)}")
@@ -194,7 +223,7 @@ class PetMixin:
         """Each companion still standing takes its turn. Returns True when the enemy has fallen."""
         rng = self.rng
         for pt in self.p.get("pets", []):
-            if pt["downed"] or n["hp"] <= 0:
+            if pt["downed"] or pt.get("post") or n["hp"] <= 0:
                 continue
             PD = self._cb_pet(pt)
             pt["hp"] = min(pt["hp"], PD["d"]["max_hp"])
@@ -218,6 +247,9 @@ class PetMixin:
                     pt["xp"] -= rules.pet_level_xp(pt["level"])
                     pt["level"] += 1
                     self._note(f"↑ {pt['name']} grows stronger (level {pt['level']}).")
+                    if pt["level"] in PET_EVO_LEVELS:
+                        pt["evo"] = pt.get("evo", 0) + 1
+                        self._note(f"✦ {pt['name']} changes: its coat, its eyes, its bearing. It has evolved (stage {pt['evo']}).")
 
     def _beast_meat(self, n):
         """Fresh meat from a kill, by private dice so seeded drops stay as they were. Dearer beasts give richer meat."""

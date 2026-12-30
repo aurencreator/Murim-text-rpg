@@ -89,7 +89,7 @@ class BankMixin:
         days = self.day - last
         if days <= 0 or not store:
             return ""
-        chance = rules.home_rob_chance(self._home_wealth(), days)
+        chance = rules.home_rob_chance(self._home_wealth(), days) * rules.home_guard_mult(p.get("pets", []), self.day)
         rr = random.Random(f"{self.s['seed']}:home:{last}:{self.day}")
         if rr.random() >= chance:
             return ""

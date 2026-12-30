@@ -544,3 +544,7 @@ PET_TAME_HP = 0.5                               # a beast must be beaten down to
 PET_TAME_FOOD_BONUS = 0.15
 PET_HEAL_DAILY = 0.20
 PET_ALIGN = {"sacred": "sacred", "demonic": "demonic"}
+PET_EVO_LEVELS = (10, 20)                       # milestones where a pet evolves
+PET_EVO_STEP = 0.25                             # each evolution adds this share to its power
+PET_HOME_EXTRA = 2                              # pets kept at home on guard, beyond the ones that travel with you
+PET_GUARD_K = 1.5                               # how strongly a guard pet cuts the robbery chance (see rules.home_guard_mult)
