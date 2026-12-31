@@ -26,7 +26,7 @@ def instantiate(w, cid):
         return made[cid]
     c = catalog()[cid]
     r = random.Random(cid)                                  # the same card gets the same numbers in every world
-    tid = gen.gen_technique(w, r, c["tier"], c["rarity"], ttype=c["ttype"], element=c["element"], weapon=c["weapon"], forbidden=c["forbidden"])
+    tid = gen.gen_technique(w, r, c["tier"], c["rarity"], ttype=c["ttype"], element=c["element"], weapon=c["weapon"], forbidden=c["forbidden"], formation=c.get("formation"))
     t = w["techniques"][tid]
     t["name"], t["description"], t["align"], t["catalog_id"] = c["name"], c["desc"], c["align"], cid
     made[cid] = tid
@@ -98,6 +98,8 @@ class LibraryMixin:
     def _card_tag(c):
         if c["ttype"] == "strike":
             return f"{c['element'] or 'qi'} strike"
+        if c.get("formation"):
+            return f"{c['element'] + ' ' if c['element'] else ''}{c['formation']} formation"
         return f"{c['weapon']} art" if c["ttype"] == "weapon" else (f"{c['element']} support" if c["element"] else "support") if c["ttype"] == "support" else c["ttype"]
 
     def pick(self, art_id=""):

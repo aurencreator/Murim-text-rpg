@@ -31,6 +31,8 @@ class TechMixin:
         for s, v in (t.get("needs") or {}).items():
             fit = self._art_fit(t)
             parts.append(f"needs {s.title()} {v}" + (f" (power x{fit:.2f} for now)" if fit < 1.0 else ""))
+        if t.get("formation"):
+            parts.append(f"{FIELD_TEXT[t['formation']]} for {FIELD_ROUNDS} rounds")
         if t.get("area") == "sweep":
             parts.append(f"sweep: whole band at full force, one foe x{SWEEP_SINGLE}")
         if t["element"] in ELEMENTS and t["element"] not in self.p["affinity"] and OPPOSED.get(t["element"]) in self.p["affinity"]:

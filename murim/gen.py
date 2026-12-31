@@ -25,7 +25,7 @@ def dist(a, b):
 
 
 # ---------------------------------------------------------------- items
-def gen_technique(w, rng, tier, rarity=None, *, ttype=None, element="any", weapon=None, forbidden=False, origin_sect=None):
+def gen_technique(w, rng, tier, rarity=None, *, ttype=None, element="any", weapon=None, forbidden=False, origin_sect=None, formation=None):
     tier = max(1, min(8, tier))
     rarity = rarity or rng.choices(RARITIES, RARITY_W)[0]
     ttype = ttype or rng.choices(TECH_TYPES, [32, 26, 14, 14, 14])[0]
@@ -38,14 +38,16 @@ def gen_technique(w, rng, tier, rarity=None, *, ttype=None, element="any", weapo
         names = TECH_NAMES["weapon"][wep]
     else:
         names = TECH_NAMES[ttype]
-        if ttype == "support":                                      # support arts have an element: Water heals best, Wood regrows, Void steadies qi
+        if ttype == "support" and formation:                        # a formation keeps whatever element the card gives it
+            elem = element if element in ELEMENTS else None
+        elif ttype == "support":                                    # support arts have an element: Water heals best, Wood regrows, Void steadies qi
             pool = [None, "Water", "Wood", "Void"] + (["Fire"] if rarity == "legendary" else [])
             wts = [25, 35, 25, 10] + ([10] if rarity == "legendary" else [])
             elem = (rng.choices(pool, wts)[0] if element == "any" else (element if element in SUPPORT_ELEM else None))
             names = TECH_NAMES.get(f"support_{elem}", names)
     f = TECH_RARITY_F[rarity]
     pm = round(rng.uniform(0.9, 1.15) * f, 2)
-    effect = (SUPPORT_ELEM[elem][0] or rng.choice(["heal", "heal", "qi"])) if ttype == "support" else None
+    effect = ("formation" if formation else (SUPPORT_ELEM[elem][0] or rng.choice(["heal", "heal", "qi"]))) if ttype == "support" else None
     effects = _tech_effects(rng, ttype, elem, wep, rarity, forbidden)
     area = "sweep" if ttype in ("strike", "weapon") and (ttype == "weapon" or elem in SWEEP_ELEMS) and rng.random() < {"common": 0.2, "uncommon": 0.25, "rare": 0.3, "legendary": 0.35}[rarity] else "single"
     t = {"id": new_id(w, "tec"), "name": f"{ITEM_TIER_PREFIX[tier]} {rng.choice(names)}" + (f" {rng.choice(EPITHETS)}" if rarity in ("rare", "legendary") else ""),
@@ -56,6 +58,9 @@ def gen_technique(w, rng, tier, rarity=None, *, ttype=None, element="any", weapo
          "align": "demonic" if forbidden else rng.choices(["orthodox", "unorthodox"], [70, 30])[0],
          "learn_days": int(rng.uniform(8, 14) * tier * (1 + 0.25 * RARITIES.index(rarity))), "origin_sect": origin_sect,
          "description": f"{_a(rarity).capitalize()} {ttype} art" + (f" of {elem}" if elem else "") + (", forbidden" if forbidden else "") + "."}
+    if formation and ttype == "support":
+        t["formation"] = formation
+        t["description"] = f"{_a(rarity).capitalize()} formation art of {elem}." if elem else f"{_a(rarity).capitalize()} formation art."
     require_valid("technique", t)
     w.setdefault("techniques", {})[t["id"]] = t
     return t["id"]

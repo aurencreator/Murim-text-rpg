@@ -14,12 +14,13 @@ DEMONIC_ELEMS = {"Blood", "Venom", "Dark", "Bone"}
 ALL_SITES = ["market", "temple", "cave", "sect", "beast", "master", "tomb", "vault"]
 
 
-def card(name, ttype, element, tier, rarity, desc, weapon=None, forbidden=False, align=None, sites=None, acquire="manual", recipe=None):
+def card(name, ttype, element, tier, rarity, desc, weapon=None, forbidden=False, align=None, sites=None, acquire="manual", recipe=None, formation=None):
     align = align or ("demonic" if forbidden else "unorthodox" if element in DEMONIC_ELEMS else "orthodox")
     if sites is None:
         sites = ["market", "temple", "sect", "master"] if tier <= 3 else ["sect", "master", "cave", "temple"] if tier <= 5 else ["tomb", "vault", "master"]
     return {"name": name, "ttype": ttype, "element": element, "weapon": weapon, "tier": tier, "rarity": rarity, "forbidden": forbidden,
-            "align": align, "sites": list(sites), "acquire": {"how": acquire, **({"recipe": recipe} if recipe else {})}, "desc": desc}
+            "align": align, "sites": list(sites), "acquire": {"how": acquire, **({"recipe": recipe} if recipe else {})}, "desc": desc,
+            **({"formation": formation} if formation else {})}
 
 
 H = [
@@ -234,8 +235,39 @@ def make_rite(c):
             "sin": round(HEAVY.get(el, 0.0) * t, 1), "bounty": el in ("Blood", "Dark") and "human_kills" in needs}
 
 
+def form(name, kind, element, tier, rarity, desc, **kw):
+    return card(name, "support", element, tier, rarity, desc, formation=kind, **kw)
+
+
+FORM = [
+    # ---- ward fields: blows against you are dulled
+    form("Village Ward Charm", "ward", None, 1, "common", "Paper talismans and a ring of salt; the plain protection every hamlet elder knows.", sites=["market", "temple", "sect", "master"]),
+    form("Willow Veil Array", "ward", "Wood", 2, "uncommon", "Hanging boughs that bend each blow aside.", sites=["market", "temple", "sect", "master"]),
+    form("Mountain Seal Array", "ward", "Earth", 2, "uncommon", "Seals set in the ground until the field stands like a hill around you.", sites=["market", "temple", "sect", "master"]),
+    form("Iron Gate Formation", "ward", "Metal", 3, "rare", "A gate of qi-forged iron that closes around the one who raised it.", sites=["sect", "master", "cave", "temple"]),
+    form("Still Water Mirror Array", "ward", "Water", 4, "rare", "A pool of calm that throws the force of a blow back into the air.", sites=["sect", "master", "cave", "temple"]),
+    form("Frost Wall Formation", "ward", "Ice", 5, "rare", "A rime wall that thickens under every strike.", sites=["sect", "master", "cave", "temple"]),
+    form("Heavenly Void Canopy", "ward", "Void", 7, "legendary", "A sky of emptiness over the caster. Nothing aimed at them arrives whole.", sites=["tomb", "vault", "master"]),
+    # ---- focus fields: your strikes and your companions' hit harder
+    form("Single Heart Array", "focus", None, 2, "uncommon", "A breathing circle that gathers every scattered intent into one.", sites=["market", "temple", "sect", "master"]),
+    form("Rising Sun Focus Array", "focus", "Fire", 3, "rare", "Warm, bright qi that sharpens every blow within the circle.", sites=["sect", "master", "cave", "temple"]),
+    form("Storm Gathering Formation", "focus", "Lightning", 4, "rare", "Static builds in the air until each strike carries a little thunder.", sites=["sect", "master", "cave", "temple"]),
+    form("Bloodtide Frenzy Array", "focus", "Blood", 4, "rare", "A ring drawn in blood that feeds the fighter's fury. Orthodox sects forbid it.", sites=["cave", "master", "tomb"]),
+    form("Starfall Convergence", "focus", "Void", 6, "legendary", "The stars are asked to lean on one fist. Rarely, they agree.", sites=["tomb", "vault", "master"]),
+    # ---- trap fields: whoever strikes you pays
+    form("Hidden Thorn Snares", "trap", None, 1, "common", "Wire, bent saplings and patience; a hunter's trick turned on men.", sites=["market", "temple", "sect", "master"]),
+    form("Ember Mine Array", "trap", "Fire", 3, "rare", "Coals buried in a circle that burst under the first heavy footstep.", sites=["sect", "master", "cave", "temple"]),
+    form("Venom Thread Net", "trap", "Venom", 3, "uncommon", "Fine threads steeped in poison that sting those who cross them.", sites=["market", "sect", "master", "cave"]),
+    form("Earth Dragon Snare", "trap", "Earth", 4, "uncommon", "The ground itself turns, and a heel catches in stone.", sites=["sect", "master", "cave", "temple"]),
+    form("Frozen Pit Formation", "trap", "Ice", 4, "rare", "A pit of black ice that opens beneath an overextended step.", sites=["sect", "master", "cave", "temple"]),
+    form("Lightning Cage Formation", "trap", "Lightning", 5, "rare", "Rods of qi that close into a cage the moment a blade enters it.", sites=["sect", "master", "cave", "temple"]),
+    form("Bone Garden Array", "trap", "Bone", 5, "rare", "Ribs and teeth planted like flowers; they grab what they can.", sites=["cave", "master", "tomb"]),
+    form("Nine Hells Trap Formation", "trap", "Dark", 6, "legendary", "A field of shadow that takes something from every attacker.", sites=["tomb", "vault", "master"]),
+]
+
+
 def build():
-    cards = H + generated()
+    cards = H + generated() + FORM
     for i, c in enumerate(cards):
         c["id"] = f"art_{i:03d}"
     nsig = len(H)

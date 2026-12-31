@@ -8508,5 +8508,440 @@
   },
   "desc": "Recorded on a scroll found in a flooded cave. A tier-8 qi body art.",
   "id": "art_365"
+ },
+ {
+  "name": "Village Ward Charm",
+  "ttype": "support",
+  "element": null,
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Paper talismans and a ring of salt; the plain protection every hamlet elder knows.",
+  "formation": "ward",
+  "id": "art_366"
+ },
+ {
+  "name": "Willow Veil Array",
+  "ttype": "support",
+  "element": "Wood",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Hanging boughs that bend each blow aside.",
+  "formation": "ward",
+  "id": "art_367"
+ },
+ {
+  "name": "Mountain Seal Array",
+  "ttype": "support",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Seals set in the ground until the field stands like a hill around you.",
+  "formation": "ward",
+  "id": "art_368"
+ },
+ {
+  "name": "Iron Gate Formation",
+  "ttype": "support",
+  "element": "Metal",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A gate of qi-forged iron that closes around the one who raised it.",
+  "formation": "ward",
+  "id": "art_369"
+ },
+ {
+  "name": "Still Water Mirror Array",
+  "ttype": "support",
+  "element": "Water",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A pool of calm that throws the force of a blow back into the air.",
+  "formation": "ward",
+  "id": "art_370"
+ },
+ {
+  "name": "Frost Wall Formation",
+  "ttype": "support",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A rime wall that thickens under every strike.",
+  "formation": "ward",
+  "id": "art_371"
+ },
+ {
+  "name": "Heavenly Void Canopy",
+  "ttype": "support",
+  "element": "Void",
+  "weapon": null,
+  "tier": 7,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A sky of emptiness over the caster. Nothing aimed at them arrives whole.",
+  "formation": "ward",
+  "id": "art_372"
+ },
+ {
+  "name": "Single Heart Array",
+  "ttype": "support",
+  "element": null,
+  "weapon": null,
+  "tier": 2,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A breathing circle that gathers every scattered intent into one.",
+  "formation": "focus",
+  "id": "art_373"
+ },
+ {
+  "name": "Rising Sun Focus Array",
+  "ttype": "support",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Warm, bright qi that sharpens every blow within the circle.",
+  "formation": "focus",
+  "id": "art_374"
+ },
+ {
+  "name": "Storm Gathering Formation",
+  "ttype": "support",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Static builds in the air until each strike carries a little thunder.",
+  "formation": "focus",
+  "id": "art_375"
+ },
+ {
+  "name": "Bloodtide Frenzy Array",
+  "ttype": "support",
+  "element": "Blood",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "cave",
+   "master",
+   "tomb"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A ring drawn in blood that feeds the fighter's fury. Orthodox sects forbid it.",
+  "formation": "focus",
+  "id": "art_376"
+ },
+ {
+  "name": "Starfall Convergence",
+  "ttype": "support",
+  "element": "Void",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "The stars are asked to lean on one fist. Rarely, they agree.",
+  "formation": "focus",
+  "id": "art_377"
+ },
+ {
+  "name": "Hidden Thorn Snares",
+  "ttype": "support",
+  "element": null,
+  "weapon": null,
+  "tier": 1,
+  "rarity": "common",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "market",
+   "temple",
+   "sect",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Wire, bent saplings and patience; a hunter's trick turned on men.",
+  "formation": "trap",
+  "id": "art_378"
+ },
+ {
+  "name": "Ember Mine Array",
+  "ttype": "support",
+  "element": "Fire",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Coals buried in a circle that burst under the first heavy footstep.",
+  "formation": "trap",
+  "id": "art_379"
+ },
+ {
+  "name": "Venom Thread Net",
+  "ttype": "support",
+  "element": "Venom",
+  "weapon": null,
+  "tier": 3,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "market",
+   "sect",
+   "master",
+   "cave"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Fine threads steeped in poison that sting those who cross them.",
+  "formation": "trap",
+  "id": "art_380"
+ },
+ {
+  "name": "Earth Dragon Snare",
+  "ttype": "support",
+  "element": "Earth",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "uncommon",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "The ground itself turns, and a heel catches in stone.",
+  "formation": "trap",
+  "id": "art_381"
+ },
+ {
+  "name": "Frozen Pit Formation",
+  "ttype": "support",
+  "element": "Ice",
+  "weapon": null,
+  "tier": 4,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A pit of black ice that opens beneath an overextended step.",
+  "formation": "trap",
+  "id": "art_382"
+ },
+ {
+  "name": "Lightning Cage Formation",
+  "ttype": "support",
+  "element": "Lightning",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "orthodox",
+  "sites": [
+   "sect",
+   "master",
+   "cave",
+   "temple"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Rods of qi that close into a cage the moment a blade enters it.",
+  "formation": "trap",
+  "id": "art_383"
+ },
+ {
+  "name": "Bone Garden Array",
+  "ttype": "support",
+  "element": "Bone",
+  "weapon": null,
+  "tier": 5,
+  "rarity": "rare",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "cave",
+   "master",
+   "tomb"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "Ribs and teeth planted like flowers; they grab what they can.",
+  "formation": "trap",
+  "id": "art_384"
+ },
+ {
+  "name": "Nine Hells Trap Formation",
+  "ttype": "support",
+  "element": "Dark",
+  "weapon": null,
+  "tier": 6,
+  "rarity": "legendary",
+  "forbidden": false,
+  "align": "unorthodox",
+  "sites": [
+   "tomb",
+   "vault",
+   "master"
+  ],
+  "acquire": {
+   "how": "manual"
+  },
+  "desc": "A field of shadow that takes something from every attacker.",
+  "formation": "trap",
+  "id": "art_385"
  }
 ]

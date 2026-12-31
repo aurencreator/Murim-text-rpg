@@ -6792,3 +6792,79 @@ def test_a_dead_pursuer_ends_the_pursuit_and_a_guard_town_stops_it():
     g._guard_here = lambda: {"role": "guard"}
     g._pursuit_tick()
     assert "pursuit" not in g.p and any("watch" in x for x in g.notes)
+
+
+# ---- formation arts: ward, focus and trap fields
+def _formation_game(kind, element=None, seed=51):
+    g = _tech_game(seed, realm=2)
+    tid = gen.gen_technique(g.w, g.rng, 3, "rare", ttype="support", element=element, formation=kind)
+    g.p["techniques"][tid] = g.day
+    g.w["techniques"][tid]["needs"] = {}
+    foe = _fight_with(g, role="bandit")
+    foe["hp"] = 10 ** 6
+    g.p["hp"] = g.pd()["max_hp"]
+    g.p["qi"] = g.pd()["max_qi"]
+    return g, tid, foe
+
+
+def test_a_formation_is_a_support_art_with_a_field_kind_and_no_healing():
+    g, tid, _ = _formation_game("ward", "Earth")
+    t = g.w["techniques"][tid]
+    assert t["ttype"] == "support" and t["effect"] == "formation" and t["formation"] == "ward" and t["element"] == "Earth"
+    g.s["combat"] = None
+    r = g.channel(tid)
+    assert not r["ok"] and "formation" in r["text"]
+
+
+def test_laying_a_ward_dulls_enemy_blows_for_three_rounds():
+    g, tid, foe = _formation_game("ward")
+    g.p["hp"] = 10 ** 6
+    g.s["combat"]["field"] = None
+    r = g.fight("technique", tech=tid)
+    assert r["ok"] and "dulled" in r["text"]
+    f = g.s["combat"]["field"]
+    assert f["kind"] == "ward" and 0 < f["cut"] <= FIELD_MAX_CUT and f["left"] == FIELD_ROUNDS - 1
+    assert g._field_cut(g.s["combat"], 100, [])  == 100 - int(100 * f["cut"])
+
+
+def test_a_field_fades_after_its_rounds():
+    g, tid, foe = _formation_game("focus")
+    g.fight("technique", tech=tid)
+    c = g.s["combat"]
+    assert c["field"]["kind"] == "focus"
+    for _ in range(FIELD_ROUNDS):
+        g.p["hp"] = g.pd()["max_hp"]
+        if g.s["combat"] is None:
+            break
+        g.fight("defend")
+    assert not (g.s["combat"] or {}).get("field")
+
+
+def test_a_focus_field_raises_your_damage_and_your_companions():
+    g, tid, foe = _formation_game("focus")
+    c = g.s["combat"]
+    assert g._field_focus(c) == 1.0
+    g._set_field(c, g.w["techniques"][tid], dict(g._cb_player(), tfit=1.0), [])
+    assert 1.0 < g._field_focus(c) <= 1 + FIELD_MAX_FOCUS
+
+
+def test_a_trap_hurts_and_afflicts_whoever_strikes_you():
+    g, tid, foe = _formation_game("trap", "Fire")
+    c = g.s["combat"]
+    g._set_field(c, g.w["techniques"][tid], dict(g._cb_player(), tfit=1.0), [])
+    hp, lines = foe["hp"], []
+    assert not g._field_trap(c, foe, g._cb_npc(foe), lines)
+    assert foe["hp"] == hp - c["field"]["dmg"] and any("springs" in x for x in lines)
+    foe["hp"] = 1
+    assert g._field_trap(c, foe, g._cb_npc(foe), [])                 # a weak enemy dies in its own trap
+
+
+def test_the_formation_cards_are_in_the_library_and_keep_their_kind():
+    from murim import library
+    cards = [c for c in library.catalog().values() if c.get("formation")]
+    assert len(cards) == 20 and {c["formation"] for c in cards} == set(FIELD_KINDS)
+    g = _tech_game(52, realm=2)
+    cid = next(c["id"] for c in cards if c["name"] == "Ember Mine Array")
+    tid = library.instantiate(g.w, cid)
+    t = g.w["techniques"][tid]
+    assert t["formation"] == "trap" and t["element"] == "Fire" and t["name"] == "Ember Mine Array"

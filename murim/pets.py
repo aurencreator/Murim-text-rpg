@@ -428,6 +428,7 @@ class PetMixin:
                 cds[pt["id"]] = PET_ART_EVERY
             dmg, crit, info = self._hit(PD, E, kind, defending=(e_act == "defend"))
             dealt = max(1, int(dmg / hp_mult)) if hp_mult > 1 else dmg
+            dealt = max(1, int(dealt * self._field_focus(c)))
             n["hp"] -= dealt
             self.rolls.append(self._fmt_hit(pt["name"], info, dmg, crit) + (f" (band synergy: ÷{hp_mult:.2f} → {dealt})" if hp_mult > 1 else ""))
             if use_art:

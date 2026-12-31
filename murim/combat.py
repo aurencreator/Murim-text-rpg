@@ -172,6 +172,55 @@ class CombatMixin:
             c["regen"] = {"hp": max(1, int(P["d"]["max_hp"] * REGEN_SHARE * (1 + 0.1 * T["tier"]) * fit)), "left": 3}
             lines.append("New growth knits your wounds a little each round.")
 
+    # ---- formation fields: laid with your turn, they last a few rounds
+    def _set_field(self, c, T, P, lines):
+        kind = T["formation"]
+        pw = T["power_mult"] * (OVER_REALM_POWER if self._art_over(T) else 1.0) * P["tfit"] * (0.8 + 0.1 * T["tier"])
+        f = {"kind": kind, "art": T["name"], "left": FIELD_ROUNDS, "element": T["element"], "tier": T["tier"], "pw": round(pw, 2)}
+        if kind == "ward":
+            f["cut"] = min(FIELD_MAX_CUT, FIELD_WARD_CUT * pw)
+            lines.append(f"{T['name']} settles over you: blows against you are dulled by {f['cut'] * 100:.0f}% for {FIELD_ROUNDS} rounds.")
+        elif kind == "focus":
+            f["bonus"] = min(FIELD_MAX_FOCUS, FIELD_FOCUS * pw)
+            lines.append(f"{T['name']} hums around you: your strikes and your companions' hit {f['bonus'] * 100:.0f}% harder for {FIELD_ROUNDS} rounds.")
+        else:
+            f["dmg"] = max(1, int(P["d"]["max_hp"] * FIELD_TRAP_SHARE * pw))
+            lines.append(f"{T['name']} lays hidden lines around you: whoever strikes pays about {f['dmg']} damage, for {FIELD_ROUNDS} rounds.")
+        c["field"] = f
+
+    def _field_cut(self, c, dmg, lines):
+        f = c.get("field")
+        if f and f["kind"] == "ward" and dmg > 0:
+            cut = min(dmg - 1, int(dmg * f["cut"])) if dmg > 1 else 0
+            if cut > 0:
+                lines.append(f"{f['art']} dulls the blow ({cut} turned aside).")
+            return dmg - cut
+        return dmg
+
+    def _field_focus(self, c):
+        f = c.get("field")
+        return 1 + f["bonus"] if f and f["kind"] == "focus" else 1.0
+
+    def _field_trap(self, c, n, E, lines):
+        """An attacker walks into a trap field: it takes damage and may be afflicted. True if that kills it."""
+        f = c.get("field")
+        if not f or f["kind"] != "trap":
+            return False
+        n["hp"] -= f["dmg"]
+        txt = ""
+        st = ELEM_STATUS.get(f["element"]) or "stun"
+        txt = self._fx_apply(c["fx_e"], st, f["tier"], FIELD_TRAP_CHANCE, f["dmg"], rules.tech_power(f["tier"] - 1), E["d"][STATUS_LIB[st]["res"]], n["name"], f["art"])
+        lines.append(f"{n['name']} springs {f['art']} and takes {f['dmg']} damage." + (f" {txt}" if txt else ""))
+        return n["hp"] <= 0
+
+    def _field_tick(self, c, lines):
+        f = c.get("field")
+        if f:
+            f["left"] -= 1
+            if f["left"] <= 0:
+                c.pop("field")
+                lines.append(f"{f['art']} fades.")
+
     def _wood_tick(self, c, P, lines):
         rg = c.get("regen")
         if rg:
@@ -638,6 +687,7 @@ class CombatMixin:
                 lines.append(f"You strike from behind your {P['guard_name']}.")
             dmg, crit, info = self._hit(P, E, kind, defending=(e_act == "defend"), coat=cv, force_crit=force)
             dealt = max(1, int(dmg / hp_mult)) if hp_mult > 1 else dmg
+            dealt = max(1, int(dealt * self._field_focus(c)))
             n["hp"] -= dealt
             self.rolls.append(self._fmt_hit("You", info, dmg, crit) + (f" (band synergy: ÷{hp_mult:.2f} → {dealt})" if hp_mult > 1 else ""))
             key = (T["id"] if T else p["element"]) if kind == "technique" else P["cat"]
@@ -710,6 +760,9 @@ class CombatMixin:
                 if rs < sl:
                     lines.append(f"You slip past {n['name']}'s blow.")
                     return
+            if not force and self._field_trap(c, n, E, lines):
+                outcome = "win"
+                return
             guarding = action == "defend" or guarded
             if kind == "attack" and guarding and not force and P.get("guard", 0.0) > 0 and not E.get("ignore_guard"):
                 chp = rules.parry_chance(P["guard"], P["gmast"], P["d"]["poise_total"], rules.melee_stat(E["d"], E["cat"]))
@@ -737,6 +790,7 @@ class CombatMixin:
             if st.get("dirty") and c["round"] == 1:
                 dmg = int(dmg * 1.5)
                 lines.append(f"{n['name']} fights dirty!")
+            dmg = self._field_cut(c, dmg, lines)
             wd = c.get("ward")
             if wd and wd["hp"] > 0:
                 soak = min(dmg, wd["hp"])
@@ -813,7 +867,11 @@ class CombatMixin:
                 if outcome or self.dead:
                     break
                 if who == "p":
-                    if is_support:
+                    if is_support and T.get("formation"):
+                        p["qi"] -= tcost
+                        self._set_field(c, T, P, lines)
+                        p["mastery"][T["id"]] = p["mastery"].get(T["id"], 0) + 1.0
+                    elif is_support:
                         p["qi"] -= tcost
                         spw = T["power_mult"] * (OVER_REALM_POWER if self._art_over(T) else 1.0) * P["tfit"] * SUPPORT_ELEM.get(T["element"], (None, 1.0))[1]
                         if T["effect"] == "regen":
@@ -878,6 +936,7 @@ class CombatMixin:
                 else:
                     self._wood_tick(c, P, lines)
         if not outcome:
+            self._field_tick(c, lines)
             self._tick_members(c, lines)
         if c.get("charge") and not releasing:
             c["charge"]["left"] -= 1
@@ -958,6 +1017,7 @@ class CombatMixin:
             links += 1
             dm, cr, inf = self._hit(E, P, "attack", defending=guarding, gshare=gshare)
             got = max(1, int(dm * rule["share"]))
+            got = self._field_cut(c, got, lines)
             wd = c.get("ward")
             if wd and wd["hp"] > 0:
                 soak = min(got, wd["hp"])

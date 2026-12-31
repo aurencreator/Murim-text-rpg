@@ -583,3 +583,14 @@ PURSUIT_BASE, PURSUIT_SLOPE, PURSUIT_MAX, PURSUIT_LUCK = 0.10, 0.50, 0.85, 0.004
 PURSUIT_MOVED = 0.5                             # chance multiplier once you have left the place you fled from
 PURSUIT_HIDDEN = 0.4                            # chance multiplier while you are concealed
 PURSUER_ROLES = ("assassin",)
+
+# ---- formation arts: a support art that spends your turn to lay a field over the fight
+FIELD_KINDS = ("ward", "focus", "trap")
+FIELD_ROUNDS = 3                                # rounds a field lasts, counting the round it is laid
+FIELD_WARD_CUT, FIELD_MAX_CUT = 0.30, 0.60      # share of enemy damage turned aside (x art power), and its ceiling
+FIELD_FOCUS, FIELD_MAX_FOCUS = 0.25, 0.80       # bonus to your damage and your companions' (x art power), and its ceiling
+FIELD_TRAP_SHARE = 0.10                         # trap damage to each attacker, as a share of your max HP (x art power)
+FIELD_TRAP_CHANCE = 0.6                         # chance the trap's status takes hold
+FIELD_TEXT = {"ward": "a ward field: blows against you are dulled",
+              "focus": "a focus field: your strikes and your companions' hit harder",
+              "trap": "a trap field: whoever strikes you pays for it"}

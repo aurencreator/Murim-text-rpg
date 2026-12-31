@@ -151,6 +151,8 @@ class StatusMixin:
             t = next((self._tech(x) for x in p["slots"] if self._tech(x) and self._tech(x)["ttype"] == "support"), None)
         if not t or t["ttype"] != "support":
             return self._fail("Name a support art you know (channel <art id>).")
+        if t.get("formation"):
+            return self._fail(f"The {t['name']} is a formation: it needs a fight to lay its field over.")
         if p.get("channel_day") != self.day:
             p["channel_day"], p["channel_n"] = self.day, 0
         if p["channel_n"] >= 2:
