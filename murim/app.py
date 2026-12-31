@@ -8,6 +8,8 @@ import argparse
 import json
 import mimetypes
 import os
+import shutil
+import subprocess
 import sys
 import threading
 import webbrowser
@@ -18,6 +20,36 @@ from .appcore import App
 
 WEB = Path(__file__).parent / "web"
 METHODS = {"state", "new", "do", "narrate", "forge_prompt", "forge_write", "export", "import"}
+
+
+TEXT_BROWSERS = ("w3m", "lynx", "links", "elinks", "www-browser", "browsh")      # cannot run the page's JavaScript
+
+
+def _is_wsl():
+    try:
+        return "microsoft" in Path("/proc/version").read_text().lower()
+    except OSError:
+        return False
+
+
+def open_browser(url):
+    """Open the page in a real browser. In WSL that means the Windows one; a terminal browser is never used. True if one was started."""
+    if _is_wsl():
+        for cmd in (["wslview", url], ["explorer.exe", url], ["cmd.exe", "/c", "start", "", url]):
+            if shutil.which(cmd[0]):
+                try:
+                    subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    return True
+                except OSError:
+                    continue
+        return False
+    try:
+        b = webbrowser.get()
+    except webbrowser.Error:
+        return False
+    if any(t in (getattr(b, "name", "") or "").lower() for t in TEXT_BROWSERS):
+        return False
+    return bool(b.open(url))
 
 
 def make_handler(app, lock):
@@ -73,8 +105,9 @@ def main(argv=None):
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(app, threading.Lock()))
     url = f"http://127.0.0.1:{a.port}/"
     print(f"Murim is running at {url}  (Ctrl+C to stop; saves in {home})")
+    print(f"If no window opens, open {url} in your normal (Windows) browser.")
     if not a.no_browser:
-        threading.Timer(0.5, lambda: webbrowser.open(url)).start()
+        threading.Timer(0.5, lambda: open_browser(url)).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

@@ -6992,3 +6992,24 @@ def test_the_local_server_answers_the_page_and_its_calls(tmp_path):
             assert e.code == 404
     finally:
         srv.shutdown()
+
+
+def test_the_launcher_uses_the_windows_browser_in_wsl_and_never_a_terminal_browser(monkeypatch):
+    from murim import app
+    started = []
+    monkeypatch.setattr(app, "_is_wsl", lambda: True)
+    monkeypatch.setattr(app.shutil, "which", lambda c: "/x/" + c if c == "explorer.exe" else None)
+    monkeypatch.setattr(app.subprocess, "Popen", lambda cmd, **kw: started.append(cmd))
+    assert app.open_browser("http://127.0.0.1:8765/") and started == [["explorer.exe", "http://127.0.0.1:8765/"]]
+    monkeypatch.setattr(app.shutil, "which", lambda c: None)
+    assert not app.open_browser("http://x/")                                   # nothing to open it with: print the address instead
+    monkeypatch.setattr(app, "_is_wsl", lambda: False)
+
+    class Text:
+        name = "w3m"
+        def open(self, url): raise AssertionError("must not open a terminal browser")
+    monkeypatch.setattr(app.webbrowser, "get", lambda: Text())
+    assert not app.open_browser("http://x/")
+    Good = type("Good", (), {"name": "firefox", "open": lambda self, url: True})
+    monkeypatch.setattr(app.webbrowser, "get", lambda: Good())
+    assert app.open_browser("http://x/")
