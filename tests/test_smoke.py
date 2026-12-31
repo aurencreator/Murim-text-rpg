@@ -6868,3 +6868,127 @@ def test_the_formation_cards_are_in_the_library_and_keep_their_kind():
     tid = library.instantiate(g.w, cid)
     t = g.w["techniques"][tid]
     assert t["formation"] == "trap" and t["element"] == "Fire" and t["name"] == "Ember Mine Array"
+
+
+# ---- the app layer (browser page): story beats, scene packets, kept narration
+def _app(tmp_path, seed=61):
+    from murim.appcore import App
+    a = App(tmp_path)
+    a.new("Han", seed=seed)
+    return a
+
+
+def test_app_menus_cost_no_ai_but_a_conversation_is_a_story_beat(tmp_path):
+    a = _app(tmp_path)
+    for cmd in ("status", "look", "inv", "map", "quests", "techniques"):
+        r = a.do(cmd)
+        assert r["ok"] and r["beat"] is None, cmd
+    people = [x for x in a.g.loc()["residents"] if a.g.npc(x)["is_alive"]]
+    r = a.do("talk " + a.g.npc(people[0])["name"].split()[0])
+    assert r["beat"] and r["beat"]["kind"] == "talk"
+
+
+def test_app_arriving_somewhere_new_and_a_fight_ending_are_beats(tmp_path):
+    a = _app(tmp_path)
+    before = a._snap()
+    a.g.p["loc"] = next(k for k in a.g.w["locations"] if k != a.g.p["loc"])
+    assert a._beat_kind("look", before, "") == "arrival"
+    before = {"combat": True, "loc": a.g.p["loc"], "day": a.g.day}
+    assert a._beat_kind("a", before, "") == "fight_end"                         # no combat now, there was one
+    a.g.s["combat"] = {"enemy": next(iter(a.g.w["npcs"])), "round": 1}
+    assert a._beat_kind("a", {"combat": True, "loc": a.g.p["loc"], "day": a.g.day}, "") is None   # a round of a fight is not a beat
+    assert a._beat_kind("attack", {"combat": False, "loc": a.g.p["loc"], "day": a.g.day}, "") == "fight_start"
+    a.g.s["combat"] = None
+
+
+def test_the_scene_packet_is_short_exact_and_grows_no_longer_with_the_game(tmp_path):
+    a = _app(tmp_path)
+    long = "x " * 3000
+    r = a._beat("event", "rest 30", long)
+    assert len(r["user"]) < 1400 and "rest 30" in r["user"] and r["system"]
+    for i in range(30):
+        a.narrate(f"Scene number {i}. It went on and on and on.")
+    again = a._beat("event", "rest 30", long)
+    assert len(again["user"]) < 1700                                           # only the last two told lines ride along
+    assert "Scene number 29" in again["user"] and "Scene number 5" not in again["user"]
+
+
+def test_narration_is_kept_in_the_save_and_survives_a_reload(tmp_path):
+    from murim.appcore import App
+    a = _app(tmp_path)
+    assert a.narrate("The lane is quiet.", "arrival") and not a.narrate("   ")
+    b = App(tmp_path)
+    assert b.state()["story"][-1]["text"] == "The lane is quiet."
+    for i in range(60):
+        b.narrate(f"line {i}")
+    assert len(App(tmp_path).g.s["story"]) <= 40
+
+
+def test_the_opening_directive_never_reaches_the_player_but_does_reach_the_narrator(tmp_path):
+    a = _app(tmp_path)
+    r = a.new("Mei", seed=62)
+    assert "OPENING SCENE" not in r["text"] and "OPENING SCENE" in r["beat"]["user"] and r["beat"]["kind"] == "intro"
+
+
+def test_forge_offers_are_taken_out_of_the_text_and_can_be_written(tmp_path):
+    a = _app(tmp_path)
+    seen = None
+    for _ in range(40):
+        r = a.do("explore n")
+        if r["forge"]:
+            seen = r
+            break
+        a.do("look")
+    if seen is None:                                                           # offers are dice-driven; force one
+        eid = next(iter(a.g.w["locations"]))
+        a.g._queue_forge(eid)
+        seen = a.do("look")
+    assert "[forge" not in seen["text"] and seen["forge"]
+    card = seen["forge"][0]
+    q = a.forge_prompt([card])
+    assert card["id"] in q["user"] and "JSON" in q["system"]
+    fields = {k: ("Quiet Willow" if k == "name" else "A calm place that remembers old rain.") for k in card["fields"]}
+    if "blurb" in fields:
+        fields["blurb"] = fields.pop("description", fields["blurb"])
+    assert a.forge_write(card["id"], fields)["ok"]
+
+
+def test_export_and_import_move_a_whole_life_between_homes(tmp_path):
+    from murim.appcore import App
+    a = _app(tmp_path / "one")
+    a.do("look")
+    a.narrate("Kept.")
+    blob = a.export_blob()
+    b = App(tmp_path / "two")
+    assert not b.state()["has_game"]
+    assert b.import_blob(blob) and b.state()["name"] == "Han" and b.state()["story"][-1]["text"] == "Kept."
+    assert not b.import_blob("not json")
+
+
+def test_a_command_that_crashes_is_reported_not_raised(tmp_path, monkeypatch):
+    from murim import appcore
+    a = _app(tmp_path)
+    monkeypatch.setattr(appcore, "dispatch", lambda g, line: 1 / 0)
+    r = a.do("look")
+    assert not r["ok"] and "safe" in r["text"]
+
+
+def test_the_local_server_answers_the_page_and_its_calls(tmp_path):
+    import json, threading, urllib.request
+    from http.server import ThreadingHTTPServer
+    from murim.app import make_handler
+    a = _app(tmp_path)
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(a, threading.Lock()))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}/"
+    try:
+        assert b"<title>Murim</title>" in urllib.request.urlopen(base).read()
+        post = lambda m, d: json.loads(urllib.request.urlopen(urllib.request.Request(base + "api/" + m, json.dumps(d).encode())).read())
+        assert post("do", {"line": "status"})["ok"] and post("state", {})["has_game"]
+        try:
+            urllib.request.urlopen(base + "../README.md")
+            assert False
+        except urllib.error.HTTPError as e:
+            assert e.code == 404
+    finally:
+        srv.shutdown()

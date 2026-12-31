@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Murim</title>
+<style>
+:root{
+  --bg:#f2ebdb; --panel:#e9e0cc; --ink:#2b2520; --dim:#7b6f60; --line:#cfc3aa;
+  --accent:#a8341f; --jade:#3f7d68; --story:#3a2f25; --win:#1f1a16; --wintext:#e8dfd0;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#14110f; --panel:#1d1915; --ink:#e8dfd0; --dim:#9a8d7a; --line:#332c25;
+    --accent:#d65a40; --jade:#6bb59a; --story:#f0e6d3; --win:#0d0b09; --wintext:#e8dfd0;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14110f; --panel:#1d1915; --ink:#e8dfd0; --dim:#9a8d7a; --line:#332c25;
+  --accent:#d65a40; --jade:#6bb59a; --story:#f0e6d3; --win:#0d0b09; --wintext:#e8dfd0;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Georgia,"Iowan Old Style","Palatino Linotype",serif;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 6px}
+.brand{font-size:1.05rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.top .where{color:var(--dim);font-size:.9rem;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 0 10px}
+.bar{font:12px/1 ui-monospace,Menlo,Consolas,monospace;color:var(--dim)}
+.bar i{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:5px;overflow:hidden}
+.bar b{display:block;height:100%;width:0;border-radius:3px;transition:width .3s}
+.bar.hp b{background:var(--accent)} .bar.qi b{background:var(--jade)}
+main{padding:16px 0 150px}
+.entry{margin:0 0 14px;scroll-margin-top:96px}
+.cmd{color:var(--accent);font:600 .9rem ui-monospace,Menlo,Consolas,monospace}
+.cmd:before{content:"› "}
+.prose{white-space:pre-wrap;margin:0}
+.prose.err{color:var(--accent)}
+.tag{font:600 .72rem ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin-right:.5em}
+pre.win{background:var(--win);color:var(--wintext);font:13.5px/1.35 "DejaVu Sans Mono",Menlo,Consolas,monospace;padding:12px 14px;border-radius:6px;overflow-x:auto;margin:6px 0;white-space:pre}
+.story{border-left:3px solid var(--accent);padding:2px 0 2px 14px;color:var(--story);font-size:1.06rem;font-style:italic;white-space:pre-wrap}
+.story.wait{color:var(--dim)}
+.note{color:var(--jade);font-size:.92rem}
+.act{display:inline-block;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:6px 12px;cursor:pointer;font-size:.9rem}
+.act:hover{border-color:var(--accent)}
+.hint{color:var(--dim);font-size:.85rem;margin-top:4px}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 0 calc(10px + env(safe-area-inset-bottom))}
+.quick{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.quick::-webkit-scrollbar{display:none}
+.quick button{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 13px;font-size:.88rem;cursor:pointer;white-space:nowrap}
+.quick button:hover{border-color:var(--accent)}
+.quick button.hot{border-color:var(--accent);color:var(--accent)}
+.row{display:flex;gap:8px}
+.row input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:16px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.row input:focus{outline:2px solid var(--accent);outline-offset:0}
+.go{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:0 18px;cursor:pointer;font-weight:600}
+.meter{color:var(--dim);font-size:.75rem;margin-top:6px;display:flex;justify-content:space-between;gap:8px}
+.meter a{color:var(--dim);cursor:pointer;text-decoration:underline}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px 20px;margin:28px 0}
+.card h1{margin:0 0 6px;font-size:1.5rem;letter-spacing:.06em}
+.card p{margin:.4em 0 1em;color:var(--dim)}
+.card input[type=text],.card input[type=password],.card select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:4px 0 12px;font-size:16px}
+.card label{display:block;font-size:.85rem;color:var(--dim)}
+.opt{display:flex;gap:10px;align-items:flex-start;margin:8px 0;cursor:pointer;color:var(--ink);font-size:.95rem}
+.opt input{margin-top:5px}
+.opt small{display:block;color:var(--dim)}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);max-width:520px;width:calc(100% - 32px);padding:0}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog .card{margin:0;border:0}
+.hidden{display:none!important}
+.small{font-size:.82rem}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.ghost{background:none;border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top"><span class="brand">Murim</span><span class="where" id="where"></span></div>
+    <div class="bars hidden" id="bars">
+      <div class="bar hp"><span id="hpt"></span><i><b id="hpb"></b></i></div>
+      <div class="bar qi"><span id="qit"></span><i><b id="qib"></b></i></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="main" aria-live="polite">
+  <div class="card" id="boot"><h1>Murim</h1><p id="bootmsg">Waking the world…</p></div>
+</main>
+
+<footer class="hidden" id="foot">
+  <div class="wrap">
+    <div class="quick" id="quick"></div>
+    <form class="row" id="form" autocomplete="off">
+      <input id="line" type="text" placeholder="What do you do?" enterkeyhint="send" autocapitalize="off" spellcheck="false">
+      <button class="go" type="submit">Go</button>
+    </form>
+    <div class="meter"><span id="mode"></span><span><a id="open-set">Settings</a></span></div>
+  </div>
+</footer>
+
+<dialog id="set">
+  <form method="dialog" class="card">
+    <h1 style="font-size:1.2rem">Settings</h1>
+    <p class="small">Menus, shops, fights and every number come from the game itself and cost no AI. AI is only used for the story moments: arriving, talking, a fight starting or ending, big events.</p>
+    <label class="opt"><input type="radio" name="mode" value="off"><span>No AI<small>Plain game text. Free, works offline.</small></span></label>
+    <label class="opt"><input type="radio" name="mode" value="copy"><span>Copy to a chatbot<small>A button copies a short scene so you can paste it into any chatbot for prose.</small></span></label>
+    <label class="opt"><input type="radio" name="mode" value="api"><span>My own API key<small>Story moments are narrated automatically, a few hundred tokens each. Billed to your API account.</small></span></label>
+    <div id="apibox" class="hidden">
+      <label>Anthropic API key<input type="password" id="key" placeholder="sk-ant-…" autocomplete="off"></label>
+      <label>Model<input type="text" id="model"></label>
+      <p class="small">The key stays in this browser and is sent only to api.anthropic.com.</p>
+    </div>
+    <p class="small" id="usage"></p>
+    <div class="btnrow">
+      <button class="ghost" id="exp" type="button">Export save</button>
+      <button class="ghost" id="imp" type="button">Import save</button>
+      <button class="ghost" id="newlife" type="button">New life</button>
+      <button class="go" value="close" style="padding:8px 16px">Done</button>
+    </div>
+    <input type="file" id="file" accept=".json,application/json" class="hidden">
+  </form>
+</dialog>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const cfg = Object.assign({mode: "off", key: "", model: "claude-haiku-5-5"}, store.get("murim.cfg", {}));
+const usage = Object.assign({inp: 0, out: 0, calls: 0}, store.get("murim.usage", {}));
+let bridge, state = {has_game: false}, busy = false, hist = [], hi = 0;
+
+/* ---------- bridges: a local server, or the engine itself in the browser (Pyodide) ---------- */
+async function serverBridge(){
+  const r = await fetch("api/ping", {cache: "no-store"});
+  if (!r.ok) throw new Error("no server");
+  return {kind: "server", async call(m, p){
+    const x = await fetch("api/" + m, {method: "POST", body: JSON.stringify(p || {})});
+    return x.json();
+  }};
+}
+function loadScript(src){
+  return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("Could not load " + src)); document.head.appendChild(s); });
+}
+async function pyBridge(){
+  const base = new URLSearchParams(location.search).get("pyodide") || "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
+  $("#bootmsg").textContent = "Loading the engine (first visit takes a moment)…";
+  await loadScript(base + "pyodide.js");
+  const py = await loadPyodide({indexURL: base});
+  const zip = await (await fetch("murim.zip")).arrayBuffer();
+  py.unpackArchive(zip, "zip", {extractDir: "/app"});
+  py.runPython(
+    "import sys, os, json\nsys.path.insert(0, '/app')\nos.environ['MURIM_HOME'] = '/tmp/murim-save'\n" +
+    "from murim.appcore import App\napp = App()\ndef _call(m, p):\n    return json.dumps(app.call(m, json.loads(p)))\n");
+  const call = py.globals.get("_call");
+  const saved = store.get("murim.save", null);
+  if (saved) call("import", JSON.stringify({blob: saved}));
+  const keep = ["new", "do", "narrate", "forge_write", "import"];
+  return {kind: "pyodide", async call(m, p){
+    const out = JSON.parse(call(m, JSON.stringify(p || {})));
+    if (keep.includes(m)) store.set("murim.save", JSON.parse(call("export", "{}")).blob);
+    return out;
+  }};
+}
+
+/* ---------- drawing ---------- */
+const main = $("#main");
+function scroll(){ window.scrollTo({top: document.body.scrollHeight, behavior: "smooth"}); }
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function blocks(text){
+  const out = []; let cur = null;
+  for (const l of text.split("\n")){
+    if (l.startsWith("╔")){ cur = {win: true, lines: [l]}; out.push(cur); }
+    else if (cur && cur.win){ cur.lines.push(l); if (l.startsWith("╚")) cur = null; }
+    else { if (!cur){ cur = {win: false, lines: []}; out.push(cur); } cur.lines.push(l); }
+  }
+  return out;
+}
+function drawText(text, cls){
+  const box = el("div", "entry");
+  for (const b of blocks(text.trim())){
+    if (b.win){ box.appendChild(el("pre", "win", b.lines.join("\n"))); continue; }
+    const t = b.lines.join("\n").trim();
+    if (!t) continue;
+    const p = el("p", "prose" + (cls ? " " + cls : ""));
+    for (const line of t.split("\n")){
+      const m = line.match(/^\[([A-Za-z][A-Za-z ]{1,24})\]\s*(.*)$/);
+      const d = el("div");
+      if (m){ d.appendChild(el("span", "tag", m[1])); d.appendChild(document.createTextNode(m[2])); }
+      else d.textContent = line;
+      p.appendChild(d);
+    }
+    box.appendChild(p);
+  }
+  main.appendChild(box);
+  if (box.offsetHeight > innerHeight * 0.55) box.scrollIntoView({block: "start", behavior: "smooth"}); else scroll();
+  return box;
+}
+function drawCmd(line){ main.appendChild(el("div", "entry cmd", line)); }
+function drawStory(text, wait){ const e = el("div", "entry story" + (wait ? " wait" : ""), text); main.appendChild(e); scroll(); return e; }
+
+function paintState(s){
+  state = s || {has_game: false};
+  const on = state.has_game;
+  $("#bars").classList.toggle("hidden", !on);
+  $("#foot").classList.toggle("hidden", !on);
+  $("#where").textContent = on ? `${state.name} · ${state.realm} · day ${state.day} · ${state.place}` : "";
+  if (on){
+    $("#hpt").textContent = `HP ${state.hp[0]}/${state.hp[1]}`; $("#hpb").style.width = (100 * state.hp[0] / Math.max(1, state.hp[1])) + "%";
+    $("#qit").textContent = `Qi ${state.qi[0]}/${state.qi[1]}`; $("#qib").style.width = (100 * state.qi[0] / Math.max(1, state.qi[1])) + "%";
+  }
+  paintQuick();
+}
+const QUICK = [["Look","look"],["Status","status"],["Pack","inv"],["Map","map"],["Quests","quests"],["Arts","techniques"],["Pets","pets"],["Shop","shop"],["Board","board"],["Rest","rest"],["Help","help"]];
+const FILL = [["Travel…","travel "],["Talk…","talk "],["Train…","train "],["Meditate","meditate"]];
+function paintQuick(){
+  const q = $("#quick"); q.textContent = "";
+  const add = (label, fn, hot) => { const b = el("button", hot ? "hot" : "", label); b.type = "button"; b.onclick = fn; q.appendChild(b); };
+  if (!state.has_game) return;
+  if (state.caught){
+    [["Return it","return"],["Run","run"],["Fight","fight"]].forEach(([l,c]) => add(l, () => run(c), true));
+    add("Bribe…", () => fill("bribe "));
+  } else if (state.in_combat){
+    [["Attack","a"],["Technique","t"],["Defend","d"],["Flee","f"]].forEach(([l,c]) => add(l, () => run(c), true));
+  }
+  QUICK.forEach(([l,c]) => add(l, () => run(c)));
+  FILL.forEach(([l,c]) => add(l, c.endsWith(" ") ? () => fill(c) : () => run(c)));
+}
+function fill(prefix){ const i = $("#line"); i.value = prefix; i.focus(); }
+function modeLine(){
+  const t = {off: "No AI", copy: "Copy to a chatbot", api: `Own key · ${usage.inp + usage.out} tokens used`}[cfg.mode];
+  $("#mode").textContent = "Narration: " + t;
+}
+
+/* ---------- the AI, only at story moments ---------- */
+async function ai(system, user, max){
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {"content-type": "application/json", "x-api-key": cfg.key, "anthropic-version": "2023-06-01",
+              "anthropic-dangerous-direct-browser-access": "true"},
+    body: JSON.stringify({model: cfg.model, max_tokens: max, system, messages: [{role: "user", content: user}]})
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error((j.error && j.error.message) || ("HTTP " + r.status));
+  usage.inp += (j.usage && j.usage.input_tokens) || 0; usage.out += (j.usage && j.usage.output_tokens) || 0; usage.calls++;
+  store.set("murim.usage", usage); modeLine();
+  return (j.content || []).map(b => b.text || "").join("").trim();
+}
+async function narrate(beat){
+  if (cfg.mode === "api" && cfg.key){
+    const w = drawStory("…", true);
+    try {
+      const t = await ai(beat.system, beat.user, 300);
+      w.textContent = t; w.classList.remove("wait");
+      await bridge.call("narrate", {text: t, kind: beat.kind});
+    } catch (e){ w.textContent = "(The narrator is silent: " + e.message + ")"; }
+  } else if (cfg.mode === "copy"){
+    const box = el("div", "entry");
+    const b = el("button", "act", "Copy this scene for a chatbot"); b.type = "button";
+    b.onclick = async () => {
+      const txt = beat.system + "\n\n" + beat.user;
+      try { await navigator.clipboard.writeText(txt); b.textContent = "Copied. Paste it into your chatbot."; }
+      catch { const ta = el("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); b.textContent = "Copied."; }
+      if (!box.querySelector("textarea")){
+        const ta = el("textarea"); ta.placeholder = "Paste the chatbot's story here to keep it in your story (optional)";
+        ta.rows = 3; ta.style.cssText = "width:100%;margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px;color:inherit";
+        const keep = el("button", "act", "Keep it"); keep.type = "button"; keep.style.marginTop = "6px";
+        keep.onclick = async () => { if (ta.value.trim()){ await bridge.call("narrate", {text: ta.value, kind: beat.kind}); drawStory(ta.value.trim()); box.remove(); } };
+        box.appendChild(ta); box.appendChild(keep);
+      }
+    };
+    box.appendChild(b); main.appendChild(box); scroll();
+  }
+}
+async function forge(cards){
+  if (cfg.mode !== "api" || !cfg.key || !cards.length) return;
+  try {
+    const q = await bridge.call("forge_prompt", {cards});
+    const raw = await ai(q.system, q.user, 500);
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (!m) return;
+    const data = JSON.parse(m[0]); const done = [];
+    for (const c of cards){
+      if (!data[c.id]) continue;
+      const r = await bridge.call("forge_write", {id: c.id, data: data[c.id]});
+      if (r.ok) done.push(r.text.replace(/^Written and fixed for good: /, "").replace(/\.$/, ""));
+    }
+    if (done.length) main.appendChild(el("div", "entry note", "✦ Written into the world: " + done.join(", ")));
+  } catch (e){ /* a card that cannot be written simply keeps its generated name */ }
+}
+
+/* ---------- playing ---------- */
+async function show(r){
+  drawText(r.text, r.ok ? "" : "err");
+  paintState(r.state);
+  if (r.died){
+    const e = r.epitaph || {};
+    drawText(`[the end] ${e.name || "The character"} is dead${e.cause ? " (" + e.cause + ")" : ""}. Start a new life from Settings.`);
+    $("#foot").classList.add("hidden");
+  }
+  if (r.beat) await narrate(r.beat);
+  if (r.forge && r.forge.length) await forge(r.forge);
+}
+async function run(line){
+  line = (line || "").trim();
+  if (!line || busy) return;
+  busy = true;
+  try {
+    hist.push(line); hi = hist.length;
+    drawCmd(line);
+    await show(await bridge.call("do", {line}));
+  } catch (e){ drawText("Something broke: " + e.message, "err"); }
+  busy = false; $("#line").focus();
+}
+async function begin(name){
+  main.textContent = ""; busy = true;
+  try { await show(await bridge.call("new", {name})); } catch (e){ drawText("Something broke: " + e.message, "err"); }
+  busy = false;
+}
+function startScreen(note){
+  main.textContent = ""; paintState({has_game: false});
+  const c = el("div", "card");
+  c.appendChild(el("h1", "", "Murim"));
+  c.appendChild(el("p", "", note || "A life in the jianghu. Everything you do is decided by the game's rules and dice; the story is told around it."));
+  const l = el("label", "", "Name"); const i = el("input"); i.type = "text"; i.maxLength = 30; i.value = ""; i.placeholder = "Han Seol"; l.appendChild(i);
+  const b = el("button", "go", "Begin a life"); b.type = "button"; b.style.padding = "10px 22px";
+  b.onclick = () => begin(i.value.trim() || "Wanderer");
+  i.onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); b.click(); } };
+  c.appendChild(l); c.appendChild(b); main.appendChild(c); i.focus();
+}
+
+/* ---------- settings ---------- */
+function paintSettings(){
+  document.querySelectorAll('input[name=mode]').forEach(r => r.checked = r.value === cfg.mode);
+  $("#apibox").classList.toggle("hidden", cfg.mode !== "api");
+  $("#key").value = cfg.key; $("#model").value = cfg.model;
+  $("#usage").textContent = `AI calls this browser has made: ${usage.calls} (${usage.inp} tokens in, ${usage.out} out).`;
+}
+function saveCfg(){ store.set("murim.cfg", cfg); modeLine(); }
+document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => { cfg.mode = r.value; paintSettings(); saveCfg(); });
+$("#key").oninput = e => { cfg.key = e.target.value.trim(); saveCfg(); };
+$("#model").oninput = e => { cfg.model = e.target.value.trim() || "claude-haiku-5-5"; saveCfg(); };
+$("#open-set").onclick = () => { paintSettings(); $("#set").showModal(); };
+$("#newlife").onclick = () => { $("#set").close(); startScreen("Begin a new life. The old one stays only as a faint echo."); };
+$("#exp").onclick = async () => {
+  const b = (await bridge.call("export", {})).blob;
+  const a = el("a"); a.href = URL.createObjectURL(new Blob([b], {type: "application/json"})); a.download = "murim-save.json"; a.click();
+};
+$("#imp").onclick = () => $("#file").click();
+$("#file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = await bridge.call("import", {blob: await f.text()});
+  $("#set").close(); main.textContent = "";
+  if (r.ok){ paintState(r.state); await run("recap"); } else startScreen("That file holds no living game.");
+};
+$("#form").onsubmit = e => { e.preventDefault(); const i = $("#line"); const v = i.value; i.value = ""; run(v); };
+$("#line").onkeydown = e => {
+  if (e.key === "ArrowUp" && hist.length){ hi = Math.max(0, hi - 1); e.target.value = hist[hi] || ""; e.preventDefault(); }
+  if (e.key === "ArrowDown" && hist.length){ hi = Math.min(hist.length, hi + 1); e.target.value = hist[hi] || ""; e.preventDefault(); }
+};
+
+/* ---------- boot ---------- */
+(async () => {
+  modeLine();
+  try { bridge = await serverBridge(); } catch {
+    try { bridge = await pyBridge(); } catch (e){ $("#bootmsg").textContent = "The engine could not start: " + e.message; return; }
+  }
+  const s = await bridge.call("state", {});
+  main.textContent = "";
+  if (!s.has_game) return startScreen();
+  paintState(s);
+  for (const x of (s.story || []).slice(-3)) drawStory(x.text);
+  await run("recap");
+})();
+</script>
+</body>
+</html>

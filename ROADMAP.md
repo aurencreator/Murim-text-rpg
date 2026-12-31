@@ -24,7 +24,7 @@ A text game played inside an AI chat. A Python engine owns every rule, number an
 Grouped, with my suggested order inside each group.
 - **Around the home:** house upgrades (carpenter), second homes (land office), thieves traced and goods recovered, enemies raiding your house, training places.
 - **Companions:** the beast tamer path (pets themselves are built).
-- **Combat depth:** a compact combat window to save tokens (build only if asked). Built: pursuit, enemy chains and dual wielding, formation arts.
+- **Combat depth:** the browser app (v3.0) now covers the token-saving window idea; a loose-sentence parser for the app is an open idea. Built: pursuit, enemy chains and dual wielding, formation arts.
 - **People:** populated villages and families, romance and relationships (no explicit or coercive mechanics), teaching, quest reward menus.
 - **Bigger world:** living world (heirs, sect rise and fall), past lives leaving traces, founding your own sect, bigger caravans.
 - **Survival:** hunger, thirst, exhaustion.
