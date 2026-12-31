@@ -33,7 +33,8 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .bar i{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:5px;overflow:hidden}
 .bar b{display:block;height:100%;width:0;border-radius:3px;transition:width .3s}
 .bar.hp b{background:var(--accent)} .bar.qi b{background:var(--jade)}
-main{padding:16px 0 150px;min-width:0}
+html{scroll-padding-bottom:calc(var(--fh,130px) + 12px)}
+main{padding:16px 0 calc(var(--fh,130px) + 28px);min-width:0}
 .wide{max-width:1280px}
 .top{gap:10px}
 .day{font:700 .95rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border:1px solid var(--accent);border-radius:999px;padding:6px 12px;white-space:nowrap}
@@ -213,7 +214,7 @@ async function pyBridge(){
 
 /* ---------- drawing ---------- */
 const main = $("#main");
-function scroll(){ window.scrollTo({top: document.body.scrollHeight, behavior: "smooth"}); }
+function scroll(){ window.scrollTo({top: document.documentElement.scrollHeight, behavior: "smooth"}); }
 function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function blocks(text){
   const out = []; let cur = null;
@@ -426,6 +427,7 @@ $("#scrim").onclick = closeDrawers;
 document.querySelectorAll(".side .close").forEach(b => b.onclick = closeDrawers);
 $("#mapclose").onclick = () => $("#mapdlg").close();
 addEventListener("resize", fit);
+if (window.ResizeObserver){ const ro = new ResizeObserver(fit); ro.observe(document.querySelector("header")); ro.observe($("#foot")); }
 addEventListener("keydown", e => {
   if (e.key === "Escape") closeDrawers();
   if ((e.key === "m" || e.key === "M") && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || "")){ e.preventDefault(); openMap(); }
