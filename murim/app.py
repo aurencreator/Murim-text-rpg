@@ -19,7 +19,7 @@ from pathlib import Path
 from .appcore import App
 
 WEB = Path(__file__).parent / "web"
-METHODS = {"state", "new", "do", "narrate", "forge_prompt", "forge_write", "export", "import"}
+METHODS = {"state", "new", "do", "narrate", "forge_prompt", "forge_write", "export", "import", "panels", "map"}
 
 
 TEXT_BROWSERS = ("w3m", "lynx", "links", "elinks", "www-browser", "browsh")      # cannot run the page's JavaScript

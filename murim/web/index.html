@@ -33,7 +33,32 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .bar i{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:5px;overflow:hidden}
 .bar b{display:block;height:100%;width:0;border-radius:3px;transition:width .3s}
 .bar.hp b{background:var(--accent)} .bar.qi b{background:var(--jade)}
-main{padding:16px 0 150px}
+main{padding:16px 0 150px;min-width:0}
+.wide{max-width:1280px}
+.top{gap:10px}
+.day{font:700 .95rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border:1px solid var(--accent);border-radius:999px;padding:6px 12px;white-space:nowrap}
+.day:empty{display:none}
+.tabs{display:flex;gap:6px;padding:0 0 8px}
+.tabs button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:6px 8px;font-size:.88rem;cursor:pointer}
+.tabs button:hover{border-color:var(--accent)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr)}
+.side{position:fixed;top:0;bottom:0;width:min(340px,92vw);z-index:20;background:var(--bg);border:1px solid var(--line);padding:14px;overflow:auto;transition:transform .2s}
+.side.left{left:0;transform:translateX(-105%)} .side.right{right:0;transform:translateX(105%)}
+.side.open{transform:none}
+.side .close{float:right;border:0;background:none;font-size:1.5rem;line-height:1;cursor:pointer;color:var(--dim)}
+.side pre.win{font-size:11.5px;padding:10px;margin:0 0 14px}
+.side .empty{color:var(--dim);font-size:.9rem}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:15}
+@media (min-width:1200px){
+  .layout{grid-template-columns:320px minmax(0,1fr) 320px;gap:16px}
+  .side{position:sticky;top:var(--hh,112px);height:calc(100vh - var(--hh,112px) - var(--fh,122px));width:auto;z-index:1;border:0;padding:16px 0 0;transform:none!important;transition:none}
+  .side .close,.tabs{display:none}
+  footer .wrap{padding-left:352px;padding-right:352px}
+}
+#mapdlg{max-width:640px}
+#mapdlg .card{padding:16px}
+#mapdlg pre.win{font-size:13px;margin:8px 0 12px}
+#mapdlg h1{font-size:1.1rem;margin:0}
 .entry{margin:0 0 14px;scroll-margin-top:96px}
 .cmd{color:var(--accent);font:600 .9rem ui-monospace,Menlo,Consolas,monospace}
 .cmd:before{content:"› "}
@@ -78,22 +103,30 @@ dialog .card{margin:0;border:0}
 </head>
 <body>
 <header>
-  <div class="wrap">
-    <div class="top"><span class="brand">Murim</span><span class="where" id="where"></span></div>
+  <div class="wrap wide">
+    <div class="top"><span class="brand">Murim</span><span class="day" id="day"></span><span class="where" id="where"></span></div>
     <div class="bars hidden" id="bars">
       <div class="bar hp"><span id="hpt"></span><i><b id="hpb"></b></i></div>
       <div class="bar qi"><span id="qit"></span><i><b id="qib"></b></i></div>
+    </div>
+    <div class="tabs hidden" id="tabs">
+      <button type="button" id="t-left">Character</button><button type="button" id="t-right">Pack</button><button type="button" id="t-map">Map</button>
     </div>
   </div>
 </header>
 
 <noscript><div class="wrap"><p>Murim needs a normal browser with JavaScript (Chrome, Edge, Firefox, Safari). Open this address there, not in a terminal browser.</p></div></noscript>
-<main class="wrap" id="main" aria-live="polite">
-  <div class="card" id="boot"><h1>Murim</h1><p id="bootmsg">Waking the world…</p></div>
-</main>
+<div class="layout wrap wide">
+  <aside class="side left" id="sideL" aria-label="Character and quests"><button class="close" type="button" aria-label="Close">×</button><div id="panelL"></div></aside>
+  <main id="main" aria-live="polite">
+    <div class="card" id="boot"><h1>Murim</h1><p id="bootmsg">Waking the world…</p></div>
+  </main>
+  <aside class="side right" id="sideR" aria-label="Pack"><button class="close" type="button" aria-label="Close">×</button><div id="panelR"></div></aside>
+</div>
+<div class="scrim hidden" id="scrim"></div>
 
 <footer class="hidden" id="foot">
-  <div class="wrap">
+  <div class="wrap wide">
     <div class="quick" id="quick"></div>
     <form class="row" id="form" autocomplete="off">
       <input id="line" type="text" placeholder="What do you do?" enterkeyhint="send" autocapitalize="off" spellcheck="false">
@@ -102,6 +135,14 @@ dialog .card{margin:0;border:0}
     <div class="meter"><span id="mode"></span><span><a id="open-set">Settings</a></span></div>
   </div>
 </footer>
+
+<dialog id="mapdlg">
+  <div class="card">
+    <h1>Map</h1>
+    <pre class="win" id="mapbody"></pre>
+    <div class="btnrow"><button class="go" id="mapclose" type="button" style="padding:8px 16px">Close</button></div>
+  </div>
+</dialog>
 
 <dialog id="set">
   <form method="dialog" class="card">
@@ -211,14 +252,17 @@ function paintState(s){
   const on = state.has_game;
   $("#bars").classList.toggle("hidden", !on);
   $("#foot").classList.toggle("hidden", !on);
-  $("#where").textContent = on ? `${state.name} · ${state.realm} · day ${state.day} · ${state.place}` : "";
+  $("#day").textContent = on ? `Day ${state.day}` : "";
+  $("#where").textContent = on ? `${state.name} · ${state.realm} · ${state.place}` : "";
+  $("#tabs").classList.toggle("hidden", !on);
+  if (!on) paintPanels(null);
   if (on){
     $("#hpt").textContent = `HP ${state.hp[0]}/${state.hp[1]}`; $("#hpb").style.width = (100 * state.hp[0] / Math.max(1, state.hp[1])) + "%";
     $("#qit").textContent = `Qi ${state.qi[0]}/${state.qi[1]}`; $("#qib").style.width = (100 * state.qi[0] / Math.max(1, state.qi[1])) + "%";
   }
   paintQuick();
 }
-const QUICK = [["Look","look"],["Status","status"],["Pack","inv"],["Map","map"],["Quests","quests"],["Arts","techniques"],["Pets","pets"],["Shop","shop"],["Board","board"],["Rest","rest"],["Help","help"]];
+const QUICK = [["Look","look"],["Map","map"],["Arts","techniques"],["Pets","pets"],["Shop","shop"],["Board","board"],["Rest","rest"],["Help","help"]];
 const FILL = [["Travel…","travel "],["Talk…","talk "],["Train…","train "],["Meditate","meditate"]];
 function paintQuick(){
   const q = $("#quick"); q.textContent = "";
@@ -232,6 +276,31 @@ function paintQuick(){
   }
   QUICK.forEach(([l,c]) => add(l, () => run(c)));
   FILL.forEach(([l,c]) => add(l, c.endsWith(" ") ? () => fill(c) : () => run(c)));
+}
+function winPre(text){ return el("pre", "win", text); }
+function paintPanels(p){
+  const L = $("#panelL"), R = $("#panelR");
+  L.textContent = ""; R.textContent = "";
+  if (!p){ L.appendChild(el("p", "empty", "Your character and quests will appear here.")); return; }
+  L.appendChild(winPre(p.status)); L.appendChild(winPre(p.quests)); R.appendChild(winPre(p.pack));
+}
+async function openMap(){
+  if (!state.has_game) return;
+  const r = await bridge.call("map", {});
+  $("#mapbody").textContent = r.text || "No map yet.";
+  closeDrawers();
+  $("#mapdlg").showModal();
+}
+function drawer(which, open){
+  $("#sideL").classList.toggle("open", open && which === "L");
+  $("#sideR").classList.toggle("open", open && which === "R");
+  $("#scrim").classList.toggle("hidden", !open);
+}
+function closeDrawers(){ drawer("", false); }
+function fit(){
+  const r = document.documentElement.style;
+  r.setProperty("--hh", document.querySelector("header").offsetHeight + "px");
+  r.setProperty("--fh", $("#foot").classList.contains("hidden") ? "0px" : $("#foot").offsetHeight + "px");
 }
 function fill(prefix){ const i = $("#line"); i.value = prefix; i.focus(); }
 function modeLine(){
@@ -300,6 +369,8 @@ async function forge(cards){
 async function show(r){
   drawText(r.text, r.ok ? "" : "err");
   paintState(r.state);
+  if (r.panels) paintPanels(r.panels);
+  fit();
   if (r.died){
     const e = r.epitaph || {};
     drawText(`[the end] ${e.name || "The character"} is dead${e.cause ? " (" + e.cause + ")" : ""}. Start a new life from Settings.`);
@@ -310,6 +381,7 @@ async function show(r){
 }
 async function run(line){
   line = (line || "").trim();
+  if (line.toLowerCase() === "map") return openMap();
   if (!line || busy) return;
   busy = true;
   try {
@@ -347,6 +419,17 @@ function saveCfg(){ store.set("murim.cfg", cfg); modeLine(); }
 document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => { cfg.mode = r.value; paintSettings(); saveCfg(); });
 $("#key").oninput = e => { cfg.key = e.target.value.trim(); saveCfg(); };
 $("#model").oninput = e => { cfg.model = e.target.value.trim() || "claude-haiku-5-5"; saveCfg(); };
+$("#t-left").onclick = () => drawer("L", true);
+$("#t-right").onclick = () => drawer("R", true);
+$("#t-map").onclick = openMap;
+$("#scrim").onclick = closeDrawers;
+document.querySelectorAll(".side .close").forEach(b => b.onclick = closeDrawers);
+$("#mapclose").onclick = () => $("#mapdlg").close();
+addEventListener("resize", fit);
+addEventListener("keydown", e => {
+  if (e.key === "Escape") closeDrawers();
+  if ((e.key === "m" || e.key === "M") && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || "")){ e.preventDefault(); openMap(); }
+});
 $("#open-set").onclick = () => { paintSettings(); $("#set").showModal(); };
 $("#newlife").onclick = () => { $("#set").close(); startScreen("Begin a new life. The old one stays only as a faint echo."); };
 $("#exp").onclick = async () => {
@@ -376,6 +459,8 @@ $("#line").onkeydown = e => {
   main.textContent = "";
   if (!s.has_game) return startScreen();
   paintState(s);
+  paintPanels((await bridge.call("panels", {})).panels);
+  fit();
   for (const x of (s.story || []).slice(-3)) drawStory(x.text);
   await run("recap");
 })();

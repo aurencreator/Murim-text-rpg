@@ -228,6 +228,10 @@ class App:
             return self.new(p.get("name", "Wanderer"))
         if method == "do":
             return self.do(p.get("line", ""))
+        if method == "panels":
+            return {"panels": self.panels()}
+        if method == "map":
+            return {"text": self.map_text()}
         if method == "narrate":
             return {"ok": self.narrate(p.get("text", ""), p.get("kind", "story")), "state": self.state()}
         if method == "forge_prompt":
@@ -240,6 +244,18 @@ class App:
             return {"ok": self.import_blob(p.get("blob", "")), "state": self.state()}
         return {"ok": False, "text": f"Unknown method {method}."}
 
+    # ------------------------------------------------------------ the side panels and the map: read-only, so refreshing them never
+    # swallows a pending event note or adds to the story log the way running the command would
+    def panels(self):
+        g = self.g
+        if g is None:
+            return None
+        return {"status": g._status_text(), "quests": g._quest_window_text(40), "pack": g._inventory_text(40)}
+
+    def map_text(self):
+        from .mapview import render
+        return render(self.g) if self.g is not None else ""
+
     # ------------------------------------------------------------ result shape
     def _result(self, ok, text, beat=None, forge=None, died=False):
-        return {"ok": ok, "text": text, "beat": beat, "forge": forge or [], "died": died, "state": self.state()}
+        return {"ok": ok, "text": text, "beat": beat, "forge": forge or [], "died": died, "state": self.state(), "panels": self.panels()}

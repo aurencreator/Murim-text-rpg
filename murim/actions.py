@@ -64,17 +64,20 @@ class ActionsMixin:
         return self._finish(True, self._status_text(), kind="status")
 
     def inventory(self):
+        return self._finish(True, self._inventory_text(), kind="inventory")
+
+    def _inventory_text(self, width=56):
         p = self.p
         d = self.pd()
         head = [("PACK", f"Purse {rules.money_str(p['money'])}"), f"Load {self.weight():.0f}/{d['carry']:.0f} kg · {len(p['inventory'])} item{'s' if len(p['inventory']) != 1 else ''}"]
         if not p["inventory"]:
-            return self._finish(True, rules.window(head, [("ITEMS", ["Pack empty."])], width=56), kind="inventory")
+            return rules.window(head, [("ITEMS", ["Pack empty."])], width=width)
         lines = []
         for iid, n in p["inventory"].items():
             it = self.item(iid)
             lines.append(f"{iid}  {self.iname(it)} ×{n}" + ("  [worn]" if iid in p["equipped"].values() else ""))
-            lines += rules.wrap(self._stat_line(it), 52, 4)
-        return self._finish(True, rules.window(head, [("ITEMS", lines)], width=56), kind="inventory")
+            lines += rules.wrap(self._stat_line(it), width - 4, 4)
+        return rules.window(head, [("ITEMS", lines)], width=width)
 
     def recap(self):
         if self.dead:

@@ -7013,3 +7013,21 @@ def test_the_launcher_uses_the_windows_browser_in_wsl_and_never_a_terminal_brows
     Good = type("Good", (), {"name": "firefox", "open": lambda self, url: True})
     monkeypatch.setattr(app.webbrowser, "get", lambda: Good())
     assert app.open_browser("http://x/")
+
+
+def test_side_panels_and_map_are_read_only_and_ride_along_with_every_result(tmp_path):
+    a = _app(tmp_path)
+    r = a.do("look")
+    assert set(r["panels"]) == {"status", "quests", "pack"} and r["panels"]["status"].startswith("╔")
+    assert max(len(l) for l in r["panels"]["pack"].split("\n")) <= 46 and "QUEST LOG" in r["panels"]["quests"]
+    log, notes, rolls = list(a.g.s["log"]), list(a.g.notes), list(a.g.s.get("last_rolls", []))
+    a.g._note("pending event")
+    a.panels(); a.map_text(); a.call("panels"); a.call("map")
+    assert a.g.s["log"] == log and a.g.notes == notes + ["pending event"]          # refreshing a panel never swallows an event note
+    assert a.call("map")["text"].startswith("╔") and a.call("panels")["panels"]["pack"]
+    assert App_dead_panels(tmp_path) is None
+
+
+def App_dead_panels(tmp_path):
+    from murim.appcore import App
+    return App(tmp_path / "empty").panels()

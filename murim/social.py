@@ -605,19 +605,22 @@ class SocialMixin:
     def _quest_log_text(self):
         return self._quest_table([q for q in self.s["quests"].values() if q["state"] == "accepted"])
 
-    def _quest_lines(self, qs):
+    def _quest_lines(self, qs, wrap=52):
         lines = []
         for q in qs:
             r = q["reward"]
             lines.append(f"{q['id']}  {rules.money_str(r.get('money', 0))}" + (f" +{r['pts']} pts" if r.get("pts") else "") + f" · due day {q['deadline_day']}")
             for o in q["objectives"]:
-                lines += rules.wrap(o["label"] + (" ✔" if self._obj_done(o) else ""), 52, 4)
-            lines += rules.wrap("From: " + q["story"], 52, 4)
+                lines += rules.wrap(o["label"] + (" ✔" if self._obj_done(o) else ""), wrap, 4)
+            lines += rules.wrap("From: " + q["story"], wrap, 4)
         return lines
 
     def quest_log(self):
+        return self._finish(True, self._quest_window_text(), kind="quest_log")
+
+    def _quest_window_text(self, width=56):
         qs = [q for q in self.s["quests"].values() if q["state"] == "accepted"]
-        return self._finish(True, rules.window([("QUEST LOG", f"{len(qs)} active")], [("ACTIVE", self._quest_lines(qs) or ["No active quests."])], width=56), kind="quest_log")
+        return rules.window([("QUEST LOG", f"{len(qs)} active")], [("ACTIVE", self._quest_lines(qs, width - 4) or ["No active quests."])], width=width)
 
     def _check_quests(self):
         for q in self.s["quests"].values():
