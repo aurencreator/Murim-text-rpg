@@ -7087,7 +7087,7 @@ def test_the_combat_view_is_read_only_complete_and_gone_when_the_fight_ends(tmp_
     v = r["combat"]
     assert v and v["enemy"]["name"] == victim["name"] and v["opening"]["kind"] in ("you_ambush", "noticed")
     assert {x["id"] for x in v["actions"]} >= {"attack", "coat", "duck", "defend", "flee"}
-    assert len(v["you"]["figure"]) >= 4 and len({len(x) for x in v["enemy"]["figure"]}) == 1 and v["enemy"]["hp_word"]
+    assert len(v["you"]["figure"]) >= 8 and len({len(x) for x in v["enemy"]["figure"]}) == 1 and v["enemy"]["hp_word"]
     before, state = json.dumps(a.g.to_dict(), sort_keys=True), a.g.rng.getstate()
     a.g.combat_view(); a.combat(); a.call("combat")
     assert json.dumps(a.g.to_dict(), sort_keys=True) == before and a.g.rng.getstate() == state
@@ -7114,7 +7114,7 @@ def test_every_role_and_beast_has_a_figure_and_the_enemy_faces_the_player():
     from murim.data import NPC_TYPES, BEASTS, WEAPONS
     for w in WEAPONS:
         rows = figures.player_figure(w)
-        assert 4 <= len(rows) <= 6 and len({len(r) for r in rows}) == 1
+        assert 8 <= len(rows) <= 15 and len({len(r) for r in rows}) == 1
     for role in sum((v for k, v in NPC_TYPES.items() if k != "beast"), []):
         assert figures.enemy_figure(role)
     for b in BEASTS:

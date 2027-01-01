@@ -274,3 +274,5 @@ Commands: `steal <person>` (pickpocket), `steal <item_id>` (an item on a shop or
 - **Not yet:** a pre-fight screen with your stealth odds and the choice to strike from the shadows or face them; a band-by-band target chooser; auto-resolving weak fights.
 
 **v3.2.1 fixes.** Dying now really ends the life: the backup save is wiped with the main save (the app used to reload the backup, so you came back at full HP at the start of the fight). The page shows a Fallen card (name, body, realm, age, cause, kills, the other lives in the Hall of the Fallen), then the narrator's epilogue if narration is on, then a new-life form. Beasts are redrawn facing you, and are no longer mirrored.
+
+**Shaded figures.** The combat window figures are now pixel sprites drawn in block shades (▒ ▓ █, with ░ only for highlights), one pixel being two characters: you by weapon, people by role (flipped to face you), beasts facing you. They are composed from head, body and weapon parts in `murim/figures.py`.

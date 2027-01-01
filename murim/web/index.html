@@ -68,7 +68,7 @@ body.fighting #cwin{display:block}
 .fcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
 .fcard h3{margin:0 0 2px;font-size:1rem}
 .fcard .sub{color:var(--dim);font-size:.8rem;margin-bottom:6px}
-pre.fig{margin:6px 0 8px;font:13px/1.15 "DejaVu Sans Mono",Menlo,Consolas,monospace;white-space:pre;overflow:hidden;min-height:5.8em}
+pre.fig{margin:6px 0 8px;font:clamp(4px,1.3vw,10px)/1 "DejaVu Sans Mono",Menlo,Consolas,monospace;white-space:pre;overflow:hidden;min-height:13em}
 .fcard.you pre.fig{color:var(--jade)} .fcard.foe pre.fig{color:var(--accent);text-align:right}
 .fcard.foe{text-align:right}
 .fcard.foe .chips{justify-content:flex-end}
@@ -104,7 +104,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .endcard.win{border-color:var(--jade)} .endcard.win h2{color:var(--jade)}
 @media (max-width:520px){
   .arena{grid-template-columns:1fr 1fr;grid-template-areas:"you foe" "vs vs"} .arena .you{grid-area:you} .arena .foe{grid-area:foe} .arena .vs{grid-area:vs;order:3}
-  pre.fig{font-size:12px}
 }
 #mapdlg{max-width:640px}
 #mapdlg .card{padding:16px}
