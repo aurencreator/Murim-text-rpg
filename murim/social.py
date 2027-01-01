@@ -1,4 +1,5 @@
 """Talking, requests, rumours, shops, items, services, quests, sects."""
+import math
 from .data import *
 from . import rules, gen
 
@@ -54,7 +55,7 @@ class SocialMixin:
         if what not in need:
             return self._fail(f"You can ask for: {', '.join(need)}.")
         bribe = max(0, min(int(bribe), p["money"]))
-        att = self.attitude(n) + min(40, 10 * bribe / (50 * TIERS[max(1, self.loc()['tier'])]["mult"] * 1.8 ** p["realm"]) * n["leanings"]["greed"] / 50)
+        att = self.attitude(n) + min(40, 10 * bribe / (50 * LIVING_SCALE * TIERS[max(1, self.loc()['tier'])]["mult"] * 1.8 ** p["realm"]) * n["leanings"]["greed"] / 50)
         p["money"] -= bribe
         if n["is_hostile"] or n["has_blacklisted_player"]:
             return self._finish(False, f"{n['name']} will not deal with you.", kind="request", granted=False)
@@ -97,7 +98,7 @@ class SocialMixin:
         if self.s["combat"]:
             return self._fail("Not while fighting.")
         p, loc = self.p, self.loc()
-        cost = int(8 * TIERS[max(1, loc["tier"])]["mult"])
+        cost = int(8 * LIVING_SCALE * TIERS[max(1, loc["tier"])]["mult"])
         if _via is None:
             if not ({"inn", "tavern"} & set(loc["buildings"])):
                 return self._fail("You need an inn or tavern to hear rumours (or ask someone friendly).")
@@ -372,7 +373,7 @@ class SocialMixin:
             return self._fail("The healer refuses to treat you.")
         p, d = self.p, self.pd()
         scale = 1.8 ** p["realm"] * TIERS[self.loc()["tier"]]["mult"]
-        costs = {"heal": 60 * scale, "pulse": 40 * scale, "calm": 200 * scale}
+        costs = {"heal": 60 * LIVING_SCALE * scale, "pulse": 40 * LIVING_SCALE * scale, "calm": 200 * LIVING_SCALE * scale}
         if service not in costs:
             return self._fail("Services: heal, pulse, calm.")
         cost = int(costs[service])
@@ -428,7 +429,7 @@ class SocialMixin:
         b = "grand_library" if "grand_library" in loc["buildings"] else "library" if "library" in loc["buildings"] else None
         if not b:
             return self._fail("There is no library here.")
-        cost = int(40 * TIERS[loc["tier"]]["mult"] * (2 if b == "grand_library" else 1) * 1.8 ** self.p["realm"])
+        cost = int(40 * LIVING_SCALE * TIERS[loc["tier"]]["mult"] * (2 if b == "grand_library" else 1) * 1.8 ** self.p["realm"])
         if self.p["money"] < cost:
             return self._fail(f"Access costs {rules.money_str(cost)}.")
         self.p["money"] -= cost
@@ -503,11 +504,10 @@ class SocialMixin:
         rng, p, w = self.rng, self.p, self.w
         loc = self.loc()
         kind = rng.choice(kinds or ["hunt", "fetch", "deliver", "pelts", "camp"])
-        scale = 2.2 ** p["realm"]
+        scale = rules.income_scale(p["realm"])
         q = {"id": gen.new_id(w, "qst"), "kind": kind, "giver": giver["id"], "giver_loc": loc["id"], "objectives": [], "reward": {},
              "deadline_day": self.day + rng.randint(25, 60), "on_fail": {"affinity": -10}, "state": "offered", "story": ""}
         if kind == "hunt":
-            import math
             ang = rng.uniform(0, 6.283)
             r = rng.uniform(15, 50)
             site = gen.make_location(w, rng, max(3, min(WORLD_SIZE - 3, loc["x"] + r * math.cos(ang))),
@@ -518,10 +518,9 @@ class SocialMixin:
             sl["residents"].append(nid)
             q["site"] = site
             q["objectives"] = [{"kind": "npc_dead", "target": nid, "label": f"Slay the outlaw {w['npcs'][nid]['name']} at {sl['name']}"}]
-            q["reward"] = {"money": int(350 * scale * rng.uniform(0.8, 1.3))}
+            q["reward"] = {"money": int(QUEST_PAY["hunt"] * scale * rng.uniform(0.8, 1.3))}
             q["story"] = f"{giver['name']} wants an outlaw dealt with."
         elif kind == "camp":
-            import math
             ang, r = rng.uniform(0, 6.283), rng.uniform(15, 50)
             site = gen.make_location(w, rng, max(3, min(WORLD_SIZE - 3, loc["x"] + r * math.cos(ang))),
                                      max(3, min(WORLD_SIZE - 3, loc["y"] + r * math.sin(ang))), 0, kind="bandit camp")
@@ -532,29 +531,37 @@ class SocialMixin:
             sl["residents"] = list(w["groups"][gid]["members"])
             q["site"] = site
             q["objectives"] = [{"kind": "group_dead", "target": gid, "label": f"Clear out the {w['groups'][gid]['name']} at {sl['name']}"}]
-            q["reward"] = {"money": int(450 * scale * size / 3 * rng.uniform(0.9, 1.3))}
+            q["reward"] = {"money": int(QUEST_PAY["camp"] * scale * size / 3 * rng.uniform(0.9, 1.3))}
             q["story"] = f"{giver['name']} wants a bandit camp cleared."
         elif kind == "pelts":
             sp = gen.pick_beast(rng, p["realm"])
             part = rng.choice([x for x in BEASTS[sp]["parts"] if x != "core"])
             n = rng.randint(1, 3)
             q["objectives"] = [{"kind": "has_part", "species": sp, "part": part, "n": n, "label": f"Bring {n} {sp.title()} {PART_NAME[part]}"}]
-            q["reward"] = {"money": int(170 * scale * n * rng.uniform(0.8, 1.3))}
+            q["reward"] = {"money": int(QUEST_PAY["pelts"] * scale * n * rng.uniform(0.8, 1.3))}
             q["story"] = f"{giver['name']} needs beast materials."
         elif kind == "fetch":
             ik = rng.choice(["herb", "medicine"])
             n = rng.randint(2, 4) if ik == "herb" else 1
             q["objectives"] = [{"kind": "has_item", "item_kind": ik, "n": n, "label": f"Bring {n} {ik}{'s' if n > 1 else ''}"}]
-            q["reward"] = {"money": int(110 * scale * n * rng.uniform(0.8, 1.3))}
+            q["reward"] = {"money": int(QUEST_PAY["fetch" if ik == "medicine" else "fetch_herb"] * scale * n * rng.uniform(0.8, 1.3))}
             q["story"] = f"{giver['name']} needs supplies."
         else:
-            lid = gen.make_stub_rumor(w, rng, loc["x"], loc["y"], set(p["known"]))
+            near = sorted((l for l in w["locations"].values() if l["id"] != loc["id"] and math.hypot(l["x"] - loc["x"], l["y"] - loc["y"]) <= SHORT_ERRAND),
+                          key=lambda l: math.hypot(l["x"] - loc["x"], l["y"] - loc["y"]))
+            lid = None
+            if near and self._prng("errand", giver["id"], self.day).random() < 0.4:
+                lid = near[0]["id"]                                   # a short walk to the next place: the cheapest work there is
+            if lid is None:
+                lid = gen.make_stub_rumor(w, rng, loc["x"], loc["y"], set(p["known"]))
             if lid == loc["id"]:
                 lid = gen.make_location(w, rng, min(WORLD_SIZE - 3, loc["x"] + 30), loc["y"], pick := gen.pick_tier(w, rng, loc["x"] + 30, loc["y"]))
+            dest = w["locations"][lid]
+            dist = math.hypot(dest["x"] - loc["x"], dest["y"] - loc["y"])
             q["target"] = lid
-            q["objectives"] = [{"kind": "visit", "target": lid, "done": False, "label": f"Deliver the parcel to {w['locations'][lid]['name']}"}]
-            q["reward"] = {"money": int(200 * scale * rng.uniform(0.8, 1.3))}
-            q["story"] = f"{giver['name']} needs a parcel carried."
+            q["objectives"] = [{"kind": "visit", "target": lid, "done": False, "label": f"Deliver the parcel to {dest['name']}"}]
+            q["reward"] = {"money": int((QUEST_PAY["deliver"] + DELIVER_PER_UNIT * dist) * scale * rng.uniform(0.85, 1.2))}
+            q["story"] = f"{giver['name']} needs a parcel carried" + (" a short way." if dist <= SHORT_ERRAND else ".")
         w.setdefault("quests", {})
         self.s["quests"][q["id"]] = q
         return q

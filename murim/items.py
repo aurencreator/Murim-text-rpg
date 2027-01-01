@@ -76,16 +76,21 @@ class ItemsMixin:
         return False
 
     # ------------------------------------------------------------ descriptions
+    @staticmethod
+    def _ax(it):
+        a = it.get("affix")
+        return f", {a['name'].lower()}: {a['short']}" if a else ""
+
     def _stat_line(self, it, full=False, known=False):
         k = it["kind"]
         if not known and k in ("medicine", "herb") and self._lore_level(it) < 2:
             s = self._unknown_line(it)
         elif k == "weapon":
             wt = WEAPON_TRAITS.get(it.get("base"))
-            s = f"{it['category']} pow {it['power']}{', ' + wt['short'] if wt else ''}, dur {self._dur_pct(it) * 100:.0f}%" + (f" (worn, works at {self._condition(it) * 100:.0f}%)" if self._condition(it) < 1 else "")
+            s = f"{it['category']} pow {it['power']}{', ' + wt['short'] if wt else ''}{self._ax(it)}, dur {self._dur_pct(it) * 100:.0f}%" + (f" (worn, works at {self._condition(it) * 100:.0f}%)" if self._condition(it) < 1 else "")
         elif k == "armor":
             ac = ARMOR_CLASSES.get(it.get("armor_class"))
-            s = f"poise+{it['poise_bonus']}{', ' + ac['short'] if ac else ''}, dur {self._dur_pct(it) * 100:.0f}%" + (f" (worn, works at {self._condition(it) * 100:.0f}%)" if self._condition(it) < 1 else "")
+            s = f"poise+{it['poise_bonus']}{', ' + ac['short'] if ac else ''}{self._ax(it)}, dur {self._dur_pct(it) * 100:.0f}%" + (f" (worn, works at {self._condition(it) * 100:.0f}%)" if self._condition(it) < 1 else "")
         elif k == "medicine":
             s = f"{it['effect'].replace('_', ' ')}, potency {self._fresh(it) * 100:.0f}%" + self._hidden_tag(it)
         elif k == "breakthrough":

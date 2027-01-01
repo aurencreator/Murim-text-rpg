@@ -3662,11 +3662,24 @@ def test_demo_scenario_builds_a_fire_prodigy_with_a_feud():
 
 def test_threat_and_raid_estimates_count_the_players_best_art():
     from murim.demo import make_demo
-    g = make_demo(seed=2024)
-    foe = next(n for n in g.w["npcs"].values() if n.get("is_hostile") and n["type"] != "beast")
+    foe = None
+    for seed in range(2024, 2044):                        # a foe the fire art can take but the sword alone cannot (the world is seeded, so search for one)
+        g = make_demo(seed=seed)
+        slots = list(g.p["slots"])
+        for f in (n for n in g.w["npcs"].values() if n.get("is_hostile") and n["type"] != "beast"):
+            g.p["slots"] = slots
+            with_art = "hopeless" not in g._threat(f)
+            g.p["slots"] = []
+            if with_art and "hopeless" in g._threat(f):
+                foe = f
+                break
+        if foe:
+            break
+    assert foe is not None
+    g.p["slots"] = slots
     E = g._cb_npc(foe)
     P = g._cb_player()
-    phys = max(1.0, (P["d"]["might"] * 2 + P["weapon_power"]) * 0.8 - E["d"]["poise_total"])
+    phys = max(1.0, (rules.melee_stat(P["d"], P["cat"]) * 2 + P["weapon_power"]) * 0.8 - E["d"]["poise_total"])
     state = g.rng.getstate()
     with_arts = g._my_dpr(E)
     assert g.rng.getstate() == state                      # estimating never moves the game's dice
@@ -7149,3 +7162,101 @@ def test_the_death_result_carries_an_epitaph_and_no_live_game(tmp_path, monkeypa
     assert out["combat"] is None and out["state"]["has_game"] is False and app.g is None
     assert not (tmp_path / "save.json").exists() and not (tmp_path / "save.bak").exists()
     assert App(home=tmp_path).g is None
+
+
+# ---------------------------------------------------------------- v3.3: the economy
+def test_prices_climb_with_tier_and_rarity_and_gear_is_no_longer_copper():
+    from murim.data import RARITIES, PRICE_TIER_STEP
+    for kind in ("weapon", "armor", "medicine", "manual", "herb", "material"):
+        for t in range(1, 8):
+            vals = [rules.item_value(kind, t, r) for r in RARITIES]
+            assert vals == sorted(vals) and len(set(vals)) == 4
+            assert rules.item_value(kind, t + 1, "common") >= 3 * rules.item_value(kind, t, "common")
+    assert rules.item_value("weapon", 1, "common") >= 300 and rules.item_value("armor", 1, "common") >= 250      # silver, not copper
+    assert rules.item_value("weapon", 5, "common") > 100 * rules.item_value("weapon", 1, "common") * 0.4
+    assert rules.item_value("weapon", 1, "legendary") >= 20 * rules.item_value("weapon", 1, "common")
+
+
+def test_rarer_gear_hits_harder_and_rare_gear_carries_effects():
+    from murim.data import RARITIES
+    pw = [rules.weapon_power(2, r) for r in RARITIES]
+    ap = [rules.armor_power(2, r) for r in RARITIES]
+    assert pw == sorted(pw) and ap == sorted(ap) and pw[3] >= 2.5 * pw[0]
+    g = Game.new("Han", seed=5, path=None)
+    for kind in ("weapon", "armor"):
+        seen = {}
+        for r in RARITIES:
+            for n in range(12):
+                it = g.w["items"][gen.gen_item(g.w, g.rng, 2, kind=kind, rarity=r)]
+                seen.setdefault(r, []).append(it)
+        assert all("affix" not in it for it in seen["common"])
+        assert all(it.get("affix") for r in ("uncommon", "rare", "legendary") for it in seen[r])
+        if kind == "weapon":
+            assert all(it["affix"].get("fx") for it in seen["rare"])
+        assert all(len(it["affix"]) >= 3 for it in seen["rare"] + seen["legendary"])
+        assert all(it["affix"]["name"].split()[0] in it["name"] for r in ("uncommon", "rare", "legendary") for it in seen[r])
+
+
+def test_a_rare_weapons_effect_and_an_armours_perk_reach_the_fight():
+    g = Game.new("Han", seed=6, path=None)
+    w = g.w["items"][gen.gen_item(g.w, g.rng, 1, kind="weapon", rarity="rare", category="Sword")]
+    w["affix"] = {"name": "Searing", "fx": ("burn", 0.15), "short": "may burn"}
+    g.p["inventory"][w["id"]] = 1
+    g.p["equipped"]["weapon"] = w["id"]
+    ex = g._weapon_extras()
+    assert ex["w_fx"] and ex["w_fx"][0] in ("burn", "bleed", "stun") and ex["w_fx"][1] >= 0.10 * 0.99
+    w["affix"] = {"name": "Keen", "crit": 0.03, "short": "x"}
+    base = WEAPON_TRAITS[w["base"]].get("crit", 0.0)
+    assert abs(g._weapon_extras()["w_crit"] - (base + 0.03) * g._condition(w)) < 1e-9
+    a = g.w["items"][gen.gen_item(g.w, g.rng, 1, kind="armor", rarity="rare")]
+    a.pop("slot", None)
+    a["affix"] = {"name": "Warded", "resist": 0.3, "short": "x"}
+    g.p["inventory"][a["id"]] = 1
+    g.p["equipped"]["armor"] = a["id"]
+    assert g._armor_trait("resist") > 0.0
+    a["affix"] = {"name": "Reinforced", "dur": 1.3, "short": "x"}
+    b = dict(a); b.pop("max_dur"); b.pop("dur")
+    gen.finish_item(b)
+    assert b["max_dur"] >= int(rules.max_durability(b["tier"], b["rarity"]) * 1.2)
+
+
+def test_a_hamlet_shelf_holds_no_rare_goods_and_no_town_below_a_capital_sells_legendary():
+    from murim.data import SHOP_RARITY_W
+    assert SHOP_RARITY_W[1][2] == 0 and SHOP_RARITY_W[1][3] == 0 and SHOP_RARITY_W[2][3] == 0
+    assert all(SHOP_RARITY_W[t][3] > 0 for t in (3, 4, 5, 6)) and sum(SHOP_RARITY_W[1]) == 100
+
+
+def test_kills_pay_most_deliveries_by_distance_and_errands_least():
+    import math
+    from murim.data import QUEST_PAY, DELIVER_PER_UNIT, SHORT_ERRAND
+    assert QUEST_PAY["hunt"] > 2 * QUEST_PAY["deliver"] and QUEST_PAY["camp"] > QUEST_PAY["hunt"]
+    far = QUEST_PAY["deliver"] + DELIVER_PER_UNIT * 80
+    near = QUEST_PAY["deliver"] + DELIVER_PER_UNIT * 10
+    assert near < (QUEST_PAY["deliver"] + DELIVER_PER_UNIT * 40) < far < QUEST_PAY["hunt"]
+    seen_near, seen_far, hunts = [], [], []
+    for seed in range(40):
+        g = Game.new("Han", seed=seed, path=None)
+        giver = next(n for n in g.w["npcs"].values() if n["is_alive"])
+        loc = g.loc()
+        for _ in range(12):
+            q = g._make_quest(giver, ["deliver"])
+            dest = g.w["locations"][q["target"]]
+            d = math.hypot(dest["x"] - loc["x"], dest["y"] - loc["y"])
+            (seen_near if d <= SHORT_ERRAND else seen_far).append((d, q["reward"]["money"]))
+            h = g._make_quest(giver, ["hunt"])
+            hunts.append(h["reward"]["money"])
+    assert seen_near and seen_far
+    assert max(m for _, m in seen_near) < min(hunts)
+    far_sorted = sorted(seen_far)
+    assert far_sorted[-1][1] > far_sorted[0][1]                          # further pays more
+    assert sum(m for _, m in seen_near) / len(seen_near) < sum(m for _, m in seen_far) / len(seen_far)
+
+
+def test_the_first_days_are_a_little_grind_not_a_wall():
+    from murim.data import START_PURSE, WAGE_BASE
+    g = Game.new("Han", seed=9, path=None)
+    assert g.p["money"] == START_PURSE
+    armour = rules.item_value("armor", 1, "common")
+    assert START_PURSE < armour                                          # cannot buy armour on day one
+    assert 3 <= (armour - START_PURSE) / WAGE_BASE <= 8                  # but a few days of work gets you there
+    assert rules.income_scale(2) == 9.0 and rules.income_scale(0) == 1.0

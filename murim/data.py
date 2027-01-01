@@ -97,7 +97,7 @@ CHAIN_RULES = {"Dagger": dict(max=4, share=0.80, decay=0.75), "Fists": dict(max=
 SLIP_BASE_SHARE, SLIP_SLOPE, SLIP_CAP, SLIP_LUCK = 0.40, 0.50, 0.25, 0.004
 # Your house: the home you wake in holds a free chest. Robbery is rolled lazily (when you next visit) on private dice; per day the chance is
 # HOME_ROB_BASE + HOME_ROB_PER_COPPER x your wealth (goods in the chest plus your purse), capped at HOME_ROB_CAP. Start values, very small on purpose.
-HOME_ROB_BASE, HOME_ROB_PER_COPPER, HOME_ROB_CAP = 0.000005, 5e-10, 0.002
+HOME_ROB_BASE, HOME_ROB_PER_COPPER, HOME_ROB_CAP = 0.000005, 1e-10, 0.002
 HOME_ROB_TAKE = 0.5             # each stack in the chest is taken with this chance when you are robbed (at least one is)
 HOME_REST_DEVIATION = 0.5       # a night in your own bed settles the mind a little more than anywhere else (inn and open ground: 0.3)
 # Guard: what a weapon or shield does for `defend`, parries and the guarded strike (start values, no balance pass yet).
@@ -551,7 +551,7 @@ PET_EVO_STEP = 0.25                             # each evolution adds this share
 PET_HOME_EXTRA = 2                              # pets kept at home on guard, beyond the ones that travel with you
 PET_GUARD_K = 1.5                               # how strongly a guard pet cuts the robbery chance (see rules.home_guard_mult)
 PET_HANDLER_P = {3: 0.50, 4: 0.60, 5: 0.70, 6: 0.80}      # chance a place of this tier has a beast handler
-PET_CUB_PRICE = 150                             # copper for a grade-1 cub; each grade costs PET_PRICE_STEP times the one below
+PET_CUB_PRICE = 450                             # copper for a grade-1 cub; each grade costs PET_PRICE_STEP times the one below
 PET_PRICE_STEP = 2.6
 PET_CUB_STOCK = 3
 PET_CUB_WINDOW = 10                             # days before a handler's stock turns over
@@ -599,3 +599,43 @@ FIELD_TEXT = {"ward": "a ward field: blows against you are dulled",
 AMBUSHED_STRIKE = 0.35          # their opening strike, as a share of YOUR max HP (x a strength factor), unless you spot them in time; never lethal
 AMBUSHED_AWARE = (1.5, 0.5)     # your awareness: Will x this + Haste x that, against their Haste + Will, each rolled 0.8-1.2
 AMBUSHED_WEAR = 2               # the blow also wears your armour
+
+
+# ---- the economy (v3.3). 100 copper = 1 silver, 100 silver = 1 gold. A plain tier-1 sword is 3 silver: about six days of day labour.
+PRICE_BASE = {"weapon": 300, "armor": 250, "medicine": 125, "breakthrough": 750, "herb": 40, "package": 0, "material": 100, "container": 200, "manual": 550}
+PRICE_TIER_STEP = 3.5                                       # each tier of goods costs this many times the one below
+RARITY_PRICE = {"common": 1, "uncommon": 3, "rare": 9, "legendary": 30}           # gear and manuals
+RARITY_PRICE_GOODS = {"common": 1, "uncommon": 2, "rare": 4, "legendary": 8}      # herbs, pills, materials: the rarer one is better, not a different thing
+RARITY_POWER = {"common": 1.0, "uncommon": 1.4, "rare": 2.0, "legendary": 3.0}   # damage of a weapon, poise of armour (rare effects come on top)
+REALM_INCOME = 3.0                                          # what a win, a job or a bounty pays grows this much per realm, as the gear you need does
+START_PURSE = 100                                           # copper; you begin with a plain sword, not enough for armour, so the first days are work
+WAGE_BASE = 50                                              # a day's labour in a hamlet
+LIVING_SCALE = 2.5                                          # inns, drinks, healers, libraries, appraisals, bribes, against what they were
+LOOT_BASE, PRIZE_BASE, STASH_BASE = 120, 240, 180           # on a fallen outlaw, a won bout, a forgotten stash (copper, realm 0)
+FINE_SCALE = 3.0                                            # bounties on your head and the fines that clear them
+QUEST_PAY = dict(hunt=1500, camp=2400, pelts=250, fetch=250, fetch_herb=70, deliver=80)   # copper at realm 0: a kill pays most; camp pays per 3 of the band; pelts and fetch per piece
+SHOP_RARITY_W = {1: [75, 25, 0, 0], 2: [65, 28, 7, 0], 3: [58, 27, 13, 2], 4: [52, 27, 17, 4], 5: [45, 28, 21, 6], 6: [40, 28, 24, 8]}   # rarity odds on a shelf by town size
+DELIVER_PER_UNIT = 8                                        # a parcel pays this much more per unit of distance
+SHORT_ERRAND = 20                                           # a parcel to a place this close is the cheapest work there is
+
+# ---- what rarity adds to gear besides numbers (v3.3). Uncommon: one small perk. Rare: a combat effect. Legendary: a rare effect at full strength plus more.
+WEAPON_AFFIX = {
+    "uncommon": [dict(name="Keen", crit=0.03, short="crits a little more"), dict(name="Piercing", pierce=0.05, short="slips past some armour"),
+                 dict(name="Sturdy", dur=1.3, short="lasts longer")],
+    "rare": [dict(name="Serrated", fx=("bleed", 0.18), short="often bleeds"), dict(name="Searing", fx=("burn", 0.15), short="may burn"),
+             dict(name="Venomed", fx=("poison", 0.15), short="may poison"), dict(name="Stunning", fx=("stun", 0.10), short="may stun"),
+             dict(name="Chilling", fx=("freeze", 0.10), short="may freeze"), dict(name="Crackling", fx=("shock", 0.12), short="may shock")],
+}
+ARMOR_AFFIX = {
+    "uncommon": [dict(name="Reinforced", dur=1.3, short="lasts longer"), dict(name="Lined", stun_guard=0.2, short="fewer stuns"),
+                 dict(name="Supple", duck=0.04, short="easier ducking")],
+    "rare": [dict(name="Warded", resist=0.3, short="resists bleed and poison"), dict(name="Bulwark", crit_guard=0.3, short="fewer enemy crits"),
+             dict(name="Focus-woven", qi_save=0.08, short="cheaper qi")],
+}
+SHIELD_AFFIX = {
+    "uncommon": [dict(name="Reinforced", dur=1.3, short="lasts longer"), dict(name="Steady", guard=0.05, short="a slightly better guard")],
+    "rare": [dict(name="Steadfast", guard=0.12, short="a better guard"), dict(name="Ironbound", guard=0.06, dur=1.5, short="a better guard, lasts much longer")],
+}
+LEGENDARY_BOOST = 1.6                                       # a legendary's rare effect is this much stronger
+LEGENDARY_WEAPON_EXTRA = dict(crit=0.05, pierce=0.08)       # and it adds these
+

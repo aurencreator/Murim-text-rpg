@@ -45,7 +45,7 @@ RARITY_LORE = {"common": 0, "uncommon": 3, "rare": 6, "legendary": 10}
 HERB_LIES = ["a healing herb: chewed, it knits wounds", "a rare tonic herb: it restores your qi", "a longevity herb: it adds years to your life"]
 LIE_EFFECTS = ["heal_hp", "extend_lifespan", "boost_meter", "restore_qi"]       # the stories sellers like to tell
 RETRY_DAYS = 10
-APPRAISE_COPPER = 40
+APPRAISE_COPPER = 100
 
 
 class LoreMixin:
@@ -278,7 +278,7 @@ class LoreMixin:
         if p["money"] < price:
             return self._finish(False, f"{n['name']} glances at your purse and waves you off: \"Come back when you can pay, and I'll tell you more.\"", kind="shop_ask", granted=False)
         bribe = max(0, min(int(bribe), p["money"]))
-        att = self.attitude(n) + min(40, 10 * bribe / (50 * TIERS[max(1, self.loc()["tier"])]["mult"] * 1.8 ** p["realm"]) * n["leanings"]["greed"] / 50)
+        att = self.attitude(n) + min(40, 10 * bribe / (50 * LIVING_SCALE * TIERS[max(1, self.loc()["tier"])]["mult"] * 1.8 ** p["realm"]) * n["leanings"]["greed"] / 50)
         p["money"] -= bribe
         if att < -20:
             return self._finish(False, f"{n['name']} looks you over and shrugs: \"Buy it or don't. I don't owe a stranger like you an explanation.\"", kind="shop_ask", granted=False)

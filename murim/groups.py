@@ -112,7 +112,7 @@ class GroupMixin:
         p["kills"] += 1
         self._count_kill(n)
         self._deed("virtue", 0.6)
-        loot = int(rng.uniform(0.5, 1.5) * 40 * 2.4 ** n["realm"] * 0.8)
+        loot = int(rng.uniform(0.5, 1.5) * LOOT_BASE * rules.income_scale(n["realm"]) * 0.8)
         p["money"] += loot
         got = []
         self._equip_npc(n)

@@ -7,7 +7,7 @@ from . import rules
 
 BANK_FEE = 0.02             # taken from every deposit (at least 1 copper)
 RENT_RATE = 0.0004          # of an entry's value, per day (about 1.2% a month)
-RENT_MIN = 0.035            # copper per day for a cheap entry (about 1 copper a month)
+RENT_MIN = 0.1            # copper per day for a cheap entry (about 1 copper a month)
 FORFEIT = 0.5               # unpaid rent beyond this share of the goods' value and the vault sells them
 
 

@@ -6,7 +6,7 @@ from .data import *
 from . import gen, rules
 
 RANKS = [("outer disciple", 0, 0), ("inner disciple", 100, 1), ("core disciple", 400, 2), ("elder", 1500, 3)]     # name, points, realm needed
-STIPEND = (0, 25, 80, 220)                  # copper per 30 days, times 1.8^realm
+STIPEND = (0, 75, 240, 660)                  # copper per 30 days, times 1.8^realm
 MISSION_KINDS = {"Righteous": ["camp", "hunt", "pelts"], "Unorthodox": ["fetch", "deliver", "hunt"], "Demonic": ["hunt", "camp", "fetch"]}
 BOARD_DAYS = 30
 TRIAL_COOLDOWN = 30
@@ -146,10 +146,10 @@ class SectMixin:
         for i in w["groups"][gid]["members"]:
             w["npcs"][i]["war_raider"] = True
         sl["residents"] = list(w["groups"][gid]["members"])
-        scale = 2.2 ** p["realm"]
+        scale = rules.income_scale(p["realm"])
         q = {"id": gen.new_id(w, "qst"), "kind": "camp", "giver": giver["id"], "giver_loc": loc["id"], "site": site, "sect": hall["id"], "rival": eid,
              "objectives": [{"kind": "group_dead", "target": gid, "label": f"Drive off the {enemy['name']} raiders at {sl['name']}"}],
-             "reward": {"money": int(450 * scale * size / 3 * MONEY_SHARE), "pts": self._mission_points(2.0 if hall["relations"].get(eid) == "war" else 1.6)},
+             "reward": {"money": int(QUEST_PAY["camp"] * scale * size / 3 * MONEY_SHARE), "pts": self._mission_points(2.0 if hall["relations"].get(eid) == "war" else 1.6)},
              "deadline_day": self.day + rng.randint(25, 50), "on_fail": {"affinity": -10, "sect": -8}, "state": "offered",
              "story": f"The {hall['name']} is at {hall['relations'].get(eid)} with the {enemy['name']}, whose raiders have been seen nearby."}
         self.s["quests"][q["id"]] = q

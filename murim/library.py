@@ -155,7 +155,7 @@ class LibraryMixin:
                 rumours.append(cid)
             k = next(iter(c["rite"]["needs"]))
             return self._finish(True, f"{n['name']} lowers their voice. A rumour, only: there is a rite for the {c['name']}, and it begins with {self._need_phrase(k, c['rite']['needs'][k])}. Earn their trust if you want the whole of it.", kind="rites", npc=n["id"])
-        price = int(40 * 2.4 ** c["tier"])
+        price = int(200 * PRICE_TIER_STEP ** c["tier"])
         if p["money"] < price:
             return self._fail(f"{n['name']} will teach you the {c['rite']['name']} for {rules.money_str(price)}; you cannot pay it.")
         p["money"] -= price
@@ -332,7 +332,7 @@ class LibraryMixin:
         if R["sin"]:
             self._deed("sin", R["sin"])
         if R["bounty"]:
-            p["bounty"] = p.get("bounty", 0) + int(60 * 2.4 ** c["tier"])
+            p["bounty"] = p.get("bounty", 0) + int(60 * FINE_SCALE * PRICE_TIER_STEP ** c["tier"])
             p["fac_aff"]["Orthodox"] = p["fac_aff"].get("Orthodox", 0) - 20
             p["fac_aff"]["Imperial"] = p["fac_aff"].get("Imperial", 0) - 10
             self._expose(15, witnesses=3)

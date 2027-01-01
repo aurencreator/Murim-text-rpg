@@ -276,3 +276,16 @@ Commands: `steal <person>` (pickpocket), `steal <item_id>` (an item on a shop or
 **v3.2.1 fixes.** Dying now really ends the life: the backup save is wiped with the main save (the app used to reload the backup, so you came back at full HP at the start of the fight). The page shows a Fallen card (name, body, realm, age, cause, kills, the other lives in the Hall of the Fallen), then the narrator's epilogue if narration is on, then a new-life form. Beasts are redrawn facing you, and are no longer mirrored.
 
 **Shaded figures.** The combat window figures are now pixel sprites drawn in block shades (▒ ▓ █, with ░ only for highlights), one pixel being two characters: you by weapon, people by role (flipped to face you), beasts facing you. They are composed from head, body and weapon parts in `murim/figures.py`.
+
+## v3.3: the economy
+
+Everything is priced in copper (100 copper = 1 silver, 100 silver = 1 gold) and the constants live at the end of `murim/data.py`.
+
+- **Goods.** A plain tier-1 sword is 3 silver and plain armour 2 silver 50. Each tier costs 3.5 times the one below. Gear and manuals climb by rarity x1 / 3 / 9 / 30; herbs, pills and materials climb more gently, x1 / 2 / 4 / 8.
+- **What rarity does.** Gear power is x1 / 1.4 / 2 / 3 by rarity. Uncommon gear has one small perk (keen, piercing or sturdy weapons; reinforced, lined or supple armour). Rare gear has a combat effect: a weapon that bleeds, burns, poisons, stuns, freezes or shocks, or armour that resists bleed and poison, guards against crits or saves qi. Legendary gear has that effect at 1.6x plus more (a weapon also crits and pierces more; armour carries two effects). The perk shows in the item's name, its stat line and its card. Shields get guard and durability perks.
+- **Shelves.** A hamlet sells common and uncommon goods only, a village adds a few rare ones, and legendary goods only turn up from a town upward (the black market sells anything).
+- **Income.** A day's labour is 50 copper in a hamlet. You start with 1 silver and a plain sword, so the first days are work: armour is about three days of it. Wins, corpse loot, stashes, bounties and stipends grow 3x per realm, as the gear you need does.
+- **Bounties.** A kill pays most (15 silver at realm 0, a bandit camp 24 per three of the band), gathering pays little (70 copper a herb, 2s50 a pill, 2s50 a beast part), and a parcel pays 80 copper plus 8 per unit of distance, so a short walk to the next place is the cheapest work there is.
+- **Living.** Inns, drinks, healers, libraries, appraisals and bribes cost 2.5x what they did; fines and bounties on your head 3x.
+- Old saves keep their old prices; a new life uses the new ones.
+

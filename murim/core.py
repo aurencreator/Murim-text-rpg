@@ -57,8 +57,12 @@ class Core:
 
     def _armor_trait(self, key):
         """A trait of the worn armour, weakened as it wears out. 0 when nothing (or plain armour) is worn."""
-        c = self._armor_cls()
-        return c.get(key, 0.0) * self._condition(self.item(self.p["equipped"]["armor"])) if c else 0.0
+        a = self.p["equipped"].get("armor")
+        it = self.item(a) if a else None
+        if not it:
+            return 0.0
+        v = (ARMOR_CLASSES.get(it.get("armor_class")) or {}).get(key, 0.0) + (it.get("affix") or {}).get(key, 0.0)
+        return v * self._condition(it)
 
     def _offhand_weapon(self):
         o = self.p["equipped"].get("offhand")
@@ -93,8 +97,10 @@ class Core:
         if not wt:
             return dict(w_pierce=0.0, w_crit=0.0, w_fx=None, w_tier=1, w_name="", ignore_guard=False)
         cond = self._condition(it)
-        fx = (wt["fx"][0], wt["fx"][1] * cond) if wt.get("fx") else None
-        return dict(w_pierce=wt.get("pierce", 0.0) * cond, w_crit=wt.get("crit", 0.0) * cond, w_fx=fx,
+        ax = it.get("affix") or {}
+        fxs = [f for f in (wt.get("fx"), ax.get("fx")) if f]
+        fx = max(((f[0], f[1] * cond) for f in fxs), key=lambda f: f[1]) if fxs else None      # the stronger of the weapon's own and its rarity's
+        return dict(w_pierce=(wt.get("pierce", 0.0) + ax.get("pierce", 0.0)) * cond, w_crit=(wt.get("crit", 0.0) + ax.get("crit", 0.0)) * cond, w_fx=fx,
                     w_tier=it["tier"], w_name=it["name"], ignore_guard=bool(wt.get("ignore_guard")))
 
     def _dagger_in_hand(self):
@@ -474,7 +480,7 @@ class Core:
             if held:
                 i = rng.choice(held); nm = self.iname(i); self._remove_item(i, 1); f.append(f"lost {nm} somewhere along the road")
         elif eid == "gain_silver":
-            g = int(60 * mag * (2.2 ** p["realm"]) * rng.uniform(0.7, 1.3)); p["money"] += g; f.append(f"found {rules.money_str(g)} lying in the road")
+            g = int(STASH_BASE * mag * rules.income_scale(p["realm"]) * rng.uniform(0.7, 1.3)); p["money"] += g; f.append(f"found {rules.money_str(g)} lying in the road")
         elif eid == "gain_herb":
             i = gen.gen_item(self.w, rng, tier, kind="herb"); self._give(i, 1); f.append(f"picked up {self.iname(i)} growing by the roadside (it is in your pack)")
         elif eid in ("stat_xp", "stat_xp_big"):

@@ -135,6 +135,38 @@ def _a(word):
     return ("an " if word[0] in "aeiou" else "a ") + word
 
 
+def make_affix(it, kind):
+    """The extra a rarity brings: None for common. Private dice, so the seeded world is untouched."""
+    r = random.Random("affix" + it["id"])
+    rar = it["rarity"]
+    if rar == "common":
+        return None
+    pool = WEAPON_AFFIX if kind == "weapon" else SHIELD_AFFIX if kind == "shield" else ARMOR_AFFIX
+    if rar == "uncommon":
+        return dict(r.choice(pool["uncommon"]))
+    a = dict(r.choice(pool["rare"]))
+    if rar == "legendary":
+        if a.get("fx"):
+            a["fx"] = (a["fx"][0], round(a["fx"][1] * LEGENDARY_BOOST, 3))
+        for k in ("resist", "crit_guard", "qi_save", "stun_guard", "duck", "guard"):
+            if k in a:
+                a[k] = round(a[k] * LEGENDARY_BOOST, 3)
+        if kind == "shield":
+            a["guard"] = round(a.get("guard", 0.0) + 0.05, 3)
+            a["short"] += ", a steadier guard"
+        elif kind == "weapon":
+            a.update(LEGENDARY_WEAPON_EXTRA)
+            a["short"] += ", crits and pierces more"
+        else:
+            b = r.choice([x for x in pool["rare"] if x["name"] != a["name"]])
+            for k, v in b.items():
+                if k not in ("name", "short"):
+                    a[k] = v
+            a["name"] += " " + b["name"]
+            a["short"] += ", " + b["short"]
+    return a
+
+
 def gen_item(w, rng, tier, kind=None, rarity=None, for_realm=None, category=None, effect=None, forbidden=False, origin_sect=None, ttype=None, element="any", catalog=None):
     tier = max(1, min(8, tier))
     kind = kind or rng.choices(["weapon", "armor", "medicine", "herb"], [30, 20, 35, 15])[0]
@@ -149,23 +181,36 @@ def gen_item(w, rng, tier, kind=None, rarity=None, for_realm=None, category=None
         if base == "Dagger" and random.Random("parry" + it["id"]).random() < PARRYING_CHANCE:
             base = "Parrying Dagger"
         wt = WEAPON_TRAITS[base]
+        ax = make_affix(it, "weapon")
+        adj = (ax["name"] + " ") if ax else ""
         it.update(category=cat, power=round(rules.weapon_power(tier, rarity) * wt.get("pow", 1.0), 1), req_stats=dict(WEAPON_REQ[cat]),
-                  weight=round((WEAPON_WEIGHT[cat] + 0.3 * tier) * wt["weight"], 1), base=base, name=f"{pre} {base}{epi}",
-                  description=f"{_a(rarity).capitalize()} {cat.lower()} of {pre.lower()} make: {wt['short']}.")
+                  weight=round((WEAPON_WEIGHT[cat] + 0.3 * tier) * wt["weight"], 1), base=base, name=f"{pre} {adj}{base}{epi}",
+                  description=f"{_a(rarity).capitalize()} {cat.lower()} of {pre.lower()} make: {wt['short']}" + (f"; {ax['short']}" if ax else "") + ".")
+        if ax:
+            it["affix"] = ax
     elif kind == "armor":
         nm = rng.choice(ARMOR_NAMES)
         sr = random.Random("shield" + it["id"])                 # private dice: shields don't disturb seeded worlds
         if sr.random() < SHIELD_CHANCE:
             scls = sr.choice(list(SHIELD_CLASSES))
             sc = SHIELD_CLASSES[scls]
+            ax = make_affix(it, "shield")
+            adj = (ax["name"] + " ") if ax else ""
             it.update(poise_bonus=round(rules.armor_power(tier, rarity) * sc["poise"], 1), weight=round((3 + tier * 1.2) * sc["weight"], 1),
-                      armor_class=scls, slot="offhand", name=f"{pre} {sc['noun']}{epi}",
-                      description=f"{rarity.title()} shield, {pre.lower()} grade: {sc['short']}. Carried in the off-hand.")
+                      armor_class=scls, slot="offhand", name=f"{pre} {adj}{sc['noun']}{epi}",
+                      description=f"{rarity.title()} shield, {pre.lower()} grade: {sc['short']}" + (f"; {ax['short']}" if ax else "") + ". Carried in the off-hand.")
+            if ax:
+                it["affix"] = ax
         else:
             cls = ARMOR_NAME_CLASS[nm]
             ac = ARMOR_CLASSES[cls]
+            ax = make_affix(it, "armor")
+            adj = (ax["name"] + " ") if ax else ""
             it.update(poise_bonus=round(rules.armor_power(tier, rarity) * ac["poise"], 1), weight=round((3 + tier * 1.2) * ac["weight"], 1),
-                      armor_class=cls, name=f"{pre} {nm}{epi}", description=f"{rarity.title()} protective gear, {pre.lower()} grade: {ac['short']}.")
+                      armor_class=cls, name=f"{pre} {adj}{nm}{epi}",
+                      description=f"{rarity.title()} protective gear, {pre.lower()} grade: {ac['short']}" + (f"; {ax['short']}" if ax else "") + ".")
+            if ax:
+                it["affix"] = ax
     elif kind == "medicine":
         eff = effect or rng.choice(MED_EFFECTS)
         it.update(effect=eff, potency=round(TIER_SCALE[tier - 1] * RARITY_MULT[rarity], 2), req_realm=max(0, tier - 2),
@@ -214,6 +259,7 @@ def finish_item(it):
     if it["kind"] in ("weapon", "armor") and "max_dur" not in it:
         it["max_dur"] = it["dur"] = rules.max_durability(it["tier"], it["rarity"])
         mult = ARMOR_CLASSES.get(it.get("armor_class"), {}).get("dur", 1.0) if it["kind"] == "armor" else 1.0
+        mult *= (it.get("affix") or {}).get("dur", 1.0)
         if mult != 1.0:
             it["max_dur"] = it["dur"] = max(1, round(it["max_dur"] * mult))
         it["repairs"] = 0
@@ -647,7 +693,7 @@ def gen_stock(w, rng, building, T):
     for _ in range(rng.randint(4, 8)):
         k = rng.choice(kinds)
         tier = max(1, min(max_t, rng.choice([1, max_t, max_t])))
-        rarity = rng.choices(RARITIES, RARITY_W if building != "black_market" else [30, 30, 28, 12])[0]
+        rarity = rng.choices(RARITIES, SHOP_RARITY_W[T] if building != "black_market" else [30, 30, 28, 12])[0]
         if k == "manual":
             from . import library
             made = library.catalog_item(w, rng, tier, "market") if rng.random() < 0.5 else None

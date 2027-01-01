@@ -89,11 +89,11 @@ def derived(sb: dict, *, haste_penalty=0.0, aging=1.0, armor=0.0, injured=False)
 
 
 def weapon_power(tier: int, rarity: str) -> float:
-    return 3.0 * TIER_SCALE[tier - 1] * RARITY_MULT[rarity]
+    return 3.0 * TIER_SCALE[tier - 1] * RARITY_POWER[rarity]
 
 
 def armor_power(tier: int, rarity: str) -> float:
-    return 1.5 * TIER_SCALE[tier - 1] * RARITY_MULT[rarity]
+    return 1.5 * TIER_SCALE[tier - 1] * RARITY_POWER[rarity]
 
 
 def weapon_base_of(name: str):
@@ -117,8 +117,13 @@ def armor_class_of(name: str):
 
 
 def item_value(kind: str, tier: int, rarity: str) -> int:
-    base = {"weapon": 60, "armor": 50, "medicine": 25, "breakthrough": 150, "herb": 8, "package": 0, "material": 20, "container": 40, "manual": 110}[kind]
-    return int(base * 2.4 ** (tier - 1) * RARITY_MULT[rarity] ** 1.5)
+    table = RARITY_PRICE if kind in ("weapon", "armor", "manual", "container") else RARITY_PRICE_GOODS
+    return int(PRICE_BASE[kind] * PRICE_TIER_STEP ** (tier - 1) * table[rarity])
+
+
+def income_scale(realm: int) -> float:
+    """What a job, a win or a bounty pays at this realm, against realm 0."""
+    return REALM_INCOME ** realm
 
 
 def home_rob_chance(wealth: float, days: float) -> float:
@@ -142,7 +147,7 @@ def slip_chance(haste_me: float, haste_them: float, destiny_me: float = 10, dest
 def guard_of(it: dict) -> float:
     """How good a weapon or shield is as a guard (0 = none)."""
     if it["kind"] == "armor":
-        return SHIELD_CLASSES.get(it.get("armor_class"), {}).get("guard", 0.0)
+        return SHIELD_CLASSES.get(it.get("armor_class"), {}).get("guard", 0.0) + (it.get("affix") or {}).get("guard", 0.0)
     wt = WEAPON_TRAITS.get(it.get("base"))
     return wt.get("guard", 0.0) if wt else 0.0
 

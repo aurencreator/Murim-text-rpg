@@ -160,7 +160,7 @@ class TheftMixin:
         if n["type"] == "beast":
             return self._fail("Animals carry no purses.")
         T = max(1, loc["tier"])
-        haul = 25 * TIERS[T]["mult"] * 1.6 ** n["realm"]
+        haul = 25 * LOOT_BASE / 40 * TIERS[T]["mult"] * REALM_INCOME ** n["realm"]
         purse = haul * PURSE_ROLE.get(n["role"], 1.0) * rng.uniform(0.3, 1.2)
         take = max(1, int(purse * rng.uniform(0.4, 0.9)))
         item = None
@@ -258,7 +258,7 @@ class TheftMixin:
             owner = self._need_building(b)
             owner = owner if isinstance(owner, dict) else None
         T = loc["tier"]
-        haul = 25 * TIERS[T]["mult"] * 1.7 ** TIERS[T]["npc_realm"]
+        haul = 25 * LOOT_BASE / 40 * TIERS[T]["mult"] * REALM_INCOME ** TIERS[T]["npc_realm"]
         mult, lock, sin, bmult = spec if spec else (0.6, 1.2, 1.2, 1.5)
         r, who = self._attempt(owner, lock, night=True, label="Burglary")
         goods, shelf_refs, coins, value = [], [], int(haul * mult * rng.uniform(0.6, 1.4)), 0
@@ -372,7 +372,7 @@ class TheftMixin:
             if p["money"] < amount:
                 return self._fail("You don't have that much.")
             T = max(1, self.loc()["tier"])
-            need = c["value"] * 0.6 + 15 * TIERS[T]["mult"] * 1.8 ** catcher["realm"]
+            need = c["value"] * 0.6 + 15 * LIVING_SCALE * TIERS[T]["mult"] * 1.8 ** catcher["realm"]
             if c["guards"]:
                 need *= 2
             lean = catcher["leanings"]
@@ -437,7 +437,7 @@ class TheftMixin:
             if g:
                 p["last_watch"] = self.day
                 self._add_heat(-10)
-                value = int(30 * TIERS[T]["mult"] * 1.8 ** p["realm"])
+                value = int(30 * FINE_SCALE * TIERS[T]["mult"] * 1.8 ** p["realm"])
                 self._note("⚠ " + self._begin_caught(g, [], 0, value, "watch", g, True, reason="watch"))
                 return
         if p["money"] >= 10 and rr.random() < CUTPURSE_P.get(T, 0):
@@ -470,7 +470,7 @@ class TheftMixin:
         here = p["loc"] == t["loc"]
         T = max(1, self.w["locations"][t["loc"]]["tier"])
         value = t["value"]
-        self._add_heat(5 + min(15, value / (10 * TIERS[T]["mult"])) * (1.3 if t.get("sect") else 1.0), t["loc"])
+        self._add_heat(5 + min(15, value / (10 * FINE_SCALE * TIERS[T]["mult"])) * (1.3 if t.get("sect") else 1.0), t["loc"])
         if victim and victim["is_alive"]:
             victim["memory"].append(f"Day {t['day']}: something of mine went missing.")
         rr = self._prng("discover", t["day"], t["loc"], value)

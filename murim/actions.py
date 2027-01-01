@@ -162,7 +162,7 @@ class ActionsMixin:
         loc, p = self.loc(), self.p
         home = p["loc"] == p.get("start_loc")
         inn = "inn" in loc["buildings"] and not home
-        cost = int(10 * TIERS[max(1, loc["tier"])]["mult"] * 1.4 ** p["realm"]) if inn else 0
+        cost = int(10 * LIVING_SCALE * TIERS[max(1, loc["tier"])]["mult"] * 1.4 ** p["realm"]) if inn else 0
         total = 0
 
         def day():
@@ -230,7 +230,7 @@ class ActionsMixin:
         loc, p = self.loc(), self.p
         if loc["tier"] < 1:
             return self._fail("There is no work in the wilderness.")
-        pay = int(25 * TIERS[loc["tier"]]["mult"] * 1.5 ** p["realm"])
+        pay = int(WAGE_BASE * TIERS[loc["tier"]]["mult"] * 1.7 ** p["realm"])
         earned = 0
 
         def day():
@@ -440,7 +440,7 @@ class ActionsMixin:
             self._give(i, 1)
             return f"Hidden in a crevice you find {self.iname(i)}."
         if r < 0.78:
-            g = int(60 * 2.2 ** self.p["realm"] * self.rng.uniform(0.5, 1.5))
+            g = int(STASH_BASE * rules.income_scale(self.p["realm"]) * self.rng.uniform(0.5, 1.5))
             self.p["money"] += g
             return f"You find a forgotten stash worth {rules.money_str(g)}."
         if r < 0.92 + 0.01 * loc["danger"] * 0.5:

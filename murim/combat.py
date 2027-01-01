@@ -421,7 +421,7 @@ class CombatMixin:
                 r["affinity"] -= 10
         if loc["tier"] >= 2:
             mult = 2 if n["role"] in ("guard", "guard captain", "magistrate") else 1
-            p["bounty"] += int(120 * TIERS[T]["mult"] * 2.0 ** n["realm"] * mult)
+            p["bounty"] += int(120 * FINE_SCALE * TIERS[T]["mult"] * REALM_INCOME ** n["realm"] * mult)
             self._note("The town watch has noted your crime (bounty raised).")
 
     # ------------------------------------------------------------ player commands
@@ -1124,7 +1124,7 @@ class CombatMixin:
         self.s["combat"] = None
         if not c["lethal"]:
             n["hp"] = rules.derived(n)["max_hp"]
-            prize = int(80 * 2.4 ** n["realm"])
+            prize = int(PRIZE_BASE * rules.income_scale(n["realm"]))
             p["money"] += prize
             return f"You win the bout and earn {rules.money_str(prize)}." + (self._sect_promote() if c.get("trial") and c["trial"] == p["sect"] else "")
         n["is_alive"] = False
@@ -1145,7 +1145,7 @@ class CombatMixin:
             man = self._manual_drop(n)
             return (f"The {n['name']} falls. You harvest: " + ", ".join(self.iname(i) for i in got) + "."
                     + (f" It guarded a manual: {man}." if man else "") + (self._claim_cache(n) if n.get("guards_cache") else ""))
-        loot = int(rng.uniform(0.5, 1.5) * 40 * 2.4 ** n["realm"])
+        loot = int(rng.uniform(0.5, 1.5) * LOOT_BASE * rules.income_scale(n["realm"]))
         p["money"] += loot
         msg = f"{n['name']} falls. You find {rules.money_str(loot)} on the body."
         boss = n.get("notable") or n["role"] in ("elder", "hidden master", "guard captain", "magistrate")
@@ -1177,7 +1177,7 @@ class CombatMixin:
         elif n["role"] in ("bandit", "assassin") and n["type"] != "beast":
             self._deed("virtue", 0.6)
         if was_crime:
-            p["bounty"] += int(300 * 2.0 ** n["realm"])
+            p["bounty"] += int(300 * FINE_SCALE * REALM_INCOME ** n["realm"])
             if n.get("sect"):
                 p["sect_aff"][n["sect"]] = p["sect_aff"].get(n["sect"], 0) - 30
             msg += " Murder does not stay quiet."
