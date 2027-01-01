@@ -1,4 +1,4 @@
-"""Text art for the combat window. Every figure is drawn facing right; enemies are mirrored to face left.
+"""Text art for the combat window. You are drawn facing right. People are drawn facing right and mirrored; beasts are drawn facing left.
 
 ``player_figure(weapon_category)`` and ``enemy_figure(role, is_beast)`` return a list of equal-width lines."""
 
@@ -99,63 +99,63 @@ ROLE_ART = {
     "magistrate": "elder", "guard": "guard", "guard captain": "guard",
 }
 
-# ---- beasts
+# ---- beasts (drawn facing LEFT, the way they face you, so they are never mirrored)
 BEAST_ART = {
     "wolf": r"""
-       /|
-  ____/ |__
- /  o      \>
- \_/|  |\_/
-   /_| |_\
+ |\      _/|
+ | \____/  |
+<o         |\~
+ \_    ___ )
+  |_|_|  |_|
 """,
     "boar": r"""
-     __
-  __/  \__
- /  o  /\ >=
- \_|__|  |
-   || ||
+  __    __
+ /  \__/  \
+<o  _____  \
+ \_/ | | \_/
+   |_| |_|
 """,
     "tiger": r"""
-   /\_/\
-  / o o \_____
- ( =^.^=       \
-  \_____  ____/
-    |_||_||_|
+  /\___/\
+ ( o   o )___
+  \ =w= /    \~
+   |||_____|||
+   /_/     \_\
 """,
     "wildcat": r"""
-   /\_/\
-  ( o.o )____
-   >  ^ <    \
-   /|    |__/
-  /_|    |_
+ /\_/\
+( o.o )____
+ > ^ <     \_
+ /|_____|\__/
+/_/     \_\
 """,
     "serpent": r"""
-     __
-  __/o \>
- /  ~~~/
- \__   \__
-    \____/
+  __
+ /o \___
+ \__    \
+    \__  \
+      \__/~
 """,
     "bear": r"""
-  (\_/)
- (  o o )
-  \  ^ /__
-  /|  |   \
- /_|__|___/
+ (\_/)
+ ( o o)_____
+  \_^_/     \
+  /|          |
+ /_|__|___|__/
 """,
     "spirit fox": r"""
-  /\ /\
- ( o.o )~~~
-  \ ^ /  ~~~
-  /| |\ ~~
- /_| |_\
+ /\  /\
+( o.o  )~~~~
+ \_^_/  ~~~
+ /| |\ ~~
+/_| |_\
 """,
     "thunder hawk": r"""
- \   ,
-  \_/o>
- __/  \__
-/   \/   \
-    ^^
+  /\   /
+<o_\__/___
+    \  /
+     \/
+     ^^
 """,
 }
 GENERIC_BEAST = BEAST_ART["wolf"]
@@ -179,5 +179,5 @@ def player_figure(weapon_category="Fists"):
 
 def enemy_figure(role, is_beast=False):
     if is_beast:
-        return mirror(_lines(BEAST_ART.get(role, GENERIC_BEAST)))
+        return _lines(BEAST_ART.get(role, GENERIC_BEAST))
     return mirror(_lines(HUMANS[ROLE_ART.get(role, "commoner")]))

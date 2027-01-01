@@ -7093,7 +7093,7 @@ def test_the_combat_view_is_read_only_complete_and_gone_when_the_fight_ends(tmp_
     assert json.dumps(a.g.to_dict(), sort_keys=True) == before and a.g.rng.getstate() == state
     for _ in range(40):
         r = a.do("a")
-        if not r["state"]["in_combat"] or r["died"]:
+        if not r["state"].get("in_combat") or r["died"]:
             break
     assert r["combat"] is None or r["state"]["in_combat"]
 
@@ -7120,3 +7120,32 @@ def test_every_role_and_beast_has_a_figure_and_the_enemy_faces_the_player():
     for b in BEASTS:
         assert b in figures.BEAST_ART and figures.enemy_figure(b, True)
     assert figures.mirror(["/o>"]) == ["<o\\"] and figures.mirror(["(a]"]) == ["[a)"]
+
+
+def test_dying_wipes_the_backup_too_so_the_old_life_cannot_come_back(tmp_path):
+    from murim.appcore import App
+    app = App(home=tmp_path)
+    app.new("Han", seed=11)
+    app.do("rest")                                       # a second save, so a .bak exists
+    assert (tmp_path / "save.bak").exists()
+    app.g._die("a wolf")
+    assert not (tmp_path / "save.json").exists() and not (tmp_path / "save.bak").exists()
+    assert App(home=tmp_path).g is None
+
+
+def test_the_death_result_carries_an_epitaph_and_no_live_game(tmp_path, monkeypatch):
+    from murim.appcore import App
+    app = App(home=tmp_path)
+    app.new("Han", seed=13)
+    app.do("rest")
+    g = app.g
+    def die(game, line):
+        game._die("a wolf")
+        return {"ok": True, "text": "Your vision goes dark.", "died": True}
+    monkeypatch.setattr("murim.appcore.dispatch", die)
+    out = app.do("attack")
+    assert out["died"] and out["epitaph"]["cause"] == "a wolf" and out["epitaph"]["name"] == "Han"
+    assert out["hall"] and out["hall"][-1]["name"] == "Han"
+    assert out["combat"] is None and out["state"]["has_game"] is False and app.g is None
+    assert not (tmp_path / "save.json").exists() and not (tmp_path / "save.bak").exists()
+    assert App(home=tmp_path).g is None

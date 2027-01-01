@@ -278,8 +278,9 @@ class Core:
             recs.append(rec)
             hall.write_text(json.dumps(recs, indent=1))
             self._tally_legacy()
-            if self.path.exists():
-                self.path.unlink()                         # true permadeath: the save is wiped
+            for f in (self.path, self.path.with_suffix(".bak")):
+                if f.exists():
+                    f.unlink()                             # true permadeath: the save and its backup are wiped
         self._note(f"☠ {p['name']} has died ({cause}) at age {rec['age']}, {rec['realm']} {rec['layer']}. "
                    f"The Hall of the Fallen remembers.")
 

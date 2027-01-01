@@ -100,6 +100,14 @@ class App:
                 "in_combat": bool(c), "enemy": g.npc(c["enemy"])["name"] if c else None, "caught": bool(g.s.get("caught")),
                 "story": list(g.s.get("story", []))[-12:]}
 
+    def _hall(self):
+        """The last few lives, newest last, for the death screen."""
+        try:
+            recs = json.loads((self.path.parent / "hall_of_the_fallen.json").read_text())
+        except Exception:
+            return []
+        return [{k: r.get(k) for k in ("name", "age", "realm", "layer", "constitution", "cause", "day", "kills")} for r in recs[-5:]]
+
     def _snap(self):
         g = self.g
         return {"combat": bool(g.s.get("combat")), "loc": g.p["loc"], "day": g.day}
@@ -128,9 +136,10 @@ class App:
         if res.get("died"):
             epitaph = g.s.get("epitaph")
             beat = self._beat("death", line, text)
-            self._open()
+            self.g = None
             out = self._result(res.get("ok", True), text, beat=beat, died=True)
             out["epitaph"] = epitaph
+            out["hall"] = self._hall()
             return out
         kind = self._beat_kind(word, before, text)
         beat = self._beat(kind, line, text) if kind else None

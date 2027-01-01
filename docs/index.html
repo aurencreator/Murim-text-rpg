@@ -558,14 +558,18 @@ async function show(r){
   if (!mid) drawText(r.text, r.ok ? "" : "err");
   paintState(r.state);
   if (r.panels) paintPanels(r.panels);
+  if (r.died){                                            // the life is over: no window, no buttons, just the record and a way on
+    if (fight) leaveCombat();
+    main.appendChild(deathCard(r));
+    fit(); window.scrollTo({top: document.body.scrollHeight});
+    if (r.beat) await narrate(r.beat);
+    main.appendChild(lifeForm("Begin a new life. The one that ended stays only as a faint echo."));
+    fit(); window.scrollTo({top: document.body.scrollHeight});
+    return;
+  }
   if (r.combat) paintCombat(r.combat, r, !fight);
   else if (fight) endCombat(r);
   fit();
-  if (r.died){
-    const e = r.epitaph || {};
-    drawText(`[the end] ${e.name || "The character"} is dead${e.cause ? " (" + e.cause + ")" : ""}. Start a new life from Settings.`);
-    $("#foot").classList.add("hidden");
-  }
   if (r.beat) await narrate(r.beat);
   if (r.forge && r.forge.length) await forge(r.forge);
 }
@@ -586,16 +590,35 @@ async function begin(name){
   try { await show(await bridge.call("new", {name})); } catch (e){ drawText("Something broke: " + e.message, "err"); }
   busy = false;
 }
-function startScreen(note){
-  main.textContent = ""; paintState({has_game: false});
+function lifeForm(note, title){
   const c = el("div", "card");
-  c.appendChild(el("h1", "", "Murim"));
+  c.appendChild(el("h1", "", title || "Murim"));
   c.appendChild(el("p", "", note || "A life in the jianghu. Everything you do is decided by the game's rules and dice; the story is told around it."));
   const l = el("label", "", "Name"); const i = el("input"); i.type = "text"; i.maxLength = 30; i.value = ""; i.placeholder = "Han Seol"; l.appendChild(i);
   const b = el("button", "go", "Begin a life"); b.type = "button"; b.style.padding = "10px 22px";
   b.onclick = () => begin(i.value.trim() || "Wanderer");
   i.onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); b.click(); } };
-  c.appendChild(l); c.appendChild(b); main.appendChild(c); i.focus();
+  c.appendChild(l); c.appendChild(b);
+  setTimeout(() => i.focus(), 0);
+  return c;
+}
+function startScreen(note){
+  main.textContent = ""; paintState({has_game: false});
+  main.appendChild(lifeForm(note));
+}
+function deathCard(r){
+  const e = r.epitaph || {}, c = el("div", "endcard");
+  c.appendChild(el("h2", "", "Fallen"));
+  c.appendChild(el("div", "", `${e.name || "The character"}, ${e.constitution || "a nameless body"}: ${e.realm || ""} ${e.layer || ""}.`));
+  c.appendChild(el("div", "", `Dead at ${e.age} on day ${e.day}${e.cause ? " (" + e.cause + ")" : ""}. ${e.kills ? "Kills: " + e.kills + "." : "No one else fell to their hand."}`));
+  const hall = (r.hall || []).slice(0, -1).reverse();
+  if (hall.length){
+    c.appendChild(el("div", "sect", "The Hall of the Fallen also holds"));
+    const ul = el("pre", "", hall.map(x => `${x.name}  ·  ${x.realm} ${x.layer}  ·  age ${x.age}  ·  ${x.cause}`).join("\n"));
+    ul.style.cssText = "margin:4px 0 0;font:12px/1.5 'DejaVu Sans Mono',Menlo,Consolas,monospace;white-space:pre-wrap;color:var(--dim)";
+    c.appendChild(ul);
+  }
+  return c;
 }
 
 /* ---------- settings ---------- */
