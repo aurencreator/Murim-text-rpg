@@ -316,12 +316,44 @@ class CombatMixin:
                                   f"{self._duck_odds(n) * 100:.0f}%." + self._sense_special(n) + self._band_text(n), kind="assess", npc=n["id"])
 
     # ------------------------------------------------------------ starting a fight
-    def _start_combat(self, npc_id, lethal=True, ambush_text="", disrupted=False):
+    def _ambushed_open(self, n):
+        """You are jumped on the road. Your awareness against their stealth: spot them and the fight is even; miss them and they strike
+        first (never lethal), may afflict you with their style's habit, and wear your armour. Private dice, so a world's sequence is unchanged."""
+        p = self.p
+        P, E = self._cb_player(), self._cb_npc(n)
+        r = self._prng("ambushed", self.day, n["id"])
+        ra, rb = r.uniform(0.8, 1.2), r.uniform(0.8, 1.2)
+        mine0 = P["d"]["will"] * AMBUSHED_AWARE[0] + P["d"]["haste"] * AMBUSHED_AWARE[1]
+        theirs0 = E["d"]["haste"] + E["d"]["will"]
+        mine, theirs = mine0 * ra, theirs0 * rb
+        spotted = mine > theirs
+        self.rolls.append(f"Spot check: your Will×1.5 + Haste×0.5 = {mine0:.1f} × roll {ra:.2f} = {mine:.1f} vs their Haste + Will {theirs0:.1f} × roll {rb:.2f} = {theirs:.1f} → {'you see them coming' if spotted else 'they strike first'}")
+        if spotted:
+            return {"kind": "spotted", "damage": 0}, "You catch the movement a heartbeat early and meet them braced. "
+        rate = min(1.0, 1.5 * E["d"]["total"] / P["d"]["total"])
+        chunk = max(1, int(P["d"]["max_hp"] * AMBUSHED_STRIKE * rate))
+        p["hp"] = max(1, p["hp"] - chunk)
+        self.rolls.append(f"Their opening strike: {AMBUSHED_STRIKE * 100:.0f}% of your max HP {P['d']['max_hp']} × strength factor {rate:.2f} = {chunk} (it cannot kill)")
+        text = f"{n['name']} springs from cover and strikes first for {chunk} damage before you can react! "
+        st, ch = self._enemy_status(n, "attack")
+        if st:
+            fx = self._fx_apply(p["fx"], st, max(1, n["realm"] + 1), ch, chunk, rules.tech_power(max(0, n["realm"])), P["d"][STATUS_LIB[st]["res"]], "You", n["name"])
+            if fx:
+                text += fx + " "
+        if p["equipped"].get("armor"):
+            self._wear(p["equipped"]["armor"], AMBUSHED_WEAR)
+        return {"kind": "ambushed", "damage": chunk}, text
+
+    def _start_combat(self, npc_id, lethal=True, ambush_text="", disrupted=False, ambushed=False):
         n = self.npc(npc_id)
         E = self._cb_npc(n)
         self.s["combat"] = {"enemy": npc_id, "round": 0, "lethal": lethal, "e_qi": E["d"]["max_qi"], "fx_e": [], "cd": {}, "e_con": n.get("con")}
         if self.loc()["tier"] >= 1 and not n.get("temp"):
             self._expose(3, witnesses=2)
+        if ambushed:
+            opening, otext = self._ambushed_open(n)
+            self.s["combat"]["opening"] = opening
+            ambush_text += otext
         g = self._group_of(n) if lethal else None
         if g:
             rest = [m for m in self._group_alive(g) if m["id"] != npc_id]
@@ -330,7 +362,7 @@ class CombatMixin:
                 ambush_text += f"{len(rest)} more of the {g['name']} stand behind them. "
         return f"{ambush_text}Combat begins with {n['name']} ({REALMS[n['realm']]}, {STYLES[n['style']]['name']}). They look {self._threat(n)}."
 
-    def _spawn_fight(self, role, realm, label, lethal=True):
+    def _spawn_fight(self, role, realm, label, lethal=True, ambush=False):
         if self.s["combat"]:
             return
         p = self.p
@@ -341,17 +373,17 @@ class CombatMixin:
         else:
             nid = gen.gen_npc(self.w, self.rng, role, p["loc"], al, realm=realm, layer=self.rng.randint(0, 2), hostile=True, now_day=self.day)
         self.w["npcs"][nid]["temp"] = True
-        self._note(self._start_combat(nid, lethal, f"{label.capitalize()} attack! "))
+        self._note(self._start_combat(nid, lethal, f"{label.capitalize()} attack! ", ambushed=ambush))
 
     def _spawn_ambusher(self, realm, label_bandit="bandits"):
         """A wilderness attacker: half the time bandits, half the time a beast that fits the terrain."""
         if self.rng.random() < 0.5:
-            self._spawn_gang(realm, label_bandit)
+            self._spawn_gang(realm, label_bandit, ambush=True)
         else:
             role = gen.pick_beast(self.rng, realm, self.loc()["kind"] if self.loc()["tier"] == 0 else None)
-            self._spawn_fight(role, realm, f"a wild {role}")
+            self._spawn_fight(role, realm, f"a wild {role}", ambush=True)
 
-    def _spawn_gang(self, realm, label):
+    def _spawn_gang(self, realm, label, ambush=False):
         if self.s["combat"]:
             return
         p = self.p
@@ -359,7 +391,7 @@ class CombatMixin:
         size = self.rng.choices([1, 2, 3, 4, 5], weights)[0]
         realm = max(0, min(len(REALMS) - 1, realm))
         if size == 1:
-            return self._spawn_fight("bandit", realm, label)
+            return self._spawn_fight("bandit", realm, label, ambush=ambush)
         al, _ = gen.region_of(self.w, self.loc()["x"], self.loc()["y"])
         gid = gen.gen_group(self.w, self.rng, p["loc"], al, size, realm, kind="gang", temp=True, now_day=self.day)
         g = self.w["groups"][gid]
@@ -369,7 +401,7 @@ class CombatMixin:
         if cat in ("crush", "rout"):
             self._note(f"{label.capitalize()}: a gang of {size} attacks! " + self._raid_resolve(g, alive, est, cat, ambush=True))
         else:
-            self._note(self._start_combat(g["leader"], True, f"{label.capitalize()}: a gang of {size} attacks! "))
+            self._note(self._start_combat(g["leader"], True, f"{label.capitalize()}: a gang of {size} attacks! ", ambushed=ambush))
 
     def _crime(self, n):
         p, loc = self.p, self.loc()
@@ -419,7 +451,7 @@ class CombatMixin:
         ok = mine > aware
         self.rolls.append(f"Stealth: your Haste {P['d']['haste']:.0f} + Will {P['d']['will']:.0f} = {mine0:.1f} × roll {rm:.2f} = {mine:.1f} "
                           f"vs their awareness (Will×1.5 + Haste×0.5) {aware0:.1f} × roll {ra:.2f} = {aware:.1f} → {'unseen' if ok else 'noticed'}")
-        text = ""
+        text, chunk = "", 0
         if ok:
             dag = DAGGER_AMBUSH if self._dagger_in_hand() else 1.0
             chunk = int(E["d"]["max_hp"] * 0.4 * dag * min(1.0, 1.5 * P["d"]["total"] / E["d"]["total"]))
@@ -428,7 +460,10 @@ class CombatMixin:
             text = (f"You slip out of sight and strike from behind{', your dagger finding the gap,' if dag > 1 else ''} for {chunk} damage before {n['name']} can react! ")
         else:
             text = f"{n['name']} senses you at the last moment. The ambush fails! "
-        return self._finish(True, self._start_combat(n["id"], True, text + ("The band's formation is thrown into disorder. " if ok and n.get("group") else ""), disrupted=ok), kind="ambush", success=ok, npc=n["id"])
+        started = self._start_combat(n["id"], True, text + ("The band's formation is thrown into disorder. " if ok and n.get("group") else ""), disrupted=ok)
+        if self.s["combat"]:
+            self.s["combat"]["opening"] = {"kind": "you_ambush" if ok else "noticed", "damage": chunk if ok else 0}
+        return self._finish(True, started, kind="ambush", success=ok, npc=n["id"])
 
     def duel(self, target):
         """Non-lethal sparring (used by the arena)."""

@@ -7031,3 +7031,92 @@ def test_side_panels_and_map_are_read_only_and_ride_along_with_every_result(tmp_
 def App_dead_panels(tmp_path):
     from murim.appcore import App
     return App(tmp_path / "empty").panels()
+
+
+# ---- being ambushed on the road: a spot check, else a free opening strike with consequences
+def test_you_spot_an_ambush_with_enough_will_and_haste_and_it_is_an_even_fight():
+    g, n = _fight_setup()
+    g.p["stats"]["will"], g.p["stats"]["haste"] = 300, 300
+    hp = g.p["hp"] = g.pd()["max_hp"]
+    opening, text = g._ambushed_open(n)
+    assert opening == {"kind": "spotted", "damage": 0} and g.p["hp"] == hp and "braced" in text
+
+
+def test_an_ambush_you_miss_costs_hp_wears_armour_and_never_kills():
+    g, n = _fight_setup()
+    g.p["stats"]["will"], g.p["stats"]["haste"] = 1, 1
+    n["stats"]["will"] = n["stats"]["haste"] = 80
+    worn = []
+    aid = gen.gen_item(g.w, g.rng, 1, kind="armor", rarity="common")
+    g.p["inventory"][aid] = 1
+    g.p["equipped"]["armor"] = aid
+    g._wear = lambda iid, amt: worn.append((iid, amt))
+    full = g.p["hp"] = g.pd()["max_hp"]
+    opening, text = g._ambushed_open(n)
+    assert opening["kind"] == "ambushed" and 0 < opening["damage"] <= int(full * AMBUSHED_STRIKE) and g.p["hp"] == full - opening["damage"]
+    assert "strikes first" in text and worn == [(aid, AMBUSHED_WEAR)]
+    g.p["hp"] = 2
+    g._ambushed_open(n)
+    assert g.p["hp"] >= 1                                                      # an opening strike can wound, never kill
+
+
+def test_road_ambushers_start_fights_with_an_opening_and_ordinary_attacks_do_not():
+    g = Game.new("Road", seed=71)
+    g.p["stats"]["will"] = g.p["stats"]["haste"] = 1
+    g._spawn_fight("bandit", 0, "bandits", ambush=True)
+    assert g.s["combat"]["opening"]["kind"] in ("ambushed", "spotted")
+    g.s["combat"] = None
+    g._spawn_fight("bandit", 0, "a stray bandit")
+    assert "opening" not in g.s["combat"]
+
+
+def test_your_own_ambush_records_how_it_opened():
+    g = Game.new("Shade", seed=72)
+    victim = next(g.npc(i) for i in g.loc()["residents"] if g.npc(i)["is_alive"])
+    g.ambush(victim["name"].split()[0])
+    assert g.s["combat"]["opening"]["kind"] in ("you_ambush", "noticed")
+
+
+# ---- the combat view and the text art
+def test_the_combat_view_is_read_only_complete_and_gone_when_the_fight_ends(tmp_path):
+    import json
+    a = _app(tmp_path)
+    assert a.do("look")["combat"] is None
+    victim = next(a.g.npc(i) for i in a.g.loc()["residents"] if a.g.npc(i)["is_alive"])
+    r = a.do("ambush " + victim["name"].split()[0])
+    v = r["combat"]
+    assert v and v["enemy"]["name"] == victim["name"] and v["opening"]["kind"] in ("you_ambush", "noticed")
+    assert {x["id"] for x in v["actions"]} >= {"attack", "coat", "duck", "defend", "flee"}
+    assert len(v["you"]["figure"]) >= 4 and len({len(x) for x in v["enemy"]["figure"]}) == 1 and v["enemy"]["hp_word"]
+    before, state = json.dumps(a.g.to_dict(), sort_keys=True), a.g.rng.getstate()
+    a.g.combat_view(); a.combat(); a.call("combat")
+    assert json.dumps(a.g.to_dict(), sort_keys=True) == before and a.g.rng.getstate() == state
+    for _ in range(40):
+        r = a.do("a")
+        if not r["state"]["in_combat"] or r["died"]:
+            break
+    assert r["combat"] is None or r["state"]["in_combat"]
+
+
+def test_the_combat_view_lists_arts_with_costs_and_the_reason_they_cannot_be_used(tmp_path):
+    a = _app(tmp_path)
+    t = _art(a.g, 2, ttype="weapon", weapon="Mace")
+    a.g.p["techniques"][t["id"]] = a.g.day
+    a.g.p["slots"] = [t["id"]]
+    victim = next(a.g.npc(i) for i in a.g.loc()["residents"] if a.g.npc(i)["is_alive"])
+    v = a.do("ambush " + victim["name"].split()[0])["combat"]
+    art = next(x for x in v["arts"] if x["id"] == t["id"])
+    assert art["slotted"] and art["qi"] > 0 and not art["ok"] and "mace" in art["why"]       # a Sword in hand cannot use a Mace art
+
+
+def test_every_role_and_beast_has_a_figure_and_the_enemy_faces_the_player():
+    from murim import figures
+    from murim.data import NPC_TYPES, BEASTS, WEAPONS
+    for w in WEAPONS:
+        rows = figures.player_figure(w)
+        assert 4 <= len(rows) <= 6 and len({len(r) for r in rows}) == 1
+    for role in sum((v for k, v in NPC_TYPES.items() if k != "beast"), []):
+        assert figures.enemy_figure(role)
+    for b in BEASTS:
+        assert b in figures.BEAST_ART and figures.enemy_figure(b, True)
+    assert figures.mirror(["/o>"]) == ["<o\\"] and figures.mirror(["(a]"]) == ["[a)"]

@@ -56,6 +56,56 @@ main{padding:16px 0 calc(var(--fh,130px) + 28px);min-width:0}
   .side .close,.tabs{display:none}
   footer .wrap{padding-left:352px;padding-right:352px}
 }
+.center{min-width:0}
+body.fighting #main{display:none}
+body.fighting #quick{display:none}
+#cwin{display:none;padding:16px 0 calc(var(--fh,130px) + 28px)}
+body.fighting #cwin{display:block}
+.banner{border:1px solid var(--accent);border-radius:8px;padding:8px 12px;margin:0 0 12px;font-weight:700;text-align:center;color:var(--accent);letter-spacing:.03em}
+.banner.good{border-color:var(--jade);color:var(--jade)}
+.banner small{display:block;font-weight:400;color:var(--dim);letter-spacing:0}
+.arena{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end}
+.fcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.fcard h3{margin:0 0 2px;font-size:1rem}
+.fcard .sub{color:var(--dim);font-size:.8rem;margin-bottom:6px}
+pre.fig{margin:6px 0 8px;font:13px/1.15 "DejaVu Sans Mono",Menlo,Consolas,monospace;white-space:pre;overflow:hidden;min-height:5.8em}
+.fcard.you pre.fig{color:var(--jade)} .fcard.foe pre.fig{color:var(--accent);text-align:right}
+.fcard.foe{text-align:right}
+.fcard.foe .chips{justify-content:flex-end}
+.fcard.hit{animation:hit .38s}
+@keyframes hit{0%{transform:translateX(0);background:var(--panel)}25%{transform:translateX(-5px);background:color-mix(in srgb,var(--accent) 25%,var(--panel))}60%{transform:translateX(4px)}100%{transform:none}}
+.vs{align-self:center;text-align:center;color:var(--dim);font:700 .8rem ui-monospace,Menlo,monospace;letter-spacing:.1em}
+.vs b{display:block;font-size:1.3rem;color:var(--ink)}
+.mini{font:11px/1 ui-monospace,Menlo,Consolas,monospace;color:var(--dim);margin:5px 0 0;display:flex;justify-content:space-between}
+.mini i{display:block;height:7px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px}
+.bw{margin-top:6px} .bw i{display:block;height:7px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px}
+.bw b{display:block;height:100%;border-radius:4px;transition:width .3s}
+.bw.hp b{background:var(--accent)} .bw.qi b{background:var(--jade)} .bw.foe b{background:var(--accent)}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;min-height:20px}
+.chip{font:11px/1 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:999px;padding:3px 7px;color:var(--dim);white-space:nowrap}
+.chip.bad{border-color:var(--accent);color:var(--accent)} .chip.good{border-color:var(--jade);color:var(--jade)}
+.rowline{margin:10px 0 0;font-size:.85rem;color:var(--dim);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.rowline .chip.cur{border-color:var(--accent);color:var(--ink)}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:14px 0 8px}
+.acts button,.arts button{position:relative;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 10px 9px 34px;cursor:pointer;min-height:44px}
+.acts button:hover:not(:disabled),.arts button:hover:not(:disabled){border-color:var(--accent)}
+.acts button.primary{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+.acts button small,.arts button small{display:block;color:var(--dim);font-size:.75rem;line-height:1.25}
+.key{position:absolute;left:8px;top:9px;font:700 .75rem ui-monospace,Menlo,monospace;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.arts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:0 0 12px}
+.sect{font:700 .72rem ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:14px 0 6px}
+.clog{border-top:1px solid var(--line);padding-top:8px;font-size:.95rem}
+.clog .rd{margin:0 0 8px} .clog .rd.old{opacity:.55}
+.clog .rn{font:700 .72rem ui-monospace,Menlo,monospace;color:var(--dim);letter-spacing:.1em}
+.clog .err{color:var(--accent)}
+.endcard{border:2px solid var(--accent);border-radius:10px;padding:14px 16px;margin:14px 0;background:var(--panel)}
+.endcard h2{margin:0 0 6px;font-size:1.2rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.endcard.win{border-color:var(--jade)} .endcard.win h2{color:var(--jade)}
+@media (max-width:520px){
+  .arena{grid-template-columns:1fr 1fr;grid-template-areas:"you foe" "vs vs"} .arena .you{grid-area:you} .arena .foe{grid-area:foe} .arena .vs{grid-area:vs;order:3}
+  pre.fig{font-size:12px}
+}
 #mapdlg{max-width:640px}
 #mapdlg .card{padding:16px}
 #mapdlg pre.win{font-size:13px;margin:8px 0 12px}
@@ -119,9 +169,12 @@ dialog .card{margin:0;border:0}
 <noscript><div class="wrap"><p>Murim needs a normal browser with JavaScript (Chrome, Edge, Firefox, Safari). Open this address there, not in a terminal browser.</p></div></noscript>
 <div class="layout wrap wide">
   <aside class="side left" id="sideL" aria-label="Character and quests"><button class="close" type="button" aria-label="Close">×</button><div id="panelL"></div></aside>
-  <main id="main" aria-live="polite">
-    <div class="card" id="boot"><h1>Murim</h1><p id="bootmsg">Waking the world…</p></div>
-  </main>
+  <div class="center">
+    <section id="cwin" aria-label="Combat"></section>
+    <main id="main" aria-live="polite">
+      <div class="card" id="boot"><h1>Murim</h1><p id="bootmsg">Waking the world…</p></div>
+    </main>
+  </div>
   <aside class="side right" id="sideR" aria-label="Pack"><button class="close" type="button" aria-label="Close">×</button><div id="panelR"></div></aside>
 </div>
 <div class="scrim hidden" id="scrim"></div>
@@ -366,11 +419,147 @@ async function forge(cards){
   } catch (e){ /* a card that cannot be written simply keeps its generated name */ }
 }
 
+/* ---------- the combat window ---------- */
+let fight = null;                                       // {log: [{round, lines}], prev: {you, foe}} while a fight is on screen
+function bar(cls, label, cur, max){
+  const d = el("div", "bw " + cls);
+  const t = el("div", "mini"); t.appendChild(el("span", "", label)); t.appendChild(el("span", "", max ? `${cur}/${max}` : ""));
+  d.appendChild(t);
+  const i = el("i"), b = el("b"); b.style.width = (max ? 100 * cur / max : 0) + "%"; i.appendChild(b); d.appendChild(i);
+  return d;
+}
+function chip(text, cls){ return el("span", "chip" + (cls ? " " + cls : ""), text); }
+function fxChips(list){ return (list || []).map(f => chip(`${f.s} ${f.left}`, "bad")); }
+function openingBanner(v){
+  const o = v.opening; if (!o || v.round > 1) return null;
+  const tx = {
+    you_ambush: ["Struck from the shadows", `${o.damage} damage before they could react`, "good"],
+    noticed: ["They noticed you", "the ambush failed: no advantage either way", ""],
+    ambushed: ["Ambushed!", `they struck first for ${o.damage}`, ""],
+    spotted: ["You saw it coming", "you meet the ambush braced: an even fight", "good"]}[o.kind];
+  if (!tx) return null;
+  const b = el("div", "banner " + tx[2], tx[0]); b.appendChild(el("small", "", tx[1]));
+  if (v.disrupted){ b.appendChild(el("small", "", "Their formation is thrown into disorder")); }
+  return b;
+}
+function foeCard(v){
+  const e = v.enemy, c = el("div", "fcard foe");
+  c.appendChild(el("h3", "", e.name)); c.appendChild(el("div", "sub", `${e.role} · ${e.realm} · ${e.style}`));
+  c.appendChild(el("pre", "fig", e.figure.join("\n")));
+  const b = bar("foe", e.hp_word, Math.round(e.hp_frac * 100), 100); b.querySelector(".mini span:last-child").textContent = e.threat; c.appendChild(b);
+  const ch = el("div", "chips"); fxChips(e.fx).forEach(x => ch.appendChild(x)); c.appendChild(ch);
+  return c;
+}
+function youCard(v){
+  const y = v.you, c = el("div", "fcard you");
+  c.appendChild(el("h3", "", y.name)); c.appendChild(el("div", "sub", y.weapon === "Fists" ? "bare hands" : y.weapon.toLowerCase()));
+  c.appendChild(el("pre", "fig", y.figure.join("\n")));
+  c.appendChild(bar("hp", "HP", y.hp[0], y.hp[1])); c.appendChild(bar("qi", "Qi", y.qi[0], y.qi[1]));
+  const ch = el("div", "chips");
+  if (y.coat > 0) ch.appendChild(chip(`qi coat ${y.coat}`, "good"));
+  if (y.charge) ch.appendChild(chip("charging", "good"));
+  if (y.ward > 0) ch.appendChild(chip(`ward ${y.ward}`, "good"));
+  fxChips(y.fx).forEach(x => ch.appendChild(x)); c.appendChild(ch);
+  return c;
+}
+function actButton(a, cmd, label, sub, keyLabel, cls, disabled){
+  const b = el("button", cls || ""); b.type = "button"; b.disabled = !!disabled;
+  b.appendChild(el("span", "key", keyLabel)); b.appendChild(document.createTextNode(label));
+  if (sub) b.appendChild(el("small", "", sub));
+  b.dataset.key = keyLabel; b.onclick = () => cmd();
+  return b;
+}
+function paintCombat(v, r, isNew){
+  const w = $("#cwin"); w.textContent = "";
+  document.body.classList.add("fighting");
+  if (isNew) fight = {log: [], prev: null};
+  if (r && r.text && !isNew) fight.log.push({round: v.round, lines: r.text.split("\n").filter(Boolean), ok: r.ok});
+  fight.log = fight.log.slice(-4);
+  const ban = openingBanner(v); if (ban) w.appendChild(ban);
+  const arena = el("div", "arena");
+  const you = youCard(v), foe = foeCard(v);
+  const prev = fight.prev;
+  if (prev && v.you.hp[0] < prev.you) you.classList.add("hit");
+  if (prev && v.enemy.hp_frac < prev.foe) foe.classList.add("hit");
+  fight.prev = {you: v.you.hp[0], foe: v.enemy.hp_frac};
+  const vs = el("div", "vs"); vs.appendChild(document.createTextNode("ROUND")); vs.appendChild(el("b", "", String(Math.max(1, v.round))));
+  if (v.field) vs.appendChild(chip(`${v.field.kind} field ${v.field.left}`, "good"));
+  if (!v.lethal) vs.appendChild(chip("a friendly bout"));
+  arena.appendChild(you); arena.appendChild(vs); arena.appendChild(foe); w.appendChild(arena);
+  if (v.band.length){
+    const row = el("div", "rowline"); row.appendChild(el("span", "", "Band:"));
+    v.band.forEach(m => row.appendChild(chip(`${m.name}${m.leader ? " ★" : ""} · ${m.word}`, m.current ? "cur" : "")));
+    w.appendChild(row);
+  }
+  if (v.pets.length){
+    const row = el("div", "rowline"); row.appendChild(el("span", "", "Companions:"));
+    v.pets.forEach(p => row.appendChild(chip(`${p.name} · ${p.down ? "down" : p.hp + "/" + p.max}`, p.down ? "bad" : "good")));
+    w.appendChild(row);
+  }
+  const acts = el("div", "acts");
+  v.actions.forEach(a => {
+    const fn = a.id === "tame" ? () => run("tame") : () => run(a.cmd);
+    acts.appendChild(actButton(a, fn, a.label, a.hint || "", a.key, a.id === "attack" ? "primary" : ""));
+  });
+  const use = actButton({}, () => fill("use "), "Use item", "type its id, then Go", "i", ""); acts.appendChild(use);
+  w.appendChild(acts);
+  if (v.arts.length){
+    w.appendChild(el("div", "sect", "Arts"));
+    const arts = el("div", "arts"); let n = 6;
+    v.arts.forEach(a => {
+      const tags = [`${a.qi} qi`]; if (a.windup) tags.push(`wind-up ${a.windup}`); if (a.sweep) tags.push("sweeps a band"); if (a.formation) tags.push(a.formation + " field");
+      const key = a.ok && n <= 9 ? String(n++) : "";
+      arts.appendChild(actButton(a, () => run("t " + a.id), a.name, a.ok ? tags.join(" · ") : a.why, key || "·", "", !a.ok));
+    });
+    w.appendChild(arts);
+  }
+  if (fight.log.length){
+    const log = el("div", "clog");
+    fight.log.slice().reverse().forEach((x, i) => {
+      const d = el("div", "rd" + (i ? " old" : "")); d.appendChild(el("div", "rn", `ROUND ${x.round}`));
+      x.lines.forEach(l => d.appendChild(el("div", x.ok === false ? "err" : "", l)));
+      log.appendChild(d);
+    });
+    w.appendChild(log);
+  }
+  $("#line").placeholder = "a, t, d, f… or press a number";
+  window.scrollTo({top: 0});
+}
+function endCombat(r){
+  const w = $("#cwin");
+  const txt = r.text || "";
+  const lost = r.died, got = /escape/i.test(txt), fled = /flees/i.test(txt), tamed = /tame|bond/i.test(txt) && !lost;
+  const card = el("div", "endcard " + (lost || got ? "" : "win"));
+  card.appendChild(el("h2", "", lost ? "Fallen" : got ? "You got away" : fled ? "They fled" : tamed ? "Tamed" : "Victory"));
+  txt.split("\n").filter(Boolean).forEach(l => card.appendChild(el("div", "", l)));
+  const b = el("button", "go", lost ? "Go on" : "Continue"); b.type = "button"; b.style.cssText = "margin-top:10px;padding:9px 20px";
+  b.onclick = leaveCombat; card.appendChild(b);
+  w.insertBefore(card, w.firstChild);
+  w.querySelectorAll(".acts button,.arts button").forEach(x => x.disabled = true);
+  window.scrollTo({top: 0}); b.focus();
+}
+function leaveCombat(){
+  fight = null; document.body.classList.remove("fighting"); $("#cwin").textContent = "";
+  $("#line").placeholder = "What do you do?"; scroll(); $("#line").focus();
+}
+addEventListener("keydown", e => {
+  if (!fight || e.ctrlKey || e.metaKey || e.altKey) return;
+  const inp = $("#line");
+  if (document.activeElement === inp && inp.value) return;
+  if (e.key === "Enter" && document.querySelector(".endcard button")){ e.preventDefault(); leaveCombat(); return; }
+  if (e.key === "i" && document.activeElement !== inp){ e.preventDefault(); fill("use "); return; }
+  const b = [...document.querySelectorAll("#cwin .acts button, #cwin .arts button")].find(x => x.dataset.key === e.key && !x.disabled);
+  if (b){ e.preventDefault(); b.click(); }
+});
+
 /* ---------- playing ---------- */
 async function show(r){
-  drawText(r.text, r.ok ? "" : "err");
+  const mid = !!(r.combat && fight);                      // a round of a fight that is already on screen: it lives in the window
+  if (!mid) drawText(r.text, r.ok ? "" : "err");
   paintState(r.state);
   if (r.panels) paintPanels(r.panels);
+  if (r.combat) paintCombat(r.combat, r, !fight);
+  else if (fight) endCombat(r);
   fit();
   if (r.died){
     const e = r.epitaph || {};
@@ -387,7 +576,7 @@ async function run(line){
   busy = true;
   try {
     hist.push(line); hi = hist.length;
-    drawCmd(line);
+    if (!fight) drawCmd(line);
     await show(await bridge.call("do", {line}));
   } catch (e){ drawText("Something broke: " + e.message, "err"); }
   busy = false; $("#line").focus();

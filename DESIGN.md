@@ -65,3 +65,4 @@ Item cards (type, function, who can work it, freshness, price range), haggling, 
 NPCs follow the player's rules: an element capacity (2 to 8, or all for a Myriad body), no opposed pairs without a Myriad body, compounds from parents. They only hold several elements less often. Special bodies resist afflictions for enemies as for the player.
 
 - **Windows (built):** status, inventory, shop, quests, arts, pets, cubs and map render as boxed windows (`rules.window`). Still plain: the job board, bank and sect screens, known people, the recap, fight status lines. Convert them the same way when asked.
+- **Ambushes (BUILT, v3.2):** being jumped on the road or in the wilds runs a spot check (your Will and Haste against theirs); missing it costs an opening strike, armour wear and possibly an affliction. Still planned: a pre-fight screen showing your stealth odds, with a choice to ambush or face them openly.

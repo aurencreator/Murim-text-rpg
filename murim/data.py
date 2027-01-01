@@ -594,3 +594,8 @@ FIELD_TRAP_CHANCE = 0.6                         # chance the trap's status takes
 FIELD_TEXT = {"ward": "a ward field: blows against you are dulled",
               "focus": "a focus field: your strikes and your companions' hit harder",
               "trap": "a trap field: whoever strikes you pays for it"}
+
+# ---- being ambushed: the mirror of your own ambush
+AMBUSHED_STRIKE = 0.35          # their opening strike, as a share of YOUR max HP (x a strength factor), unless you spot them in time; never lethal
+AMBUSHED_AWARE = (1.5, 0.5)     # your awareness: Will x this + Haste x that, against their Haste + Will, each rolled 0.8-1.2
+AMBUSHED_WEAR = 2               # the blow also wears your armour

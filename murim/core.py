@@ -449,7 +449,7 @@ class Core:
             p["hp"] = max(1, int(self.pd()["max_hp"] * 0.25))
             f += ["qi deviation +35%", "injured 60 days", f"lifespan shortened by {y} year(s)"]
         elif eid == "bounty_hunter":
-            self._spawn_fight("assassin", p["realm"] + (1 if sev <= -8 else 0), "a hired killer")
+            self._spawn_fight("assassin", p["realm"] + (1 if sev <= -8 else 0), "a hired killer", ambush=True)
             f.append("a bounty hunter attacks")
         elif eid == "big_loss":
             loss = int(p["money"] * 0.4); p["money"] -= loss; f.append(f"lost {rules.money_str(loss)} to a swindle or a robbery")
@@ -458,7 +458,7 @@ class Core:
         elif eid == "deviation_spike":
             self.add_deviation(12); f.append("qi deviation +12%")
         elif eid == "ambush_bandits":
-            self._spawn_fight("bandit", p["realm"], "bandits")
+            self._spawn_fight("bandit", p["realm"], "bandits", ambush=True)
             f.append("bandits ambush you")
         elif eid == "lose_silver":
             loss = int(p["money"] * rng.uniform(0.1, 0.25)); p["money"] -= loss; f.append(f"lost {rules.money_str(loss)} to a cutpurse or a bad bargain")
