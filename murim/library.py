@@ -33,7 +33,7 @@ def instantiate(w, cid):
     return tid
 
 
-def pick_for(rng, tier, site, *, element=None, known=(), n=OFFER_SIZE, exclude_ritual=True):
+def pick_for(rng, tier, site, *, element=None, known=(), n=OFFER_SIZE, exclude_ritual=True, cap=False, lean_elemental=1.0):
     """Up to n distinct cards that fit a site at about this tier. The first is the engine's default."""
     pool = []
     for c in catalog().values():
@@ -44,9 +44,9 @@ def pick_for(rng, tier, site, *, element=None, known=(), n=OFFER_SIZE, exclude_r
             continue
         if how == "inheritance" and site not in ("tomb", "vault"):
             continue
-        if not (tier - 1 <= c["tier"] <= tier + 1):
+        if not (tier - 1 <= c["tier"] <= (tier if cap else tier + 1)):
             continue
-        w = {"common": 5, "uncommon": 4, "rare": 2, "legendary": 1}[c["rarity"]] * (3 if element and c["element"] == element else 1)
+        w = {"common": 5, "uncommon": 4, "rare": 2, "legendary": 1}[c["rarity"]] * (3 if element and c["element"] == element else 1) * (lean_elemental if c["element"] else 1.0)
         pool.append((c, w))
     out = []
     while pool and len(out) < n:
@@ -407,9 +407,9 @@ class LibraryMixin:
         return True, ltext + extra
 
 
-def catalog_item(w, rng, tier, site, *, element=None, known=()):
+def catalog_item(w, rng, tier, site, *, element=None, known=(), cap=False, lean_elemental=1.0):
     """A manual item drawn from the library for a site (used where there is no player to ask, e.g. shop stock and treasure caches)."""
-    cards = pick_for(rng, tier, site, element=element, known=known, n=1)
+    cards = pick_for(rng, tier, site, element=element, known=known, n=1, cap=cap, lean_elemental=lean_elemental)
     return gen.gen_item(w, rng, cards[0]["tier"], kind="manual", catalog=cards[0]["id"]) if cards else None
 
 

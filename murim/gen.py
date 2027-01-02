@@ -696,7 +696,7 @@ def gen_stock(w, rng, building, T):
         rarity = rng.choices(RARITIES, SHOP_RARITY_W[T] if building != "black_market" else [30, 30, 28, 12])[0]
         if k == "manual":
             from . import library
-            made = library.catalog_item(w, rng, tier, "market") if rng.random() < 0.5 else None
+            made = library.catalog_item(w, rng, tier, "market", cap=True, lean_elemental=SHELF_ELEMENTAL_LEAN) if rng.random() < SHELF_CATALOG_P else None
             iid = made or gen_item(w, rng, tier, kind=k, rarity=rarity, forbidden=(building == "black_market" and rng.random() < 0.35))
         elif k == "breakthrough":
             r = rng.randint(0, max(0, min(2, T - 2)))

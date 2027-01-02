@@ -109,6 +109,9 @@ class TechMixin:
                 ids.append(gen.gen_technique(self.w, rng, tier, rng.choices(RARITIES, [50, 32, 14, 4])[0], ttype=ttype,
                                              element=n["element"],
                                              weapon=n["weapon"], origin_sect=n.get("sect")))
+            if n.get("element") and rng.random() < TEACHER_BASIC_ART_P and not any(self.w["techniques"][i]["tier"] == 1 and self.w["techniques"][i].get("element") == n["element"] for i in ids):
+                ids.insert(0, gen.gen_technique(self.w, rng, 1, "common", ttype="strike", element=n["element"],
+                                                weapon=n["weapon"], origin_sect=n.get("sect")))       # the first thing anyone learns: a basic art of their own element
             from . import library
             extra = library.catalog_item(self.w, rng, max(1, n["realm"] + 1), "sect", element=n["element"], known=self._held_arts()) if rng.random() < 0.5 else None
             if extra:                                          # a teacher may know a fixed, named art from the library

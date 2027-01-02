@@ -4371,7 +4371,7 @@ def test_shops_and_caches_give_named_library_arts():
             if it["kind"] == "manual":
                 total += 1
                 named += bool(w["techniques"][it["technique"]].get("catalog_id"))
-    assert total > 10 and 0.2 < named / total < 0.8                           # about half of the manuals on sale are named library arts
+    assert total > 10 and 0.6 < named / total < 0.99                          # most of the manuals on sale are named library arts (SHELF_CATALOG_P)
 
 
 def test_element_capacity_is_two_most_often_then_rarer_and_only_myriad_holds_all():
@@ -7326,3 +7326,40 @@ def test_the_item_card_says_whether_the_element_is_awake_for_you():
     for aff, word in ((["Fire"], "awake"), (["Wood"], "sleeps"), (["Ice"], "resists you")):
         g.p["affinity"] = aff
         assert word in g._elem_note(it) and word in __import__("murim.commands", fromlist=["dispatch"]).dispatch(g, f"inspect {it['id']}")["text"]
+
+
+def test_a_tier_one_elemental_art_is_easy_to_find_near_the_start():
+    import math
+    from murim.data import TEACH_ROLES
+    hit = 0
+    seeds = range(24)
+    for seed in seeds:
+        g = Game.new("Han", seed=seed, path=None)
+        loc = g.loc()
+        near = {lid for lid, l in g.w["locations"].items() if math.hypot(l["x"] - loc["x"], l["y"] - loc["y"]) <= 60}
+        found = False
+        for n in g.w["npcs"].values():
+            if n["role"] in TEACH_ROLES and n["type"] != "beast" and not n.get("hidden") and n["location"] in near:
+                stock = g._teach_stock(n)
+                if n.get("element"):
+                    assert any(t["tier"] == 1 and t.get("element") == n["element"] for t in stock)      # an elemental teacher always offers a basic art
+                found = found or any(t["tier"] == 1 and t.get("element") for t in stock)
+        for lid in near:
+            for sh in g.w["shops"].get(lid, {}).values():
+                for s in sh["stock"]:
+                    it = g.w["items"][s["item"]]
+                    t = g.w["techniques"].get(it.get("technique")) if it["kind"] == "manual" else None
+                    found = found or bool(t and t["tier"] == 1 and t.get("element"))
+        hit += found
+    assert hit >= 0.8 * len(seeds), hit
+
+
+def test_a_village_shelf_never_holds_an_art_above_its_tier_and_elemental_ones_lean_common():
+    import random
+    from murim import library
+    for tier in (1, 2, 3):
+        got = [c for _ in range(400) for c in library.pick_for(random.Random(_), tier, "market", n=1, cap=True, lean_elemental=2.5)]
+        assert got and all(tier - 1 <= c["tier"] <= tier for c in got)
+    plain = [c["element"] for _ in range(600) for c in library.pick_for(random.Random(_), 1, "market", n=1, cap=True)]
+    lean = [c["element"] for _ in range(600) for c in library.pick_for(random.Random(_), 1, "market", n=1, cap=True, lean_elemental=2.5)]
+    assert sum(1 for e in lean if e) > sum(1 for e in plain if e)

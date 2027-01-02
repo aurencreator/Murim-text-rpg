@@ -367,6 +367,10 @@ SHOP_ITEM_KINDS = {
     "treasure_pavilion": ["weapon", "armor", "medicine", "manual"],
 }
 SHOP_ITEM_KINDS["black_market"] = SHOP_ITEM_KINDS["black_market"] + ["manual"]
+SHOP_ITEM_KINDS["general_trader"] = SHOP_ITEM_KINDS["general_trader"] + ["manual"]      # a village trader keeps a few basic manuals
+SHELF_CATALOG_P = 0.85                                      # a shelf manual is a named art of the library this often (else a generated one)
+SHELF_ELEMENTAL_LEAN = 2.5                                  # and an elemental art is this much likelier than a plain one
+TEACHER_BASIC_ART_P = 1.0                                   # a teacher who holds an element always offers one tier-1 art of it as well
 SHOP_ITEM_KINDS["auction_house"] = SHOP_ITEM_KINDS["auction_house"] + ["manual"]
 
 # ---------------------------------------------------------------- techniques
