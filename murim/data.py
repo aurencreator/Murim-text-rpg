@@ -650,3 +650,10 @@ ELEM_WEAPON_FX = 0.28                                       # chance an awake el
 ELEM_WEAPON_BONUS = 1.2                                     # an awake blade's blows: x1.2, times the element matchup against the foe's own element
 ELEM_WEAPON_REJECT = 0.85                                   # the blade of an element opposed to yours is dead weight in your hand
 TEACH_BASE = int(1.5 * PRICE_BASE["weapon"] * RARITY_PRICE["uncommon"])    # a teacher's fee for a tier-1 common art: one and a half plain uncommon swords (13 silver 50)
+
+# ---- the longevity pill is a treasure, not a shelf item (v3.3): never in ordinary medicine stock, found only in the richest shops and in guarded caches
+LONGEVITY_BASE = 60000                                      # copper for a tier-1 one of goods rarity x1; it is rare at least, so a tier-1 is 24 gold, a legendary 48, and each tier costs 3.5x more
+LONGEVITY_DAYS = 730                                        # lifespan a dose adds, times its potency (it used to be 180)
+LONGEVITY_SHELF_P = {"treasure_pavilion": 0.10, "auction_house": 0.07, "black_market": 0.07}     # chance a given shop of this kind has one
+LONGEVITY_CACHE_P = 0.04                                    # chance a guarded cache holds one
+

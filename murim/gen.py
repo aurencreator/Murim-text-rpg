@@ -212,9 +212,13 @@ def gen_item(w, rng, tier, kind=None, rarity=None, for_realm=None, category=None
             if ax:
                 it["affix"] = ax
     elif kind == "medicine":
-        eff = effect or rng.choice(MED_EFFECTS)
+        eff = effect or rng.choice([e for e in MED_EFFECTS if e != "extend_lifespan"])       # a longevity pill is never ordinary stock
+        if eff == "extend_lifespan" and rarity in ("common", "uncommon"):
+            rarity = it["rarity"] = "rare"
         it.update(effect=eff, potency=round(TIER_SCALE[tier - 1] * RARITY_MULT[rarity], 2), req_realm=max(0, tier - 2),
                   name=f"{pre} {MED_NAMES[eff]}{epi}", description=f"{_a(rarity).capitalize()} pill.")
+        if eff == "extend_lifespan":
+            it["description"] = f"{_a(rarity).capitalize()} pill that adds years to a life. Almost nobody sells one."
         if eff == "stat_xp":
             it["stat"] = rng.choice(STATS)
     elif kind == "breakthrough":
@@ -240,6 +244,8 @@ def gen_item(w, rng, tier, kind=None, rarity=None, for_realm=None, category=None
         it.update(req_realm=0, weight=0.4, cap=2 + tier + (1 if rarity in ("rare", "legendary") else 0),
                   name=f"{pre} Jade Vial{epi}", description="A sealed jade vial. Pills kept inside never disperse.")
     it["value"] = rules.item_value(kind, tier, it["rarity"])
+    if it.get("effect") == "extend_lifespan":
+        it["value"] = int(LONGEVITY_BASE * PRICE_TIER_STEP ** (tier - 1) * RARITY_PRICE_GOODS[it["rarity"]])
     finish_item(it)
     require_valid("item", it)
     w["items"][it["id"]] = it
@@ -706,6 +712,9 @@ def gen_stock(w, rng, building, T):
         it = w["items"][iid]
         price = int(it["value"] * TIERS[T]["mult"] * (1.3 if building == "black_market" else 1.0))
         stock.append({"item": iid, "price": max(1, price), "qty": 1 if it["kind"] == "manual" else rng.randint(1, 3) if it["kind"] != "herb" else rng.randint(2, 6)})
+    if rng.random() < LONGEVITY_SHELF_P.get(building, 0.0):
+        iid = gen_item(w, rng, min(max_t, rng.choice([1, 1, 2, 2, 3])), kind="medicine", rarity=rng.choice(["rare", "rare", "legendary"]), effect="extend_lifespan")     # mostly low tier: tens of gold
+        stock.append({"item": iid, "price": int(w["items"][iid]["value"] * TIERS[T]["mult"] * (1.3 if building == "black_market" else 1.0)), "qty": 1})
     if building in ("alchemist", "black_market") and rng.random() < (0.6 if building == "black_market" else 0.4):
         iid = gen_item(w, rng, max(1, min(max_t, 2)), kind="medicine", effect="conceal")
         stock.append({"item": iid, "price": int(w["items"][iid]["value"] * TIERS[T]["mult"] * (1.3 if building == "black_market" else 1.0)), "qty": 1})

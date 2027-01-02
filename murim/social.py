@@ -297,7 +297,7 @@ class SocialMixin:
         elif e == "cure_deviation":
             p["deviation"] = max(0.0, p["deviation"] - max(3, 10 * ratio)); msg = "your qi calms"
         elif e == "extend_lifespan":
-            p["lifespan_days"] += int(180 * pot); msg = "a quiet vitality settles in your bones"
+            p["lifespan_days"] += int(LONGEVITY_DAYS * pot); msg = "a quiet vitality settles in your bones"
         elif e == "cure_status":
             k = self._fx_clear(p["fx"], it["tier"])
             msg = f"{k} affliction{'s' if k != 1 else ''} ebb{'' if k != 1 else 's'} away" if k else "it finds nothing in you to cure and is wasted"

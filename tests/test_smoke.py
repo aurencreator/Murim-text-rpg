@@ -1510,8 +1510,11 @@ def test_inn_talk_is_rate_limited_and_sometimes_a_lead():
 def test_paid_rumour_can_be_a_lead_and_intro_is_a_scene():
     g = _walk_game()
     g.p["money"] = 10 ** 5
+    if "inn" not in g.loc()["buildings"]:                  # the start village is seeded: not every one has an inn
+        g.loc()["buildings"].append("inn")
     got = 0
     for _ in range(60):
+        g.s["combat"] = None                                # a day of drinking can start a fight on the road; walk away from it
         r = g.rumor()
         got += r["text"].startswith("[lead]")
     assert got > 5
@@ -6597,11 +6600,12 @@ def test_a_bonded_pet_can_be_taught_one_of_your_arts():
 def test_taming_skill_grows_and_gives_slots_odds_and_pet_power():
     g = Game.new("Tamer", seed=254)
     assert g._tamer_frac() == 0 and g._pet_slots() == rules.pet_slots(0)
-    base = g._cb_pet(_pet_of(g))["d"]["max_hp"]
-    g.p["pets"].clear()
+    pet = _pet_of(g)
+    base = g._cb_pet(pet)["d"]["max_hp"]
     g.p["mastery"]["Taming"] = 600
     assert g._tamer_frac() >= 0.40 and g._pet_slots() == rules.pet_slots(0) + 1
-    assert g._cb_pet(_pet_of(g))["d"]["max_hp"] > base
+    assert g._cb_pet(pet)["d"]["max_hp"] > base              # the same animal is stronger in a better tamer's keeping
+    g.p["pets"].clear()
     g.p["mastery"]["Taming"] = 6000
     assert g._pet_slots() == rules.pet_slots(0) + 2
     assert rules.pet_slots(0, 0.39) == 1 and rules.pet_slots(0, 0.40) == 2 and rules.pet_slots(0, 0.75) == 3 and rules.pet_slots(4, 0.75) == 5
@@ -7214,10 +7218,13 @@ def test_a_rare_weapons_effect_and_an_armours_perk_reach_the_fight():
     g.p["inventory"][a["id"]] = 1
     g.p["equipped"]["armor"] = a["id"]
     assert g._armor_trait("resist") > 0.0
-    a["affix"] = {"name": "Reinforced", "dur": 1.3, "short": "x"}
-    b = dict(a); b.pop("max_dur"); b.pop("dur")
-    gen.finish_item(b)
-    assert b["max_dur"] >= int(rules.max_durability(b["tier"], b["rarity"]) * 1.2)
+    plain, sturdy = dict(a), dict(a)
+    for x in (plain, sturdy):
+        x.pop("max_dur", None); x.pop("dur", None)
+    plain["affix"] = {"name": "Lined", "stun_guard": 0.2, "short": "x"}
+    sturdy["affix"] = {"name": "Reinforced", "dur": 1.3, "short": "x"}
+    gen.finish_item(plain); gen.finish_item(sturdy)
+    assert sturdy["max_dur"] >= int(plain["max_dur"] * 1.25)
 
 
 def test_a_hamlet_shelf_holds_no_rare_goods_and_no_town_below_a_capital_sells_legendary():
@@ -7363,3 +7370,58 @@ def test_a_village_shelf_never_holds_an_art_above_its_tier_and_elemental_ones_le
     plain = [c["element"] for _ in range(600) for c in library.pick_for(random.Random(_), 1, "market", n=1, cap=True)]
     lean = [c["element"] for _ in range(600) for c in library.pick_for(random.Random(_), 1, "market", n=1, cap=True, lean_elemental=2.5)]
     assert sum(1 for e in lean if e) > sum(1 for e in plain if e)
+
+
+# ---------------------------------------------------------------- v3.3: the longevity pill is a treasure
+def test_a_longevity_pill_is_never_ordinary_medicine_stock():
+    g = Game.new("Han", seed=41, path=None)
+    effs = [g.w["items"][gen.gen_item(g.w, g.rng, 1 + i % 4, kind="medicine")]["effect"] for i in range(600)]
+    assert "extend_lifespan" not in effs
+    for building in ("general_trader", "herbalist", "alchemist", "blacksmith"):
+        for seed in range(150):
+            w, rng = {}, random.Random(seed)
+            gen.gen_skeleton(w, rng)
+            assert not any(w["items"][s["item"]].get("effect") == "extend_lifespan" for s in gen.gen_stock(w, rng, building, 4))
+
+
+def test_a_longevity_pill_is_rare_on_the_rich_shelves_dear_and_dearer_by_tier():
+    from murim.data import LONGEVITY_SHELF_P, LONGEVITY_BASE, RARITY_PRICE_GOODS, PRICE_TIER_STEP
+    hits = {}
+    for building in LONGEVITY_SHELF_P:
+        n = c = 0
+        for seed in range(1500):
+            w, rng = {}, random.Random(seed)
+            gen.gen_skeleton(w, rng)
+            for s in gen.gen_stock(w, rng, building, 5):
+                it = w["items"][s["item"]]
+                if it.get("effect") == "extend_lifespan":
+                    c += 1
+                    assert it["rarity"] in ("rare", "legendary") and it["kind"] == "medicine"
+                    assert it["value"] == int(LONGEVITY_BASE * PRICE_TIER_STEP ** (it["tier"] - 1) * RARITY_PRICE_GOODS[it["rarity"]])
+            n += 1
+        hits[building] = c / n
+        assert 0.3 * LONGEVITY_SHELF_P[building] < c / n < 2.0 * LONGEVITY_SHELF_P[building] + 0.02
+    assert max(hits.values()) < 0.2                                       # most shops never have one
+    g = Game.new("Han", seed=42, path=None)
+    low = g.w["items"][gen.gen_item(g.w, g.rng, 1, kind="medicine", rarity="rare", effect="extend_lifespan")]
+    high = g.w["items"][gen.gen_item(g.w, g.rng, 4, kind="medicine", rarity="rare", effect="extend_lifespan")]
+    assert low["value"] >= 20 * 10000 and high["value"] > 30 * low["value"]        # tens of gold at the lowest tier, far more above it
+    common = g.w["items"][gen.gen_item(g.w, g.rng, 1, kind="medicine", rarity="common", effect="extend_lifespan")]
+    assert common["rarity"] == "rare" and common["value"] == low["value"]           # it is never a common thing
+
+
+def test_a_longevity_dose_adds_years_by_its_potency():
+    from murim.data import LONGEVITY_DAYS
+    g = Game.new("Han", seed=43, path=None)
+    g.p["realm"] = 1
+    it = g.w["items"][gen.gen_item(g.w, g.rng, 2, kind="medicine", rarity="rare", effect="extend_lifespan")]
+    g.p["inventory"][it["id"]] = 1
+    before = g.p["lifespan_days"]
+    r = dispatch_item(g, it["id"])
+    gain = g.p["lifespan_days"] - before
+    assert r["ok"] and gain > 0 and gain <= int(LONGEVITY_DAYS * it["potency"]) + 1, (r["text"], gain)
+
+
+def dispatch_item(g, iid):
+    from murim.commands import dispatch
+    return dispatch(g, f"use {iid}")

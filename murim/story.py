@@ -200,6 +200,8 @@ class StoryMixin:
             rar = rng.choices(RARITIES, [10, 35, 40, 15])[0]
             made = library.catalog_item(w, rng, tier, "tomb", known=self._held_arts()) if k == "manual" else None
             cache.append(made or gen.gen_item(w, rng, tier, kind=k, rarity=rar))
+        if self._prng("cache_lg", site).random() < LONGEVITY_CACHE_P:
+            cache.append(gen.gen_item(w, rng, tier, kind="medicine", rarity="rare", effect="extend_lifespan"))
         er = self._prng("cache_el", site).random()
         if er < 0.08:
             cache.append(library.gen_element_item(w, self._prng("cache_el2", site)))
