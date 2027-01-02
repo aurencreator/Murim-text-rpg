@@ -649,4 +649,4 @@ ELEM_ADJ = {"Fire": "Blazing", "Water": "Tidal", "Ice": "Frostbound", "Lightning
 ELEM_WEAPON_FX = 0.28                                       # chance an awake elemental blade lays its element's status on a plain blow
 ELEM_WEAPON_BONUS = 1.2                                     # an awake blade's blows: x1.2, times the element matchup against the foe's own element
 ELEM_WEAPON_REJECT = 0.85                                   # the blade of an element opposed to yours is dead weight in your hand
-
+TEACH_BASE = int(1.5 * PRICE_BASE["weapon"] * RARITY_PRICE["uncommon"])    # a teacher's fee for a tier-1 common art: one and a half plain uncommon swords (13 silver 50)

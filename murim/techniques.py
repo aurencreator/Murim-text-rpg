@@ -49,7 +49,7 @@ class TechMixin:
         return rules.mastery_frac(self.p["mastery"].get(t["id"], 0))
 
     def _tech_price(self, t, mult=1.0):
-        return max(1, int(120 * 2.4 ** (t["tier"] - 1) * RARITY_MULT[t["rarity"]] ** 1.2 * (1.6 if t["forbidden"] else 1.0) * mult))
+        return max(1, int(TEACH_BASE * PRICE_TIER_STEP ** (t["tier"] - 1) * RARITY_PRICE_GOODS[t["rarity"]] * (1.6 if t["forbidden"] else 1.0) * mult))
 
     def _learn_days(self, t):
         d = t["learn_days"] * (1 - min(0.5, self.p["insight"] / 60))
