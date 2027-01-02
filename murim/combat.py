@@ -119,6 +119,7 @@ class CombatMixin:
         fa, fb = a.get("fxm") or {}, b.get("fxm") or {}
         if T and T["ttype"] == "weapon":                                  # a weapon art is a physical blow, amplified; its tier adds raw power
             base = (rules.melee_stat(a["d"], a["cat"]) * 2 + a["weapon_power"] + coat + a.get("tpow", 0.0) * 0.5) * T["power_mult"] * (FORBIDDEN_MULT if T["forbidden"] else 1.0)
+            base *= self._blade_elem(a, b)
             m = a["tm"]
             mit = b["d"]["poise_total"] * (1 - a.get("w_pierce", 0.0))
         elif kind == "technique":
@@ -133,7 +134,7 @@ class CombatMixin:
             m = a["tm"] if T else a["me"]
             mit = b["d"]["poise_total"] * (METAL_PIERCE if el == "Metal" else 1.0) if el in PHYSICAL_ELEMS else b["d"]["spirit"] * 0.6 + b["d"]["poise_total"] * 0.15
         else:
-            base = rules.melee_stat(a["d"], a["cat"]) * 2 + a["weapon_power"] + coat
+            base = (rules.melee_stat(a["d"], a["cat"]) * 2 + a["weapon_power"] + coat) * self._blade_elem(a, b)
             m = a["mw"]
             mit = b["d"]["poise_total"] * (1 - a.get("w_pierce", 0.0))
         lo, hi = rules.damage_range(base, m)
@@ -153,6 +154,14 @@ class CombatMixin:
             dmg = max(1, int(dmg * keep))
         info = dict(lo=lo, hi=hi, roll=shown, m=m, cc=cc, cr=cr, mit=mit, defending=defending, kind=kind, coat=coat, forced=force_crit, keep=keep)
         return dmg, crit, info
+
+    @staticmethod
+    def _blade_elem(a, b):
+        """An awake elemental blade hits harder, and better or worse by the foe's own element; one that rejects you is dead weight."""
+        f = a.get("w_reject", 1.0)
+        if a.get("w_elem"):
+            f *= ELEM_WEAPON_BONUS * rules.elem_matchup(a["w_elem"], b.get("elem"))
+        return f
 
     def _fmt_hit(self, name, info, dmg, crit):
         crit_txt = "crit GUARANTEED (counter/stun) x1.6" if info["forced"] else (

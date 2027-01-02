@@ -144,6 +144,9 @@ def make_affix(it, kind):
     pool = WEAPON_AFFIX if kind == "weapon" else SHIELD_AFFIX if kind == "shield" else ARMOR_AFFIX
     if rar == "uncommon":
         return dict(r.choice(pool["uncommon"]))
+    if rar == "legendary" and kind == "weapon":
+        el = r.choice(ELEMENTS)
+        return dict(name=ELEM_ADJ[el], element=el, fx=(ELEM_STATUS[el], ELEM_WEAPON_FX), short=f"{el.lower()}-infused: wakes only for a body that holds {el}; crits and pierces more", **LEGENDARY_WEAPON_EXTRA)
     a = dict(r.choice(pool["rare"]))
     if rar == "legendary":
         if a.get("fx"):
@@ -154,9 +157,6 @@ def make_affix(it, kind):
         if kind == "shield":
             a["guard"] = round(a.get("guard", 0.0) + 0.05, 3)
             a["short"] += ", a steadier guard"
-        elif kind == "weapon":
-            a.update(LEGENDARY_WEAPON_EXTRA)
-            a["short"] += ", crits and pierces more"
         else:
             b = r.choice([x for x in pool["rare"] if x["name"] != a["name"]])
             for k, v in b.items():

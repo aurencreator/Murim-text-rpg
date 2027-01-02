@@ -98,10 +98,22 @@ class Core:
             return dict(w_pierce=0.0, w_crit=0.0, w_fx=None, w_tier=1, w_name="", ignore_guard=False)
         cond = self._condition(it)
         ax = it.get("affix") or {}
-        fxs = [f for f in (wt.get("fx"), ax.get("fx")) if f]
+        el = ax.get("element")
+        state = self._elem_state(it)
+        fxs = [f for f in (wt.get("fx"), ax.get("fx") if (not el or state == "awake") else None) if f]       # a sleeping blade's element adds no status
         fx = max(((f[0], f[1] * cond) for f in fxs), key=lambda f: f[1]) if fxs else None      # the stronger of the weapon's own and its rarity's
-        return dict(w_pierce=(wt.get("pierce", 0.0) + ax.get("pierce", 0.0)) * cond, w_crit=(wt.get("crit", 0.0) + ax.get("crit", 0.0)) * cond, w_fx=fx,
+        return dict(w_elem=el if state == "awake" else None, w_reject=ELEM_WEAPON_REJECT if state == "rejects" else 1.0, w_pierce=(wt.get("pierce", 0.0) + ax.get("pierce", 0.0)) * cond, w_crit=(wt.get("crit", 0.0) + ax.get("crit", 0.0)) * cond, w_fx=fx,
                     w_tier=it["tier"], w_name=it["name"], ignore_guard=bool(wt.get("ignore_guard")))
+
+    def _elem_state(self, it):
+        """A blade with an element: 'awake' if you hold that element (or both parents of a compound), 'rejects' if yours is its opposite, else 'asleep'."""
+        el = (it.get("affix") or {}).get("element")
+        if not el:
+            return None
+        aff = self.p["affinity"]
+        if rules.is_affine(aff, el):
+            return "awake"
+        return "rejects" if OPPOSED.get(el) in aff else "asleep"
 
     def _dagger_in_hand(self):
         """A dagger in the main hand or the off-hand: concealable, quiet, made for the back."""

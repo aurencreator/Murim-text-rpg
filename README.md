@@ -288,4 +288,5 @@ Everything is priced in copper (100 copper = 1 silver, 100 silver = 1 gold) and 
 - **Bounties.** A kill pays most (15 silver at realm 0, a bandit camp 24 per three of the band), gathering pays little (70 copper a herb, 2s50 a pill, 2s50 a beast part), and a parcel pays 80 copper plus 8 per unit of distance, so a short walk to the next place is the cheapest work there is.
 - **Living.** Inns, drinks, healers, libraries, appraisals and bribes cost 2.5x what they did; fines and bounties on your head 3x.
 - Old saves keep their old prices; a new life uses the new ones.
+- **Elemental legendary weapons.** Every legendary weapon carries one of the twelve elements and its status (fire burns, ice freezes, venom poisons and so on). The element only wakes for a body that holds it (or both parents of a compound, or a body that holds every element): an awake blade hits x1.2, better or worse by the foe's own element, and lays its status on plain blows 28% of the time. In anyone else's hands it is a fine blade with its crit and pierce perks, and if your body holds the element's opposite it resists you (x0.85 power). The item card says which of the three it is for you.
 

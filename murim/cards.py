@@ -105,7 +105,7 @@ class CardMixin:
             cur = p["equipped"].get("weapon")
             diff = f" ({it['power'] - self.item(cur)['power']:+.1f} against your {self.item(cur)['name']})" if cur and cur != iid else ""
             wt = WEAPON_TRAITS.get(it.get("base"))
-            rows.append(f"Function: {it['category']} weapon, power {it['power']}{diff}; {rules.melee_note(it['category'])}" + (f"; {wt['short']}" if wt else "") + (f"; {it['affix']['name'].lower()}: {it['affix']['short']}" if it.get("affix") else "") + (f"; chains up to {CHAIN_RULES[it['category']]['max']} extra strike{'s' if CHAIN_RULES[it['category']]['max'] > 1 else ''} on your Haste and luck" if it["category"] in CHAIN_RULES else "") + ("; two-handed" if rules.hands_of(it) == 2 else "; one-handed, can pair in the off-hand") + ".")
+            rows.append(f"Function: {it['category']} weapon, power {it['power']}{diff}; {rules.melee_note(it['category'])}" + (f"; {wt['short']}" if wt else "") + (f"; {it['affix']['name'].lower()}: {it['affix']['short']}" if it.get("affix") else "") + (f"; {self._elem_note(it)}" if self._elem_state(it) else "") + (f"; chains up to {CHAIN_RULES[it['category']]['max']} extra strike{'s' if CHAIN_RULES[it['category']]['max'] > 1 else ''} on your Haste and luck" if it["category"] in CHAIN_RULES else "") + ("; two-handed" if rules.hands_of(it) == 2 else "; one-handed, can pair in the off-hand") + ".")
         elif k == "armor":
             cur = p["equipped"].get("armor")
             diff = f" ({it['poise_bonus'] - self.item(cur)['poise_bonus']:+.1f} against your {self.item(cur)['name']})" if cur and cur != iid else ""

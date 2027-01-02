@@ -7260,3 +7260,69 @@ def test_the_first_days_are_a_little_grind_not_a_wall():
     assert START_PURSE < armour                                          # cannot buy armour on day one
     assert 3 <= (armour - START_PURSE) / WAGE_BASE <= 8                  # but a few days of work gets you there
     assert rules.income_scale(2) == 9.0 and rules.income_scale(0) == 1.0
+
+
+def _legendary_blade(g, element):
+    it = g.w["items"][gen.gen_item(g.w, g.rng, 2, kind="weapon", rarity="legendary", category="Sword")]
+    it["affix"] = {"name": "Blazing", "element": element, "fx": (ELEM_STATUS[element], ELEM_WEAPON_FX), "crit": 0.05, "pierce": 0.08, "short": "x"}
+    g.p["inventory"][it["id"]] = 1
+    g.p["equipped"]["weapon"] = it["id"]
+    return it
+
+
+def test_every_legendary_weapon_carries_an_element_and_lesser_ones_do_not():
+    g = Game.new("Han", seed=31, path=None)
+    lg = [g.w["items"][gen.gen_item(g.w, g.rng, t, kind="weapon", rarity="legendary")] for t in (1, 2, 3, 4) for _ in range(6)]
+    assert all(it["affix"]["element"] in ELEMENTS and it["affix"]["fx"][0] == ELEM_STATUS[it["affix"]["element"]] for it in lg)
+    assert len({it["affix"]["element"] for it in lg}) >= 4
+    for r in ("common", "uncommon", "rare"):
+        assert not any((g.w["items"][gen.gen_item(g.w, g.rng, 2, kind="weapon", rarity=r)].get("affix") or {}).get("element") for _ in range(10))
+
+
+def test_an_elemental_blade_wakes_only_for_a_body_that_holds_the_element():
+    g = Game.new("Han", seed=32, path=None)
+    it = _legendary_blade(g, "Fire")
+    g.p["affinity"] = ["Fire"]
+    assert g._elem_state(it) == "awake"
+    ex = g._weapon_extras()
+    assert ex["w_elem"] == "Fire" and ex["w_reject"] == 1.0 and ex["w_fx"] and ex["w_fx"][1] >= ELEM_WEAPON_FX * 0.99 * g._condition(it) - 1e-9
+    g.p["affinity"] = ["Wood", "Earth"]                      # holds neither Fire nor its opposite Ice
+    assert g._elem_state(it) == "asleep"
+    ex = g._weapon_extras()
+    assert ex["w_elem"] is None and ex["w_reject"] == 1.0 and not ex["w_fx"] or ex["w_fx"][0] != "burn"
+    g.p["affinity"] = ["Ice", "Water"]                      # the opposite
+    assert g._elem_state(it) == "rejects"
+    assert g._weapon_extras()["w_reject"] == ELEM_WEAPON_REJECT
+    g.p["affinity"] = list(ELEMENTS)                        # a body that holds every element wakes any blade
+    assert g._elem_state(it) == "awake"
+    g.p["affinity"] = ["Earth", "Fire"]                     # both parents of Metal wake a Metal blade
+    it["affix"]["element"] = "Metal"
+    assert g._elem_state(it) == "awake"
+
+
+def test_an_awake_blade_hits_harder_and_by_the_foes_element_a_resisting_one_softer():
+    g = Game.new("Han", seed=33, path=None)
+    it = _legendary_blade(g, "Fire")
+    foe = next(n for n in g.w["npcs"].values() if n["is_alive"] and n["type"] != "beast")
+    res = {}
+    for label, aff in (("awake", ["Fire"]), ("asleep", ["Wood"]), ("rejects", ["Ice"])):
+        g.p["affinity"] = aff
+        P = g._cb_player(); E = g._cb_npc(foe)
+        E["elem"] = None
+        res[label] = (g._hit(P, E, "attack")[2]["lo"], g._hit(P, E, "attack")[2]["hi"])
+    assert res["awake"][0] > res["asleep"][0] * 1.15 and res["asleep"][0] > res["rejects"][0]
+    g.p["affinity"] = ["Fire"]
+    P = g._cb_player(); E = g._cb_npc(foe)
+    E["elem"] = "Wood"                                       # Fire beats Wood
+    up = g._hit(P, E, "attack")[2]["lo"]
+    E["elem"] = "Water"                                      # Water beats Fire
+    down = g._hit(P, E, "attack")[2]["lo"]
+    assert up > down * 1.5
+
+
+def test_the_item_card_says_whether_the_element_is_awake_for_you():
+    g = Game.new("Han", seed=34, path=None)
+    it = _legendary_blade(g, "Fire")
+    for aff, word in ((["Fire"], "awake"), (["Wood"], "sleeps"), (["Ice"], "resists you")):
+        g.p["affinity"] = aff
+        assert word in g._elem_note(it) and word in __import__("murim.commands", fromlist=["dispatch"]).dispatch(g, f"inspect {it['id']}")["text"]

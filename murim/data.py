@@ -639,3 +639,10 @@ SHIELD_AFFIX = {
 LEGENDARY_BOOST = 1.6                                       # a legendary's rare effect is this much stronger
 LEGENDARY_WEAPON_EXTRA = dict(crit=0.05, pierce=0.08)       # and it adds these
 
+# ---- legendary weapons carry an element, but only a body that holds it can wake it (v3.3)
+ELEM_ADJ = {"Fire": "Blazing", "Water": "Tidal", "Ice": "Frostbound", "Lightning": "Stormforged", "Void": "Hollow", "Wood": "Verdant", "Earth": "Mountain-heavy",
+            "Blood": "Crimson", "Venom": "Viperous", "Metal": "Razor-bright", "Bone": "Ossuary", "Dark": "Umbral"}
+ELEM_WEAPON_FX = 0.28                                       # chance an awake elemental blade lays its element's status on a plain blow
+ELEM_WEAPON_BONUS = 1.2                                     # an awake blade's blows: x1.2, times the element matchup against the foe's own element
+ELEM_WEAPON_REJECT = 0.85                                   # the blade of an element opposed to yours is dead weight in your hand
+

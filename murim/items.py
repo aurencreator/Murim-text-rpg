@@ -81,6 +81,15 @@ class ItemsMixin:
         a = it.get("affix")
         return f", {a['name'].lower()}: {a['short']}" if a else ""
 
+    def _elem_note(self, it):
+        st = self._elem_state(it)
+        if not st:
+            return ""
+        el = it["affix"]["element"]
+        return {"awake": f"its {el} is awake for you",
+                "asleep": f"its {el} sleeps: you do not hold {el}, so it is only a fine blade in your hands",
+                "rejects": f"its {el} sleeps and the blade resists you, since your body holds its opposite (x{ELEM_WEAPON_REJECT} power)"}[st]
+
     def _stat_line(self, it, full=False, known=False):
         k = it["kind"]
         if not known and k in ("medicine", "herb") and self._lore_level(it) < 2:
